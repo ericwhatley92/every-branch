@@ -1,0 +1,44 @@
+{% extends "layouts/member.html" %}
+{% block title %}Invite a relative{% endblock %}
+{% block content %}
+  <p class="eyebrow">Invite a Relative</p>
+  <h1>Invite someone to our family book</h1>
+  <p class="lede">You'll get a link and a short message you can paste into a text, email or chat.{% if settings.member_invites_need_approval %} A family administrator or circle steward confirms new accounts before they can sign in.{% endif %}</p>
+  <form method="post" novalidate class="stack contribution-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="form-errors" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+    {% include "partials/form_field.html" with field=form.name %}
+    {% include "partials/form_field.html" with field=form.relationship %}
+    {% include "partials/form_field.html" with field=form.email %}
+    {% if form.circles.field.queryset %}
+      <div class="field"><span class="field__label">{{ form.circles.label }}</span>{{ form.circles }}</div>
+    {% endif %}
+    <button type="submit" class="button button--primary">Create invitation</button>
+  </form>
+
+  {% if invitations %}
+    <h2>Your invitations</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Who</th><th scope="col">Sent</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+        <tbody>
+          {% for inv in invitations %}
+            <tr>
+              <td>{{ inv.name }}{% if inv.relationship %} <span class="muted">({{ inv.relationship }})</span>{% endif %}</td>
+              <td>{{ inv.created_at|date:"N j, Y" }}</td>
+              <td>{{ inv.display_status }}{% if inv.accepted_by %} — {{ inv.accepted_by.get_status_display|lower }}{% endif %}</td>
+              <td>
+                {% if inv.status == "active" %}
+                  <div class="button-row">
+                    <form method="post" action="{% url 'membership:invitation_action' inv.pk 'renew' %}">{% csrf_token %}<button type="submit" class="button button--quiet">New link</button></form>
+                    <form method="post" action="{% url 'membership:invitation_action' inv.pk 'revoke' %}">{% csrf_token %}<button type="submit" class="button button--quiet">Cancel</button></form>
+                  </div>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endblock %}

@@ -16,7 +16,8 @@ def seeded(db):
 
 def test_minimal_seed_creates_the_documented_accounts(seeded):
     users = {u.email: u for u in User.objects.all()}
-    assert set(users) == {spec.email for spec in ACCOUNTS}
+    assert {spec.email for spec in ACCOUNTS} <= set(users)
+    assert users["pending@example.test"].status == User.Status.PENDING  # member-invited
     for spec in ACCOUNTS:
         user = users[spec.email]
         assert user.is_dev_seed
@@ -29,7 +30,7 @@ def test_minimal_seed_creates_the_documented_accounts(seeded):
 
 
 def test_seed_records_history(seeded):
-    assert AuditEvent.objects.filter(action="account.created").count() == len(ACCOUNTS)
+    assert AuditEvent.objects.filter(action="account.created").count() >= len(ACCOUNTS)
 
 
 def test_seed_refuses_to_overwrite_existing_data(seeded):
@@ -43,7 +44,7 @@ def test_seed_reset_restores_the_original_state():
     User.objects.filter(email="relative@example.test").update(display_name="Changed")
     call_command("seed", dataset="minimal", reset=True, yes=True, verbosity=0)
     assert User.objects.get(email="relative@example.test").display_name == "Casey Hale"
-    assert User.objects.count() == len(ACCOUNTS)
+    assert User.objects.filter(email__in=[a.email for a in ACCOUNTS]).count() == len(ACCOUNTS)
 
 
 def test_seed_refuses_to_run_in_production(db):

@@ -1,0 +1,59 @@
+{% extends "layouts/editorial.html" %}
+{% block title %}{{ member.display_name }}{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'membership:admin_members' %}">Member Management</a></p>
+  <h1>{{ member.display_name }}</h1>
+  <p><span class="status status--{{ member.status }}">{{ member.get_status_display }}</span> {{ member.email }} · joined {{ member.date_joined|date:"N j, Y" }}{% if member.is_dev_seed %} · <strong>demo account</strong>{% endif %}</p>
+
+  <div class="two-col">
+    <section class="panel">
+      <h2>Account</h2>
+      <form method="post" class="stack">
+        {% csrf_token %}
+        <div class="field"><label for="reason">Reason (recorded in the audit history)</label><input type="text" id="reason" name="reason"></div>
+        <div class="button-row">
+          {% if member.status == "pending" %}<button type="submit" name="action" value="approve" class="button button--primary">Approve account</button>{% endif %}
+          {% if member.status == "active" %}<button type="submit" name="action" value="suspend" class="button button--danger">Suspend</button>{% endif %}
+          {% if member.status == "suspended" or member.status == "deactivated" %}<button type="submit" name="action" value="restore" class="button">Restore</button>{% endif %}
+          {% if member.status != "deactivated" %}<button type="submit" name="action" value="deactivate" class="button button--quiet">Deactivate</button>{% endif %}
+        </div>
+      </form>
+      <form method="post" class="stack">
+        {% csrf_token %}
+        <div class="field"><label for="username">Username</label><input type="text" id="username" name="username" value="{{ member.username }}"></div>
+        <button type="submit" name="action" value="username" class="button button--quiet">Change username</button>
+      </form>
+      <h3>Life page</h3>
+      {% if link %}<p>Linked to <a href="{% url 'genealogy:person' link.person.pk %}">{{ link.person }}</a>.</p>
+        <form method="post">{% csrf_token %}<button type="submit" name="action" value="unlink" class="button button--quiet">Unlink</button></form>
+      {% else %}<p class="muted">Not linked. Members can say “This is me” on their life page.</p>{% endif %}
+    </section>
+    <section class="panel">
+      <h2>Roles</h2>
+      <form method="post" class="stack">
+        {% csrf_token %}
+        <ul class="dash-list">
+          {% for value, label, held in roles %}
+            <li>{{ label }} {% if held %}<button type="submit" name="action" value="revoke:{{ value }}" class="link-button">remove</button>{% else %}<button type="submit" name="action" value="grant:{{ value }}" class="link-button">give</button>{% endif %}</li>
+          {% endfor %}
+        </ul>
+      </form>
+      <h2>Family circles</h2>
+      <form method="post">
+        {% csrf_token %}
+        <ul class="dash-list">
+          {% for circle, membership in circles %}
+            <li>{{ circle.name }}:
+              {% if membership %}member{% if membership.is_steward %}, <strong>steward</strong>{% endif %}
+                <button type="submit" name="action" value="circle:{{ circle.pk }}:remove" class="link-button">remove</button>
+                {% if membership.is_steward %}<button type="submit" name="action" value="circle:{{ circle.pk }}:member" class="link-button">not steward</button>
+                {% else %}<button type="submit" name="action" value="circle:{{ circle.pk }}:steward" class="link-button">make steward</button>{% endif %}
+              {% else %}not a member <button type="submit" name="action" value="circle:{{ circle.pk }}:add" class="link-button">add</button>{% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </form>
+    </section>
+  </div>
+  <p><a href="{% url 'audit:history' %}">See the audit history</a></p>
+{% endblock %}

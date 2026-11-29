@@ -17,6 +17,7 @@
     <section class="panel">
       <h2>Password</h2>
       <p><a href="{% url 'accounts:password_change' %}">Change your password</a></p>
+      <p><a href="{% url 'membership:invite' %}">Invite a relative</a>{% if user.circle_memberships.exists %} · <a href="{% url 'membership:circles' %}">Family circles you look after</a> <span class="muted">(stewards)</span>{% endif %}</p>
       <h2>Your roles</h2>
       {% if roles %}
         <ul class="role-list">

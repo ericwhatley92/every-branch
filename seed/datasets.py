@@ -11,9 +11,7 @@ from everybranch.accounts.models import User
 from everybranch.accounts.services import create_user, set_status
 from everybranch.policy import Role
 
-# Development-only shared password for every seeded account. Seeded accounts are flagged
-# ``is_dev_seed`` and refused at sign-in when running in production.
-DEV_PASSWORD = "EveryBranch-demo!"
+from .datasets_common import DEV_PASSWORD  # noqa: F401 (re-exported for dev tools and tests)
 
 SEED_REASON = "Fictional demonstration data"
 
@@ -110,6 +108,10 @@ def _load_family(users: dict) -> None:
     from .scrapbook_minimal import build as build_scrapbook
 
     build_scrapbook(users)
+
+    from .membership_minimal import build as build_membership
+
+    build_membership(users)
 
 
 def _create_accounts(accounts) -> dict:

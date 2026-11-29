@@ -7,6 +7,7 @@ urlpatterns = [
     path("family/", include("everybranch.genealogy.urls")),
     path("", include("everybranch.contributions.urls")),
     path("", include("everybranch.scrapbook.urls")),
+    path("", include("everybranch.membership.urls")),
     path("editorial/audit/", include("everybranch.audit.urls")),
 ]
 

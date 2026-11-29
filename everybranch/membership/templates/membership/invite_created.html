@@ -1,0 +1,20 @@
+{% extends "layouts/member.html" %}
+{% load static %}
+{% block title %}Invitation ready{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'membership:invite' %}">Invite a Relative</a></p>
+  <h1>{% if renewed %}A new link for {{ invitation.name }}{% else %}Your invitation for {{ invitation.name }} is ready{% endif %}</h1>
+  {% if invitation.email %}<p class="lede">We've emailed it to {{ invitation.email }}. You can also send this message yourself:</p>
+  {% else %}<p class="lede">Copy this message and send it to {{ invitation.name }} by text, email or chat:</p>{% endif %}
+  <div class="copy-box">
+    <label for="invite-message" class="field__label">Message (you can change the wording)</label>
+    <textarea id="invite-message" rows="11">{{ message_text }}</textarea>
+    <div class="button-row">
+      <button type="button" class="button button--primary" data-copy="#invite-message">Copy message</button>
+      <button type="button" class="button" data-copy="#invite-link">Copy just the link</button>
+    </div>
+    <input type="text" id="invite-link" value="{{ link }}" readonly aria-label="Invitation link">
+  </div>
+  <p class="notice-inline">For security, we don't keep a copy of this link. If it gets lost, create a new one from <a href="{% url 'membership:invite' %}">your invitations</a>. The old one will stop working.</p>
+  <script src="{% static 'js/copy.js' %}" defer></script>
+{% endblock %}

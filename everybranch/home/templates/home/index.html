@@ -12,7 +12,8 @@
         <a class="button button--primary" href="{% url 'home:dashboard' %}">Go to the family dashboard</a>
       {% else %}
         <a class="button button--primary" href="{% url 'accounts:sign_in' %}">Sign in</a>
-        <a class="button" href="{% url 'home:about' %}">Learn about EveryBranch</a>
+        <a class="button" href="{% url 'membership:request_access' %}">Ask to join</a>
+        <a class="button button--quiet" href="{% url 'home:about' %}">Learn about EveryBranch</a>
       {% endif %}
     </div>
   </section>

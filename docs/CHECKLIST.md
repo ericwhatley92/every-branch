@@ -78,12 +78,17 @@ Verified 2026-11-29: `make test` 255 passed · `make e2e` 8 passed · `make lint
 - [ ] Rich-text formatting in stories (plain paragraphs for now; sanitized rich text arrives with articles in slice 5)
 
 ## Slice 4 — Membership & administration
-- [ ] Access requests, invitations (issue/resend/revoke/expire/accept)
-- [ ] Member invitation links: any member invites a relative with a shareable single-use link; sponsored approval by default (ADR-0005)
-- [ ] Copy-and-paste invitation message: link + brief description of EveryBranch + invitation to join and contribute, editable, with a copy button (ADR-0005)
-- [ ] Admin username reassignment (audited) (ADR-0005)
-- [ ] Member management, roles, suspension, account↔person linking
-- [ ] Admin audit viewer, application settings
+Verified 2026-11-29: `make test` 285 passed · `make e2e` 9 passed · `make lint` clean. See docs/membership.md.
+
+- [x] Access requests (honeypot, per-connection rate limit, no duplicates): approve → invitation, decline, ask for more information; requester emails
+- [x] Invitations: single-use hashed tokens, configurable expiry, resend (old link dies), revoke, status list; accept → account, roles, circles, life-page link
+- [x] Member invitation links with sponsored approval by default (setting); approval by administrators or stewards of the new member's circle
+- [x] Copy-and-paste invitation message (editable, copy buttons; link shown once, never stored)
+- [x] Member management: roles (audited; admins can't demote themselves), suspend/restore/deactivate, username reassignment, unlink
+- [x] "This is me" requests confirmed by administrators
+- [x] Family circles: create/edit anchors, coverage recompute, members and stewards; stewards manage their own circle only
+- [x] Application settings (family name, invitation lifetime, approval rule, invitation limit), audited
+- [x] Seeded states: pending / needs-info / approved / declined requests; active / accepted / expired / revoked invitations; account awaiting approval; pending "This is me"
 
 ## Slice 5 — Public website & publishing
 - [ ] Articles + revisions

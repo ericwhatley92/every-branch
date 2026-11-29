@@ -36,6 +36,7 @@ class User(AbstractBaseUser):
 
     class Status(models.TextChoices):
         ACTIVE = "active", "Active"
+        PENDING = "pending", "Awaiting approval"
         SUSPENDED = "suspended", "Suspended"
         DEACTIVATED = "deactivated", "Deactivated"
 

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Invitation not valid{% endblock %}
+{% block content %}
+  <div class="form-page">
+    <h1>This invitation link doesn't work</h1>
+    <p>It may have been used already, expired, or been cancelled. Please ask the person who invited you for a new link, or <a href="{% url 'membership:request_access' %}">ask to join</a>.</p>
+    <p>Already have an account? <a href="{% url 'accounts:sign_in' %}">Sign in</a>.</p>
+  </div>
+{% endblock %}

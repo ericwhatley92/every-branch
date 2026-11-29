@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Join EveryBranch{% endblock %}
+{% block content %}
+  <div class="form-page">
+    <p class="eyebrow">You're invited</p>
+    <h1>Welcome to the family book</h1>
+    <p class="lede">{{ invitation.invited_by.display_name }} invited you to EveryBranch{% if invitation.relationship %} ({{ invitation.relationship }}){% endif %}. Set up your account to start exploring and adding what you remember.</p>
+    {% if invitation.kind == "member" %}<p class="notice-inline">A family administrator may check your account before you can sign in. We'll email you when it's ready.</p>{% endif %}
+    <form method="post" novalidate class="stack">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="form-errors" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      {% if invitation.email %}<p class="muted">You'll sign in with <strong>{{ invitation.email }}</strong>.</p>{% endif %}
+      {% for field in form.visible_fields %}{% include "partials/form_field.html" %}{% endfor %}
+      <p class="muted">Your username is created automatically from your name.</p>
+      <button type="submit" class="button button--primary">Create my account</button>
+    </form>
+  </div>
+{% endblock %}

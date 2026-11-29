@@ -1,0 +1,38 @@
+{% extends "layouts/editorial.html" %}
+{% block title %}Request from {{ req.name }}{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'membership:admin_requests' %}">Access Requests</a></p>
+  <h1>{{ req.name }}</h1>
+  <p><span class="status status--{{ req.status }}">{{ req.get_status_display }}</span> {{ req.email }} · asked {{ req.created_at|date:"N j, Y" }}</p>
+  <dl class="diff">
+    <dt>Connection</dt><dd>{{ req.connection|linebreaksbr }}</dd>
+    {% if req.known_relatives %}<dt>Knows of</dt><dd>{{ req.known_relatives|linebreaksbr }}</dd>{% endif %}
+    {% if req.other %}<dt>Also said</dt><dd>{{ req.other|linebreaksbr }}</dd>{% endif %}
+    {% if req.admin_notes %}<dt>Notes</dt><dd>{{ req.admin_notes|linebreaksbr }}</dd>{% endif %}
+  </dl>
+  {% if req.status == "pending" or req.status == "needs_info" %}
+    <form method="post" class="panel stack">
+      {% csrf_token %}
+      <h2>Approve and invite</h2>
+      <div class="field"><span class="field__label">Roles</span>
+        <ul>{% for v, l in roles %}<li><label><input type="checkbox" name="roles" value="{{ v }}"{% if v == "member" %} checked{% endif %}> {{ l }}</label></li>{% endfor %}</ul></div>
+      <div class="field"><span class="field__label">Family circles</span>
+        <ul>{% for c in circles %}<li><label><input type="checkbox" name="circles" value="{{ c.pk }}"> {{ c.name }}</label></li>{% endfor %}</ul></div>
+      {% if chosen_person %}<input type="hidden" name="person" value="{{ chosen_person }}"><p>Their life page will be linked to their account.</p>{% endif %}
+      <button type="submit" name="action" value="approve" class="button button--primary">Approve and send invitation</button>
+    </form>
+    <section class="panel">
+      <h2>Is their life page already in the archive?</h2>
+      <form method="get" class="search-form__row"><input type="search" name="find" value="{{ request.GET.find }}" aria-label="Find their life page"><button type="submit" class="button button--quiet">Find</button></form>
+      <ul class="dash-list">{% for ref in matches %}<li><a href="?person={{ ref.id }}">{{ ref.name }}</a> <span class="muted">{{ ref.life }}</span></li>{% endfor %}</ul>
+    </section>
+    <form method="post" class="panel stack">
+      {% csrf_token %}
+      <div class="field"><label for="note">Question, or reason for declining</label><textarea id="note" name="note" rows="2"></textarea></div>
+      <div class="button-row">
+        <button type="submit" name="action" value="ask" class="button">Email them a question</button>
+        <button type="submit" name="action" value="decline" class="button button--danger">Decline</button>
+      </div>
+    </form>
+  {% endif %}
+{% endblock %}

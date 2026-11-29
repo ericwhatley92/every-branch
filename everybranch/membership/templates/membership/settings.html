@@ -1,0 +1,14 @@
+{% extends "layouts/editorial.html" %}
+{% block title %}Application Settings{% endblock %}
+{% block content %}
+  <p class="eyebrow">Editorial</p>
+  <h1>Application Settings</h1>
+  <form method="post" novalidate class="stack contribution-form">
+    {% csrf_token %}
+    {% for field in form.visible_fields %}
+      {% if field.field.widget.input_type == "checkbox" %}<div class="field"><label class="check">{{ field }} {{ field.label }}</label>{% if field.help_text %}<p class="field__help">{{ field.help_text }}</p>{% endif %}</div>
+      {% else %}{% include "partials/form_field.html" %}{% endif %}
+    {% endfor %}
+    <button type="submit" class="button button--primary">Save settings</button>
+  </form>
+{% endblock %}

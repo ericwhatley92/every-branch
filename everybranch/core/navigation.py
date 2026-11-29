@@ -18,11 +18,13 @@ class NavEntry:
     url_name: str
     any_of: frozenset[Cap] | None = None  # None = no capability needed
     signed_in: bool = False
+    anonymous_only: bool = False
 
 
 PUBLIC = [
     NavEntry("Home", "home:index"),
     NavEntry("About EveryBranch", "home:about"),
+    NavEntry("Request Access", "membership:request_access", anonymous_only=True),
 ]
 
 MEMBER = [
@@ -36,6 +38,7 @@ MEMBER = [
     NavEntry("Family Mysteries", "scrapbook:mysteries_list", frozenset({Cap.VIEW_ARCHIVE})),
     NavEntry("Add to Our Book", "contributions:add_to_book", frozenset({Cap.CONTRIBUTE})),
     NavEntry("My Contributions", "contributions:mine", frozenset({Cap.CONTRIBUTE})),
+    NavEntry("Invite a Relative", "membership:invite", frozenset({Cap.CONTRIBUTE})),
     NavEntry("Account Settings", "accounts:settings", signed_in=True),
 ]
 
@@ -60,6 +63,11 @@ EDITORIAL = [
         frozenset({Cap.REVIEW_GENEALOGY}),
     ),
     NavEntry("Content Moderation", "scrapbook:moderation", frozenset({Cap.MODERATE})),
+    NavEntry("Access Requests", "membership:admin_requests", frozenset({Cap.MANAGE_MEMBERS})),
+    NavEntry("Invitations", "membership:admin_invitations", frozenset({Cap.MANAGE_MEMBERS})),
+    NavEntry("Member Management", "membership:admin_members", frozenset({Cap.MANAGE_MEMBERS})),
+    NavEntry("Family Circles", "membership:circles", frozenset({Cap.MANAGE_MEMBERS})),
+    NavEntry("Application Settings", "membership:settings", frozenset({Cap.MANAGE_SETTINGS})),
     NavEntry(
         "Audit History",
         "audit:history",
@@ -72,6 +80,8 @@ def _visible(entries, user, caps, path):
     items = []
     for entry in entries:
         if entry.signed_in and not (user and user.is_authenticated):
+            continue
+        if entry.anonymous_only and user and user.is_authenticated:
             continue
         if entry.any_of is not None and caps.isdisjoint(entry.any_of):
             continue

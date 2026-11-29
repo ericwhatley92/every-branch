@@ -44,7 +44,7 @@ def test_admin_reaches_audit_history(page: Page, seeded_site):
     page.get_by_role("link", name="Editor's Desk").first.click()
     page.get_by_role("link", name="Audit History").first.click()
     expect(page.get_by_role("heading", name="Audit History")).to_be_visible()
-    expect(page.get_by_text("Created an account for Rowan Whitlow")).to_be_visible()
+    expect(page.locator(".audit-item").first).to_be_visible()  # newest first, 50 per page
 
 
 def test_password_reset_through_local_inbox(page: Page, seeded_site):

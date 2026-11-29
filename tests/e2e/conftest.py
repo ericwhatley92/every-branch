@@ -11,5 +11,6 @@ os.environ.setdefault("DJANGO_ALLOW_ASYNC_UNSAFE", "true")
 @pytest.fixture
 def seeded_site(live_server, transactional_db, settings):
     settings.EMAIL_BACKEND = "everybranch.outbox.backends.DatabaseEmailBackend"
+    settings.SITE_URL = live_server.url  # links in emails point at the test server
     call_command("seed", dataset="minimal", verbosity=0)
     return live_server.url

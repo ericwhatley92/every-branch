@@ -1,0 +1,42 @@
+{% extends "layouts/editorial.html" %}
+{% block title %}Invitations{% endblock %}
+{% block content %}
+  <p class="eyebrow">Editorial</p>
+  <h1>Invitations</h1>
+  {% if created %}
+    <div class="panel"><p>Invitation emailed to {{ created.invitation.email }}. Link (shown once): <code>{{ created.link }}</code></p></div>
+  {% endif %}
+  <details class="panel"{% if form.errors %} open{% endif %}>
+    <summary><strong>Invite someone directly</strong></summary>
+    <form method="post" novalidate class="stack">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="form-errors" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      {% include "partials/form_field.html" with field=form.name %}
+      {% include "partials/form_field.html" with field=form.email %}
+      <div class="field"><span class="field__label">Roles</span>{{ form.roles }}</div>
+      <div class="field"><span class="field__label">Circles</span>{{ form.circles }}</div>
+      <button type="submit" class="button button--primary">Send invitation</button>
+    </form>
+  </details>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">For</th><th scope="col">From</th><th scope="col">Created</th><th scope="col">Expires</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+      <tbody>
+        {% for inv in invitations %}
+          <tr>
+            <td>{{ inv.name }}<br><span class="muted">{{ inv.email|default:"no email" }}</span></td>
+            <td>{{ inv.invited_by.display_name }}<br><span class="muted">{{ inv.get_kind_display }}</span></td>
+            <td>{{ inv.created_at|date:"N j, Y" }}</td>
+            <td>{{ inv.expires_at|date:"N j, Y" }}</td>
+            <td>{{ inv.display_status }}{% if inv.accepted_by %}<br><span class="muted">{{ inv.accepted_by.display_name }}</span>{% endif %}</td>
+            <td>{% if inv.status == "active" %}
+              <div class="button-row">
+                <form method="post" action="{% url 'membership:invitation_action' inv.pk 'renew' %}">{% csrf_token %}<input type="hidden" name="next" value="admin"><button type="submit" class="button button--quiet">Resend</button></form>
+                <form method="post" action="{% url 'membership:invitation_action' inv.pk 'revoke' %}">{% csrf_token %}<input type="hidden" name="next" value="admin"><button type="submit" class="button button--quiet">Revoke</button></form>
+              </div>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

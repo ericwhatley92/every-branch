@@ -23,7 +23,8 @@ def test_photo_memory_and_recipe(page: Page, seeded_site):
     sign_in(page, seeded_site, "contributor@example.test", DEV_PASSWORD)
     page.goto(f"{seeded_site}/family/album/add/")
     page.get_by_label("Choose a photo or scan").set_input_files(
-        {"name": "barn.jpg", "mimeType": "image/jpeg", "buffer": jpeg()})
+        {"name": "barn.jpg", "mimeType": "image/jpeg", "buffer": jpeg()}
+    )
     page.get_by_label("Caption").fill("The old barn")
     page.get_by_label("When was it taken or made?").fill("about 1950")
     page.get_by_role("button", name="Add to our book").click()

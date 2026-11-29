@@ -4,7 +4,7 @@
 
 EveryBranch is a collaborative family history, genealogy and preservation platform: a living family book that everyone contributes to.
 
-**Status:** slices 0–3 are built: accounts and roles, the genealogy archive with circle-based privacy, contributions and review, and the family scrapbook (album, memories, recipes, mysteries, moderation). See [docs/CHECKLIST.md](docs/CHECKLIST.md).
+**Status:** slices 0–4 are built: accounts and roles, the genealogy archive with circle-based privacy, contributions and review, the family scrapbook, and membership (access requests, invitations, member invite links, approvals, member and circle administration). See [docs/CHECKLIST.md](docs/CHECKLIST.md).
 
 ## Quick start
 
@@ -34,7 +34,9 @@ Every account uses the password **`EveryBranch-demo!`**. All are fictional. Seed
 | cousin@example.test | Ngozi Okafor | Member of the Okafor circle only (privacy testing) |
 | suspended@example.test | Morgan Thorne | Member, **suspended** |
 
-`applicant@` (pending access request) and `invited@` (pending invitation) arrive with slice 4, when access requests and invitations are built.
+| pending@example.test | Jamie Lindqvist | Invited by a member; **awaiting approval** (can't sign in yet) |
+
+Also seeded: `applicant@example.test` is a pending **access request** (no account yet; see Editor's Desk → Access Requests), and `invited@example.test` has an **active invitation**. Open the dev inbox (`/__dev__/inbox/`) and follow the link to try joining.
 
 ## Commands
 

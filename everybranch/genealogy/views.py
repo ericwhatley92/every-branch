@@ -121,7 +121,19 @@ def person_detail(request, pk):
             "Level": LEVELS,
             "can_contribute": can_contribute,
             "scrapbook": _scrapbook_for(viewer, person),
+            "can_claim": profile.level >= Level.BASIC and _can_claim(request, person),
         },
+    )
+
+
+def _can_claim(request, person) -> bool:
+    """Offer "This is me" to a member with no linked life page, on an unlinked living person."""
+    from everybranch.genealogy.models import AccountLink, PrivacyTier
+
+    return (
+        person.privacy_tier == PrivacyTier.LIVING_ADULT
+        and not AccountLink.objects.filter(user=request.user).exists()
+        and not AccountLink.objects.filter(person=person).exists()
     )
 
 

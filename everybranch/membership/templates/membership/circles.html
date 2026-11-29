@@ -1,0 +1,25 @@
+{% extends "layouts/member.html" %}
+{% block title %}Family Circles{% endblock %}
+{% block content %}
+  <p class="eyebrow">Family Circles</p>
+  <div class="page-head">
+    <h1>{% if is_admin %}Family circles{% else %}Circles you look after{% endif %}</h1>
+    {% if is_admin %}<a class="button button--primary" href="{% url 'membership:circle_new' %}">New circle</a>{% endif %}
+  </div>
+  <p class="lede">A circle is a group of relatives who look after the living people in one part of the tree. Members of a circle see full details of the living relatives it covers.</p>
+  {% for row in rows %}
+    <section class="panel">
+      <h2>{{ row.circle.name }}</h2>
+      <p class="muted">{{ row.circle.description }} · covers {{ row.covered }} people{% if row.circle.covers_everyone %} (everyone){% endif %}{% if is_admin %} · <a href="{% url 'membership:circle_edit' row.circle.pk %}">Edit</a>{% endif %}</p>
+      {% if row.pending %}
+        <div class="panel panel--warning">
+          <h3>Waiting for approval</h3>
+          <ul class="dash-list">{% for u in row.pending %}<li>{{ u.display_name }} ({{ u.email }})
+            <form method="post" action="{% url 'membership:approve_pending' u.pk %}" class="inline-form">{% csrf_token %}<input type="hidden" name="next" value="{% url 'membership:circles' %}"><button type="submit" class="button button--quiet">Approve</button></form></li>{% endfor %}</ul>
+        </div>
+      {% endif %}
+      <h3>Members</h3>
+      <ul class="chip-list">{% for m in row.members %}<li class="chip">{{ m.user.display_name }}{% if m.is_steward %} <span class="badge badge--living">steward</span>{% endif %}</li>{% empty %}<li class="muted">No members.</li>{% endfor %}</ul>
+    </section>
+  {% endfor %}
+{% endblock %}

@@ -18,6 +18,12 @@
       <a class="button" href="{% url 'genealogy:tree' %}?person={{ profile.ref.id }}&amp;view=ancestors">See in the family tree</a>
       {% if can_contribute %}<a class="button" href="{% url 'contributions:add_to_book' %}?person={{ profile.ref.id }}">Add to this life page</a>{% endif %}
     </p>
+    {% if can_claim %}
+      <form method="post" action="{% url 'membership:this_is_me' profile.ref.id %}" class="inline-form claim-form">{% csrf_token %}
+        <button type="submit" class="button button--quiet">This is me</button>
+        <span class="muted">Link this life page to your account (an administrator confirms).</span>
+      </form>
+    {% endif %}
     {% if profile.level == Level.BASIC %}
       <p class="notice-inline">Details about living relatives are shared with their own family circle. You can see their name, family and year of birth.</p>
     {% elif profile.level == Level.MINIMAL %}

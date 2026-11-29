@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Request received{% endblock %}
+{% block content %}
+  <div class="form-page">
+    <h1>Thank you</h1>
+    <p class="lede">We've received your request. A family administrator will read it and get back to you by email.</p>
+    <p><a href="{% url 'home:index' %}">Return to the home page</a></p>
+  </div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "layouts/editorial.html" %}
+{% block title %}Member Management{% endblock %}
+{% block content %}
+  <p class="eyebrow">Editorial</p>
+  <h1>Member Management</h1>
+  <form method="get" class="filter-bar"><label for="q">Find</label><input type="search" id="q" name="q" value="{{ q }}"><button type="submit" class="button">Search</button></form>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Name</th><th scope="col">Username</th><th scope="col">Email</th><th scope="col">Roles</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td><a href="{% url 'membership:admin_member' u.pk %}">{{ u.display_name }}</a></td>
+            <td>{{ u.username }}</td>
+            <td>{{ u.email }}</td>
+            <td>{% for r in u.roles.all %}{{ r.get_role_display }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+            <td><span class="status status--{{ u.status }}">{{ u.get_status_display }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}
