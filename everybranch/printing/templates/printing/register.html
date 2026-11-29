@@ -1,0 +1,23 @@
+{% extends "printing/_doc.html" %}
+{% block body %}
+  <h1>Descendants of {{ root.name }}: a genealogical register</h1>
+  <p class="muted small">Each person with descendants of their own has a number; their children are listed with roman numerals. “+” marks children who continue in the next generation. {{ mode }}. {{ job.edition }}.</p>
+  {% for gen, entries in generations %}
+    <h2>Generation {{ gen }}</h2>
+    {% for e in entries %}
+      <div class="register-entry" id="r-{{ e.number }}">
+        <p><strong>{{ e.number }}. {{ e.card.name }}</strong> <span class="muted">{{ e.card.life }}</span></p>
+        {% if e.detail %}
+          <p>{% if e.detail.birth %}Born {{ e.detail.birth }}{% if e.detail.birth_place %} in {{ e.detail.birth_place }}{% endif %}. {% endif %}{% if e.detail.death %}Died {{ e.detail.death }}{% if e.detail.death_place %} in {{ e.detail.death_place }}{% endif %}.{% endif %}
+          {% for t in e.detail.timeline %}{% if t.uncertain %} <span class="label label--{{ t.confidence|lower }}">{{ t.label }}: {{ t.confidence }}</span>{% endif %}{% endfor %}</p>
+          {% if e.detail.biography_html %}{{ e.detail.biography_html|safe }}{% endif %}
+        {% endif %}
+        {% for f in e.families %}
+          <p>{% if f.partner %}With {{ f.partner.name }} <span class="muted">{{ f.partner.life }}{% if f.status %}, {{ f.status|lower }}{% endif %}</span>{% else %}Children{% endif %}{% if f.children %}:{% endif %}</p>
+          <ul class="register-children">{% for c in f.children %}<li>{% if c.number %}+ <a href="#r-{{ c.number }}">{{ c.number }}</a>{% endif %} <span class="num">{{ c.roman }}.</span>{{ c.card.name }} <span class="muted">{{ c.card.life }}</span>{% if c.note %} <span class="label">{{ c.note }}</span>{% endif %}</li>{% endfor %}</ul>
+        {% endfor %}
+        {% if e.sources %}<p class="small muted">Sources: {{ e.sources|join:"; " }}</p>{% endif %}
+      </div>
+    {% endfor %}
+  {% endfor %}
+{% endblock %}

@@ -7,7 +7,7 @@ behaviour can't leak into a real deployment.
 from django.core.exceptions import ImproperlyConfigured
 
 from .base import *  # noqa: F403
-from .base import INSTALLED_APPS, env, env_bool
+from .base import INSTALLED_APPS, MIDDLEWARE, env, env_bool
 
 EVERYBRANCH_ENV = "production"
 DEMO_NOTICE = False
@@ -35,3 +35,42 @@ EMAIL_PORT = int(env("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = env("EMAIL_HOST_USER")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in env("CSRF_TRUSTED_ORIGINS").split(",") if o.strip()]
+
+# Static files: served by WhiteNoise (works on Vercel and container hosts alike).
+MIDDLEWARE = [MIDDLEWARE[0], "whitenoise.middleware.WhiteNoiseMiddleware", *MIDDLEWARE[1:]]
+
+# Files: private S3-compatible bucket (Cloudflare R2, AWS S3, Backblaze B2...) when configured.
+# Every file is still served through EveryBranch's permission checks, never directly.
+if env("STORAGE_BUCKET"):
+    STORAGES = {
+        "default": {
+            "BACKEND": "storages.backends.s3.S3Storage",
+            "OPTIONS": {
+                "bucket_name": env("STORAGE_BUCKET"),
+                "endpoint_url": env("STORAGE_ENDPOINT_URL") or None,
+                "access_key": env("STORAGE_ACCESS_KEY_ID"),
+                "secret_key": env("STORAGE_SECRET_ACCESS_KEY"),
+                "region_name": env("STORAGE_REGION") or None,
+                "default_acl": None,
+                "querystring_auth": True,
+                "file_overwrite": False,
+            },
+        },
+        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+    }
+else:
+    STORAGES = {
+        "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+        "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+    }
+
+# Shared cache so login lockouts and request limits work across serverless instances.
+if env("REDIS_URL"):
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": env("REDIS_URL"),
+        }
+    }

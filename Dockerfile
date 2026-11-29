@@ -11,6 +11,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     HOME=/tmp \
     PATH=/opt/venv/bin:$PATH
 
+# Pango/HarfBuzz for WeasyPrint (PDF generation) and readable fonts for printed books.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fontconfig \
+        fonts-dejavu-core fonts-liberation2 \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN pip install --no-cache-dir uv==0.5.11
 
 WORKDIR /app

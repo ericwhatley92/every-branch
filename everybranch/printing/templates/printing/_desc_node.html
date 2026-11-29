@@ -1,0 +1,10 @@
+<li>
+  <span class="gen">{{ node.depth|add:1 }}</span>{% if in_book and node.card.id and node.card.level > 2 %}<a href="#p-{{ node.card.id }}" class="pageref">{{ node.card.name }}</a>{% else %}<strong>{{ node.card.name }}</strong>{% endif %}
+  <span class="muted">{{ node.card.life }}</span>{% if node.note %} <span class="label">{{ node.note }}</span>{% endif %}
+  {% if node.repeat %}<span class="muted"> — appears earlier in this chart</span>{% endif %}
+  {% for family in node.families %}
+    {% if family.partner %}<div class="partner">&amp; {{ family.partner.name }} <span class="muted">{{ family.partner.life }}{% if family.status %} · {{ family.status|lower }}{% endif %}</span></div>{% endif %}
+    {% if family.children %}<ul class="desc">{% for node in family.children %}{% include "printing/_desc_node.html" %}{% endfor %}</ul>{% endif %}
+  {% endfor %}
+  {% if node.more %}<div class="muted small">+ {{ node.more }} more child{{ node.more|pluralize:"ren" }} — continue with a descendant chart starting from {{ node.card.name }}</div>{% endif %}
+</li>

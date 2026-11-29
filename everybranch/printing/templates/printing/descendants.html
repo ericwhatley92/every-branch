@@ -1,0 +1,6 @@
+{% extends "printing/_doc.html" %}
+{% block body %}
+  <h1>Descendants of {{ tree.card.name }}</h1>
+  <p class="muted small">Numbers show the generation. {{ mode }}. {{ job.edition }}.</p>
+  <ul class="desc">{% with node=tree %}{% include "printing/_desc_node.html" %}{% endwith %}</ul>
+{% endblock %}

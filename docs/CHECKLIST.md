@@ -104,13 +104,19 @@ Verified 2026-11-29: `make test` 309 passed · `make e2e` 9 passed · `make lint
 - [ ] Consent records for naming living people in published text (currently: warning + publisher acknowledgement)
 
 ## Slice 6 — Printing & preservation
-- [ ] Pedigree chart PDF with continuations
-- [ ] Descendant chart PDF with page splits
-- [ ] Family group sheets, register report
-- [ ] Book generator (sections, privacy modes, TOC, surname index, editions)
-- [ ] Full archive export (manifest, JSONL, originals) + docs
-- [ ] GEDCOM 5.5.1 export
-- [ ] Backup & restore docs (tested)
+Printing runs in a separate worker (`manage.py run_worker`, Compose `worker` service) so the website can run on Vercel. See docs/deployment.md.
+
+- [x] Job queue in Postgres (`SKIP LOCKED`), worker with retries, daily privacy-tier refresh, Print and Export page with auto-refresh, owner-only downloads
+- [x] Three print privacy modes (publicly approved / deceased only / everything I may see) applied per person; restricted facts never printed; contributor names only in the "everything" mode
+- [x] Pedigree charts: 4 generations per landscape page, numbered continuation charts, pedigree collapse references, dashed unverified links, no shrinking
+- [x] Descendant charts (outline that paginates naturally, continuation notes), family group sheets, genealogical register (numbered, by generation, sources)
+- [x] Family book: cover with edition/date/privacy mode, contents with page numbers, introduction, charts, group sheets, biographies with confidence labels, photos, memories, recipes, articles, sources, research notes, surname index incl. maiden/married names with correct page numbers (tested), US Letter with binding margins
+- [x] Full archive export: JSON-Lines per record type, original media, GEDCOM, manifest with checksums, README; contributors by name only (no emails/password hashes, tested); audited
+- [x] GEDCOM 5.5.1 export (approximate dates, adoption, alternate names, confidence notes) respecting privacy modes
+- [x] Backup & restore + maintainer handover docs (docs/backup-and-restore.md)
+- [x] Production configuration: DATABASE_URL, S3-compatible storage, WhiteNoise, Redis cache, CSRF origins, vercel.json, requirements.txt export
+- [-] Tiled poster charts (future, per SPEC §35)
+- [ ] Restore procedure exercised end-to-end against a production-like stack (slice 7)
 
 ## Slice 7 — Hardening
 - [ ] Accessibility audit (WCAG 2.2 AA targets)

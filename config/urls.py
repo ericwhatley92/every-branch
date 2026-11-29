@@ -10,6 +10,7 @@ urlpatterns = [
     path("", include("everybranch.membership.urls")),
     path("", include("everybranch.publishing.urls")),
     path("", include("everybranch.publishing.public_urls")),
+    path("", include("everybranch.printing.urls")),
     path("editorial/audit/", include("everybranch.audit.urls")),
 ]
 

@@ -1,0 +1,5 @@
+{% extends "printing/_doc.html" %}
+{% block body %}
+  {% for sheet in sheets %}{% include "printing/_group_sheet.html" %}{% endfor %}
+  <p class="muted small">{{ mode }} · {{ job.edition }}</p>
+{% endblock %}

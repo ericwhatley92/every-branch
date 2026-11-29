@@ -1,0 +1,17 @@
+<article class="person" id="p-{{ entry.card.id }}">
+  <h3>{{ entry.card.name }} <span class="muted small">{{ entry.card.life }}</span></h3>
+  {% with d=entry.detail %}
+    {% if d %}
+      {% if d.alternate_names %}<p class="small muted">{% for kind, full, s, g in d.alternate_names %}{{ kind }}: {{ full }}{% if not forloop.last %}; {% endif %}{% endfor %}</p>
+      {% elif d.names %}<p class="small muted">Also known as: {{ d.names|join:", " }}</p>{% endif %}
+      {% if d.summary %}<p>{{ d.summary }}</p>{% endif %}
+      {% if d.timeline %}
+        <ul class="timeline">{% for t in d.timeline %}<li><strong>{{ t.label }}</strong>{% if t.value %} ({{ t.value }}){% endif %}: {{ t.date|default:"date unknown" }}{% if t.place %}, {{ t.place }}{% endif %}{% if t.uncertain %} <span class="label label--{{ t.confidence|lower }}">{{ t.confidence }}</span>{% endif %}{% if t.disagreement %} <span class="small muted">— records disagree</span>{% endif %}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if d.biography_html %}<div>{{ d.biography_html|safe }}</div>{% endif %}
+    {% else %}
+      <p class="muted small">Living. Details are kept private.</p>
+    {% endif %}
+  {% endwith %}
+  {% if entry.sources %}<p class="small muted">Sources: {{ entry.sources|join:"; " }}</p>{% endif %}
+</article>

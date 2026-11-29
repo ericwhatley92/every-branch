@@ -1,0 +1,17 @@
+<section class="sheet">
+  <h2>Family group: {{ sheet.head.name }}{% if sheet.partner %} &amp; {{ sheet.partner.name }}{% endif %}</h2>
+  <table>
+    <tr><th>Person</th><th>Born</th><th>Died</th></tr>
+    <tr><td><strong>{{ sheet.head.name }}</strong></td><td>{{ sheet.head.birth|default:sheet.head.life }}{% if sheet.head.birth_place %}<br><span class="muted">{{ sheet.head.birth_place }}</span>{% endif %}</td><td>{{ sheet.head.death }}{% if sheet.head.death_place %}<br><span class="muted">{{ sheet.head.death_place }}</span>{% endif %}</td></tr>
+    {% if sheet.partner %}<tr><td><strong>{{ sheet.partner.name }}</strong>{% if sheet.union_status %}<br><span class="muted">{{ sheet.union_status }}</span>{% endif %}</td><td>{{ sheet.partner.birth|default:sheet.partner.life }}{% if sheet.partner.birth_place %}<br><span class="muted">{{ sheet.partner.birth_place }}</span>{% endif %}</td><td>{{ sheet.partner.death }}</td></tr>{% endif %}
+  </table>
+  {% if sheet.marriage %}<p>{% for f in sheet.marriage %}{{ f.get_fact_type_display }}: {{ f.date.display }}{% if f.place %}, {{ f.place }}{% endif %}{% if f.is_uncertain %} <span class="label label--{{ f.confidence }}">{{ f.get_confidence_display }}</span>{% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+  {% if sheet.parents %}<p class="small">Parents of {{ sheet.head.name }}: {% for p in sheet.parents %}{{ p.card.name }}{% if p.note %} ({{ p.note }}){% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+  <h3>Children</h3>
+  {% if sheet.children %}
+    <table>
+      <tr><th>Name</th><th>Born</th><th>Died</th></tr>
+      {% for c in sheet.children %}<tr><td>{{ c.card.name }}{% if c.note %} <span class="label">{{ c.note }}</span>{% endif %}</td><td>{{ c.detail.birth|default:c.card.life }}</td><td>{{ c.detail.death }}</td></tr>{% endfor %}
+    </table>
+  {% else %}<p class="muted">No children recorded.</p>{% endif %}
+</section>

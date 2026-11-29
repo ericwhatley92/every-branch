@@ -1,0 +1,59 @@
+{% extends "layouts/member.html" %}
+{% block title %}Print and Export{% endblock %}
+{% block extra_head %}{% if pending %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block content %}
+  <p class="eyebrow">Print and Export</p>
+  <h1>Print our family history</h1>
+  <p class="lede">Charts, family group sheets and whole family books, as PDFs ready for home printing on letter paper. Each one is a dated edition you can keep.</p>
+
+  <section class="panel">
+    <h2>1. Who is it about?</h2>
+    {% if person %}
+      <p>Starting from <strong>{{ person.name }}</strong> <span class="muted">{{ person.life }}</span> · <a href="?">choose someone else</a></p>
+    {% else %}
+      <form method="get" class="search-form__row" role="search"><input type="search" name="find" value="{{ request.GET.find }}" placeholder="Name" aria-label="Find a person"><button type="submit" class="button">Find</button></form>
+      <ul class="dash-list">{% for ref in results %}<li><a href="?person={{ ref.id }}">{{ ref.name }}</a> <span class="muted">{{ ref.life }}</span></li>{% endfor %}</ul>
+      <p class="muted">For a family book you can also choose a whole branch below.</p>
+    {% endif %}
+  </section>
+
+  <form method="post" class="panel stack contribution-form">
+    {% csrf_token %}
+    <h2>2. What would you like?</h2>
+    {% if person %}<input type="hidden" name="person_id" value="{{ person.id }}">{% endif %}
+    <div class="field"><span class="field__label">Kind</span>
+      <ul>
+        <li><label><input type="radio" name="kind" value="pedigree" checked> Pedigree chart (ancestors, 4 generations per page)</label></li>
+        <li><label><input type="radio" name="kind" value="descendants"> Descendant chart</label></li>
+        <li><label><input type="radio" name="kind" value="group_sheet"> Family group sheets</label></li>
+        <li><label><input type="radio" name="kind" value="register"> Genealogical register (descendants, by generation)</label></li>
+        <li><label><input type="radio" name="kind" value="book"> A family history book</label></li>
+        <li><label><input type="radio" name="kind" value="gedcom"> GEDCOM file for other genealogy programs</label></li>
+      </ul>
+    </div>
+    <div class="field"><label for="generations">Generations</label><input type="text" inputmode="numeric" id="generations" name="generations" value="5"></div>
+    <div class="field"><span class="field__label">Privacy</span>
+      <ul>{% for value, label in modes %}<li><label><input type="radio" name="privacy_mode" value="{{ value }}"{% if value == "deceased" %} checked{% endif %}> {{ label }}</label></li>{% endfor %}</ul>
+      <p class="field__help">Children are never shown in full, and restricted records are never printed.</p>
+    </div>
+    <details class="share-public">
+      <summary>Family book options</summary>
+      <div class="field"><label for="title">Book title</label><input type="text" id="title" name="title" placeholder="e.g. The Whitlows of Ashford County"></div>
+      <div class="field"><span class="field__label">Who to include</span>
+        <ul>
+          <li><label><input type="radio" name="direction" value="ancestors" checked> Ancestors</label></li>
+          <li><label><input type="radio" name="direction" value="descendants"> Descendants</label></li>
+          <li><label><input type="radio" name="direction" value="both"> Both</label></li>
+        </ul></div>
+      <div class="field"><label for="branch">…or a whole branch</label>
+        <select id="branch" name="branch"><option value="">—</option>{% for b in branches %}<option value="{{ b.slug }}">{{ b.name }}</option>{% endfor %}</select></div>
+      <div class="field"><span class="field__label">Sections</span>
+        <ul>{% for value, label in sections %}<li><label><input type="checkbox" name="sections" value="{{ value }}" checked> {{ label }}</label></li>{% endfor %}</ul></div>
+    </details>
+    <button type="submit" class="button button--primary">Prepare it</button>
+  </form>
+
+  <h2>Your prints</h2>
+  {% include "printing/_jobs.html" %}
+  {% if pending %}<p class="muted" role="status">This page refreshes every few seconds until your prints are ready.</p>{% endif %}
+{% endblock %}

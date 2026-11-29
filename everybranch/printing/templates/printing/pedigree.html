@@ -1,0 +1,4 @@
+{% extends "printing/_doc.html" %}
+{% block body %}
+  {% for chart in charts %}{% include "printing/_pedigree_chart.html" %}{% endfor %}
+{% endblock %}

@@ -1,0 +1,18 @@
+{% if jobs %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">What</th><th scope="col">Privacy</th><th scope="col">Requested</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+      <tbody>
+        {% for j in jobs %}
+          <tr>
+            <td>{{ j.title }}<br><span class="muted">{{ j.get_kind_display }}{% if j.pages %} · {{ j.pages }} page{{ j.pages|pluralize }}{% endif %}{% if j.people_count %} · {{ j.people_count }} {{ j.people_count|pluralize:"person,people" }}{% endif %}</span></td>
+            <td>{{ j.get_privacy_mode_display }}</td>
+            <td>{{ j.created_at|date:"N j, Y, P" }}{% if show_requester %}<br><span class="muted">{{ j.requested_by.display_name }}</span>{% endif %}</td>
+            <td><span class="status status--{% if j.status == 'done' %}approved{% elif j.status == 'failed' %}rejected{% else %}pending{% endif %}">{{ j.get_status_display }}</span>{% if j.status == "failed" %}<br><span class="muted">{{ j.error|truncatechars:120 }}</span>{% endif %}</td>
+            <td>{% if j.status == "done" %}<a class="button button--quiet" href="{% url 'printing:download' j.pk %}">Download</a><br><span class="muted small">{{ j.edition }}</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% else %}<p class="muted">Nothing yet.</p>{% endif %}

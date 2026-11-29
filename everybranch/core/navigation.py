@@ -43,6 +43,7 @@ MEMBER = [
     NavEntry("Add to Our Book", "contributions:add_to_book", frozenset({Cap.CONTRIBUTE})),
     NavEntry("My Contributions", "contributions:mine", frozenset({Cap.CONTRIBUTE})),
     NavEntry("Invite a Relative", "membership:invite", frozenset({Cap.CONTRIBUTE})),
+    NavEntry("Print and Export", "printing:center", frozenset({Cap.VIEW_ARCHIVE})),
     NavEntry("Account Settings", "accounts:settings", signed_in=True),
 ]
 
@@ -72,6 +73,7 @@ EDITORIAL = [
     NavEntry("Invitations", "membership:admin_invitations", frozenset({Cap.MANAGE_MEMBERS})),
     NavEntry("Member Management", "membership:admin_members", frozenset({Cap.MANAGE_MEMBERS})),
     NavEntry("Family Circles", "membership:circles", frozenset({Cap.MANAGE_MEMBERS})),
+    NavEntry("Archive Management", "printing:archive", frozenset({Cap.EXPORT_ARCHIVE})),
     NavEntry("Application Settings", "membership:settings", frozenset({Cap.MANAGE_SETTINGS})),
     NavEntry(
         "Audit History",

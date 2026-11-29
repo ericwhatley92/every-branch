@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>{% block title %}{{ job.title }}{% endblock %}</title></head>
+<body>
+<span class="edition-marker">EveryBranch · {{ job.edition }} · {{ mode }}{% if demo %} · fictional demonstration data{% endif %}</span>
+{% block body %}{% endblock %}
+</body>
+</html>

@@ -4,7 +4,7 @@
 
 EveryBranch is a collaborative family history, genealogy and preservation platform: a living family book that everyone contributes to.
 
-**Status:** slices 0–5 are built: accounts and roles, the genealogy archive with circle-based privacy, contributions and review, the family scrapbook, membership and administration, and the public website with a publisher-reviewed publishing workflow. See [docs/CHECKLIST.md](docs/CHECKLIST.md).
+**Status:** slices 0–6 are built: accounts and roles, the genealogy archive with circle-based privacy, contributions and review, the family scrapbook, membership and administration, the public website and publishing, and printing & preservation (charts, family books, archive and GEDCOM exports, via a background worker). Deployment: [docs/deployment.md](docs/deployment.md). See [docs/CHECKLIST.md](docs/CHECKLIST.md).
 
 ## Quick start
 
@@ -42,7 +42,7 @@ Also seeded: `applicant@example.test` is a pending **access request** (no accoun
 
 | Command | What it does |
 |---|---|
-| `make up` / `make down` | Start / stop the stack |
+| `make up` / `make down` | Start / stop the stack (database, web app, print/export worker) |
 | `make logs` | Follow web logs |
 | `make seed DATASET=minimal` | Load a dataset into an empty database (`empty`, `minimal`) |
 | `make reset DATASET=minimal` | **Erase everything** and reload a dataset |

@@ -1,0 +1,18 @@
+<section class="chart-page" id="chart-{{ chart.number }}">
+  <h2>Pedigree chart {{ chart.number }}: {{ chart.root.name }}{% if chart.continued_from %} <span class="muted small">(continued from chart {{ chart.continued_from }})</span>{% endif %}</h2>
+  <svg class="chart-svg" viewBox="0 0 {{ page_w }} {{ page_h }}" xmlns="http://www.w3.org/2000/svg">
+    {% for line in chart.lines %}
+      <path class="chart-line{% if line.uncertain %} chart-line--uncertain{% endif %}" d="M{{ line.x1 }},{{ line.y1 }} H{{ line.x1|add:16 }} V{{ line.y2 }} H{{ line.x2 }}"/>
+    {% endfor %}
+    {% for box in chart.boxes %}
+      <g transform="translate({{ box.x }},{{ box.y }})">
+        <rect class="chart-box{% if box.card.private %} chart-box--private{% endif %}" width="{{ box_w }}" height="{{ box_h }}" rx="5"/>
+        <text x="8" y="20" class="chart-name">{{ box.card.name|truncatechars:28 }}</text>
+        <text x="8" y="37" class="chart-life">{{ box.card.life }}{% if box.note %} · {{ box.note }}{% endif %}</text>
+        {% if box.continued_on %}<text x="8" y="49" class="chart-note">continued on chart {{ box.continued_on }}</text>
+        {% elif box.see_chart %}<text x="8" y="49" class="chart-note">appears again — see chart {{ box.see_chart }}</text>{% endif %}
+      </g>
+    {% endfor %}
+  </svg>
+  <p class="chart-legend">Solid lines: established relationships. Dashed lines: unverified or disputed. Private boxes hide living children and restricted records.</p>
+</section>

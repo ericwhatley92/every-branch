@@ -12,8 +12,8 @@ help: ## Show available commands
 build: ## Build the development image
 	$(COMPOSE) build web
 
-up: ## Start database + web app in the background (http://localhost:8000)
-	$(COMPOSE) up -d --build web
+up: ## Start database, web app and print/export worker (http://localhost:8000)
+	$(COMPOSE) up -d --build web worker
 	@echo "EveryBranch is starting at http://localhost:8000 (logs: make logs)"
 
 down: ## Stop all containers (data is kept)
@@ -45,6 +45,11 @@ lock: ## Regenerate uv.lock after editing pyproject.toml
 	docker run --rm -u $$(id -u):$$(id -g) -e HOME=/tmp -e UV_CACHE_DIR=/tmp/uv \
 		-v "$(CURDIR)":/app -w /app python:3.12-slim-bookworm \
 		sh -c "pip install -q --user uv==0.5.11 && /tmp/.local/bin/uv lock"
+
+requirements: ## Export requirements.txt for Vercel from uv.lock (production deps only)
+	docker run --rm -u $$(id -u):$$(id -g) -e HOME=/tmp -e UV_CACHE_DIR=/tmp/uv \
+		-v "$(CURDIR)":/app -w /app python:3.12-slim-bookworm \
+		sh -c "pip install -q --user uv==0.5.11 && /tmp/.local/bin/uv export --no-dev --no-hashes --format requirements-txt -o requirements.txt"
 
 migrate: ## Apply database migrations (run after pulling new code)
 	$(RUN) python manage.py migrate

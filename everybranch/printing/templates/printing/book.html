@@ -1,0 +1,120 @@
+{% extends "printing/_doc.html" %}
+{% block body %}
+<section class="cover">
+  <h1>{{ title }}</h1>
+  <p class="subtitle">{{ subtitle }}</p>
+  <p class="edition">{{ job.edition }}<br>Prepared for {{ job.requested_by.display_name }} · {{ mode }}</p>
+  {% if demo %}<p class="demo">Every person, place and record in this book is fictional demonstration data.</p>{% endif %}
+</section>
+
+<section>
+  <h1>Contents</h1>
+  <ul class="toc">
+    {% if "introduction" in sections %}<li><a href="#s-introduction">Introduction</a></li>{% endif %}
+    {% if charts %}<li><a href="#s-pedigree">Pedigree charts</a></li>{% endif %}
+    {% if tree %}<li><a href="#s-descendants">Descendants</a></li>{% endif %}
+    {% if sheets %}<li><a href="#s-sheets">Family group sheets</a></li>{% endif %}
+    {% if "biographies" in sections %}<li><a href="#s-people">The people</a></li>{% endif %}
+    {% if photos %}<li><a href="#s-photos">Photographs</a></li>{% endif %}
+    {% if memories %}<li><a href="#s-memories">Memories and stories</a></li>{% endif %}
+    {% if recipes %}<li><a href="#s-recipes">Family recipes</a></li>{% endif %}
+    {% if articles %}<li><a href="#s-articles">Historical articles</a></li>{% endif %}
+    {% if sources %}<li><a href="#s-sources">Sources</a></li>{% endif %}
+    {% if research %}<li><a href="#s-research">Research notes</a></li>{% endif %}
+    {% if index %}<li><a href="#s-index">Index of names</a></li>{% endif %}
+  </ul>
+</section>
+
+{% if "introduction" in sections %}
+<section class="chapter" id="s-introduction">
+  <h1>Introduction</h1>
+  <p>This book was prepared from our family archive on {{ generated|date:"F j, Y" }}. It contains {{ people|length }} {{ people|length|pluralize:"person,people" }}.</p>
+  <p>Family history is full of uncertainty. Where the evidence is incomplete, facts are labelled <span class="label">Probable</span>, <span class="label label--unverified">Unverified</span> or <span class="label label--disputed">Disputed</span>, and dashed lines in the charts mark relationships that aren't yet established.</p>
+  <p>Privacy: {{ mode }}. Living relatives' details appear only as permitted, and children are never shown in full.</p>
+</section>
+{% endif %}
+
+{% if charts %}
+<section id="s-pedigree"><h1 class="chapter">Pedigree charts</h1></section>
+{% for chart in charts %}{% include "printing/_pedigree_chart.html" %}{% endfor %}
+{% endif %}
+
+{% if tree %}
+<section class="chapter" id="s-descendants">
+  <h1>Descendants</h1>
+  <ul class="desc">{% with node=tree in_book=True %}{% include "printing/_desc_node.html" %}{% endwith %}</ul>
+</section>
+{% endif %}
+
+{% if sheets %}
+<section class="chapter" id="s-sheets">
+  <h1>Family group sheets</h1>
+  {% for sheet in sheets %}{% include "printing/_group_sheet.html" %}{% endfor %}
+</section>
+{% endif %}
+
+{% if "biographies" in sections %}
+<section class="chapter" id="s-people">
+  <h1>The people</h1>
+  {% for entry in people %}{% include "printing/_bio.html" %}{% endfor %}
+</section>
+{% endif %}
+
+{% if photos %}
+<section class="chapter" id="s-photos">
+  <h1>Photographs</h1>
+  {% for p in photos %}<figure class="photo"><img src="{{ p.src }}" alt="{{ p.title }}"><figcaption><strong>{{ p.title }}</strong>{% if p.caption %} · {{ p.caption }}{% endif %}{% if p.people %}<br>{{ p.people|join:", " }}{% endif %}</figcaption></figure>{% endfor %}
+</section>
+{% endif %}
+
+{% if memories %}
+<section class="chapter" id="s-memories">
+  <h1>Memories and stories</h1>
+  {% for m in memories %}<div class="keep"><h3>{{ m.title }}</h3><p class="recollection">{{ m.get_kind_display }} shared by {% if name_contributors %}{{ m.added_by.display_name }}{% else %}a family member{% endif %}{% if m.period.is_known %}, about {{ m.period.display }}{% endif %} — a personal recollection.</p>{{ m.body|linebreaks }}</div>{% endfor %}
+</section>
+{% endif %}
+
+{% if recipes %}
+<section class="chapter" id="s-recipes">
+  <h1>Family recipes</h1>
+  {% for r in recipes %}<div class="keep"><h2>{{ r.title }}</h2>{% if r.credited_person and r.credited_person.privacy_tier == "historical" or r.credited_person and name_contributors %}<p class="muted">From {{ r.credited_person.display_name }}</p>{% elif r.credited_text %}<p class="muted">From {{ r.credited_text }}</p>{% endif %}
+    <h3>Ingredients</h3><ul>{% for line in r.ingredient_lines %}<li>{{ line }}</li>{% endfor %}</ul>
+    <h3>Method</h3><ol>{% for step in r.instruction_steps %}<li>{{ step }}</li>{% endfor %}</ol>
+    {% if r.story %}<p class="recollection">{{ r.story }}</p>{% endif %}</div>{% endfor %}
+</section>
+{% endif %}
+
+{% if articles %}
+<section class="chapter" id="s-articles">
+  <h1>Historical articles</h1>
+  {% for a in articles %}<article><h2>{{ a.title }}</h2>{% if a.summary %}<p class="muted">{{ a.summary }}</p>{% endif %}{{ a.body_html|safe }}{% if name_contributors %}<p class="small muted">By {{ a.author }}</p>{% endif %}</article>{% endfor %}
+</section>
+{% endif %}
+
+{% if sources %}
+<section class="chapter" id="s-sources">
+  <h1>Sources</h1>
+  <ul>{% for s in sources %}<li>{{ s }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if research %}
+<section class="chapter" id="s-research">
+  <h1>Research notes</h1>
+  {% for q in research %}<div class="keep"><h3>{{ q.title }} <span class="label">{{ q.get_status_display }}</span></h3>{{ q.description|linebreaks }}{% if q.resolution %}<p><strong>Finding:</strong> {{ q.resolution }}</p>{% endif %}</div>{% endfor %}
+</section>
+{% endif %}
+
+{% if index %}
+<section class="chapter" id="s-index">
+  <h1>Index of names</h1>
+  <p class="muted small">Maiden, married and other names are included. Numbers are page numbers.</p>
+  <div class="index">
+    {% for surname, entries in index %}
+      <h3>{{ surname }}</h3>
+      <ul>{% for e in entries %}<li><a href="#p-{{ e.pid }}">{{ e.given|default:"(no first name)" }}{% if e.note %} <span class="muted">({{ e.note }})</span>{% endif %}</a></li>{% endfor %}</ul>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

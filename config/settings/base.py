@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "everybranch.scrapbook",
     "everybranch.membership",
     "everybranch.publishing",
+    "everybranch.printing",
     "everybranch.home",
 ]
 
@@ -94,6 +95,22 @@ DATABASES = {
         "CONN_MAX_AGE": 60,
     }
 }
+if env("DATABASE_URL"):
+    # Hosted Postgres (Neon, Vercel Postgres, Fly) provides a single connection URL.
+    from urllib.parse import parse_qs, unquote, urlparse
+
+    _url = urlparse(env("DATABASE_URL"))
+    DATABASES["default"].update(
+        {
+            "HOST": _url.hostname or "",
+            "PORT": str(_url.port or 5432),
+            "NAME": _url.path.lstrip("/"),
+            "USER": unquote(_url.username or ""),
+            "PASSWORD": unquote(_url.password or ""),
+            "OPTIONS": {k: v[0] for k, v in parse_qs(_url.query).items()},
+            "CONN_MAX_AGE": int(env("DB_CONN_MAX_AGE", "0")),  # serverless: don't hold connections
+        }
+    )
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --- Identity -------------------------------------------------------------------------------

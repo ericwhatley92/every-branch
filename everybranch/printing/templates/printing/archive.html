@@ -1,0 +1,15 @@
+{% extends "layouts/editorial.html" %}
+{% block title %}Archive Management{% endblock %}
+{% block extra_head %}{% if pending %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block content %}
+  <p class="eyebrow">Editorial</p>
+  <h1>Archive Management</h1>
+  <p class="lede">A complete, portable copy of the archive: every record as JSON, every original photo and document, a GEDCOM file and a README, so the family history never depends on this website.</p>
+  <div class="button-row">
+    <form method="post" action="{% url 'printing:archive_start' %}">{% csrf_token %}<button type="submit" name="kind" value="archive" class="button button--primary">Export the full archive</button></form>
+    <form method="post" action="{% url 'printing:archive_start' %}">{% csrf_token %}<button type="submit" name="kind" value="gedcom" class="button">Export a full GEDCOM file</button></form>
+  </div>
+  <p class="notice-inline">Full exports include living relatives' information. Store them privately. Every export is recorded in the audit history. Backup and restore steps are in <code>docs/backup-and-restore.md</code>.</p>
+  <h2>Exports</h2>
+  {% include "printing/_jobs.html" with show_requester=True %}
+{% endblock %}

@@ -117,6 +117,10 @@ def _load_family(users: dict) -> None:
 
     build_publishing(users)
 
+    from .printing_minimal import build as build_printing
+
+    build_printing(users)
+
 
 def _create_accounts(accounts) -> dict:
     users = {}

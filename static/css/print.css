@@ -1,0 +1,90 @@
+/* Printed charts and books (WeasyPrint, CSS Paged Media). US Letter by default (SPEC §36). */
+@page {
+  size: letter;
+  margin: 0.85in 0.8in 0.9in 0.8in;
+  @top-center { content: string(chapter); font: italic 8.5pt "DejaVu Serif", serif; color: #6b5f52; }
+  @bottom-center { content: counter(page); font: 9pt "DejaVu Serif", serif; }
+  @bottom-left { content: string(edition); font: 7pt "Liberation Sans", "DejaVu Sans", sans-serif; color: #6b5f52; }
+}
+/* A wider inside margin for binding. */
+@page :left { margin-left: 0.75in; margin-right: 1.05in; }
+@page :right { margin-left: 1.05in; margin-right: 0.75in; }
+@page cover { @top-center { content: none; } @bottom-center { content: none; } @bottom-left { content: none; } }
+@page chart { size: letter landscape; margin: 0.45in 0.5in 0.6in 0.5in; }
+
+html { font: 10.5pt/1.45 "DejaVu Serif", Georgia, serif; color: #241f1a; }
+.edition-marker { string-set: edition content(); display: block; height: 0; overflow: hidden; }
+h1, h2, h3 { font-family: "DejaVu Serif", serif; line-height: 1.2; }
+h1 { font-size: 20pt; margin: 0 0 0.6em; string-set: chapter content(); }
+h2 { font-size: 14pt; margin: 1.2em 0 0.4em; break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 1em 0 0.3em; break-after: avoid; }
+p { margin: 0 0 0.6em; orphans: 3; widows: 3; }
+.muted { color: #6b5f52; }
+.small { font-size: 8.5pt; }
+.chapter { break-before: page; }
+.keep { break-inside: avoid; }
+a { color: inherit; text-decoration: none; }
+a.pageref::after { content: " (p. " target-counter(attr(href), page) ")"; color: #6b5f52; font-size: 8.5pt; }
+.label { font: 7.5pt "Liberation Sans", "DejaVu Sans", sans-serif; text-transform: uppercase; letter-spacing: 0.04em; border: 0.5pt solid #8a6a1f; color: #6b5213; padding: 0 3pt; border-radius: 2pt; }
+.label--disputed { border-color: #9b2c24; color: #9b2c24; }
+.label--unverified { border-color: #8a6a1f; }
+
+/* Cover */
+.cover { page: cover; text-align: center; padding-top: 2.2in; break-after: page; }
+.cover h1 { font-size: 30pt; string-set: none; }
+.cover .subtitle { font-size: 15pt; font-style: italic; }
+.cover .edition { margin-top: 2.5in; font-size: 10pt; color: #6b5f52; }
+.cover .demo { margin-top: 0.3in; font: 9pt "Liberation Sans", sans-serif; color: #9b2c24; }
+
+/* Contents */
+.toc { list-style: none; padding: 0; }
+.toc li { margin: 0.35em 0; }
+.toc a::after { content: leader(".") target-counter(attr(href), page); }
+
+/* Charts */
+.chart-page { page: chart; break-before: page; }
+.chart-page h2 { margin-top: 0; }
+.chart-svg { width: 100%; height: 6.6in; }
+.chart-svg text { font-family: "DejaVu Sans", sans-serif; }
+.chart-box { fill: #fffdf8; stroke: #8a7a62; stroke-width: 1.2; }
+.chart-box--private { fill: #efe8db; stroke-dasharray: 4 3; }
+.chart-name { font-size: 14px; font-weight: bold; fill: #241f1a; }
+.chart-life { font-size: 12px; fill: #5a5046; }
+.chart-note { font-size: 11px; fill: #8a6a1f; }
+.chart-line { fill: none; stroke: #2f5d3a; stroke-width: 1.6; }
+.chart-line--uncertain { stroke: #8a6a1f; stroke-dasharray: 6 4; }
+.chart-legend { font: 8pt "Liberation Sans", sans-serif; color: #5a5046; }
+
+/* Descendant outline */
+.desc { list-style: none; padding-left: 0; margin: 0; }
+.desc .desc { padding-left: 1.4em; border-left: 0.6pt solid #c9bba2; margin-left: 0.3em; }
+.desc li { margin: 0.25em 0; break-inside: avoid; }
+.desc .gen { font: 7.5pt "Liberation Sans", sans-serif; color: #6b5f52; margin-right: 0.3em; }
+.desc .partner { color: #5a5046; }
+
+/* Tables */
+table { border-collapse: collapse; width: 100%; font-size: 9.5pt; }
+th, td { border-bottom: 0.5pt solid #c9bba2; padding: 3pt 5pt; text-align: left; vertical-align: top; }
+th { font-family: "Liberation Sans", sans-serif; font-size: 8pt; text-transform: uppercase; }
+.sheet { break-inside: avoid-page; margin-bottom: 1.2em; }
+.sheet + .sheet { break-before: page; }
+
+/* Biographies & register */
+.person { break-inside: avoid-page; margin-bottom: 1.1em; }
+.person h3 { margin-bottom: 0.1em; }
+.timeline { padding-left: 1em; margin: 0.3em 0; }
+.timeline li { margin: 0.15em 0; }
+.register-entry { margin-bottom: 0.9em; }
+.register-children { list-style: none; padding-left: 1.5em; margin: 0.2em 0; }
+.register-children .num { display: inline-block; width: 2.2em; }
+.photo { break-inside: avoid; margin: 0 0 1em; text-align: center; }
+.photo img { max-width: 100%; max-height: 5.5in; }
+.photo figcaption { font-size: 8.5pt; color: #5a5046; }
+.recollection { font-style: italic; color: #5a5046; }
+
+/* Index */
+.index { column-count: 2; column-gap: 0.35in; font-size: 9pt; }
+.index h3 { font-size: 10pt; margin: 0.6em 0 0.1em; break-after: avoid; }
+.index ul { list-style: none; padding: 0; margin: 0; }
+.index li { margin: 0.05em 0; }
+.index a::after { content: leader(".") " " target-counter(attr(href), page); }
