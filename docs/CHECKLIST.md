@@ -91,10 +91,17 @@ Verified 2026-11-29: `make test` 285 passed · `make e2e` 9 passed · `make lint
 - [x] Seeded states: pending / needs-info / approved / declined requests; active / accepted / expired / revoked invitations; account awaiting approval; pending "This is me"
 
 ## Slice 5 — Public website & publishing
-- [ ] Articles + revisions
-- [ ] Publication requests, published snapshots, publisher checklist, unpublish
-- [ ] Public homepage, stories, kitchen, about, metadata/OG, sitemap
-- [ ] Public search
+Verified 2026-11-29: `make test` 309 passed · `make e2e` 9 passed · `make lint` clean. See docs/publishing.md.
+
+- [x] Articles (Markdown → sanitized HTML), draft/shared, edit history, featured photo, linked people
+- [x] Publication requests with frozen snapshots; privacy checklist (blockers + warnings needing acknowledgement); re-checked at approval
+- [x] Immutable published revisions at permanent URLs; changes-since-published diff; unpublish (page and image gone)
+- [x] Public life pages for deceased ancestors (ADR-0003), public recipes with print layout, public photos, articles
+- [x] Living relatives never named (shown as "a living relative"); children omitted and their photos unpublishable; author bylines only with the author's consent
+- [x] Public home, Our History, Stories, Family Kitchen, search over published content only, OpenGraph/Twitter metadata, sitemap.xml, robots.txt
+- [x] Separate metadata-free public image copies
+- [x] Seeded: draft, waiting, published (incl. second revision), unpublished, rejected
+- [ ] Consent records for naming living people in published text (currently: warning + publisher acknowledgement)
 
 ## Slice 6 — Printing & preservation
 - [ ] Pedigree chart PDF with continuations

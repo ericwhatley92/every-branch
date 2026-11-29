@@ -6,7 +6,7 @@ Read these first, in order:
 3. `docs/CHECKLIST.md` — what is done, in progress, deferred. Update it as work lands.
 4. `docs/adr/` — recorded decisions and their rationale.
 
-Status: slices 0–4 done (see docs/CHECKLIST.md). Next: slice 5, public website and publishing. Docs: docs/contribution-workflow.md, docs/scrapbook.md, docs/membership.md.
+Status: slices 0–5 done (see docs/CHECKLIST.md). Next: slice 6, printing and preservation. Docs: docs/contribution-workflow.md, docs/scrapbook.md, docs/membership.md, docs/publishing.md.
 
 Non-negotiables (from the spec):
 - Privacy rules live only in the policy module; every surface (pages, tree, search, files, PDFs, exports, emails) goes through it.

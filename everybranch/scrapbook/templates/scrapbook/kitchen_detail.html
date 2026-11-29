@@ -21,6 +21,7 @@
       {% include "scrapbook/_people_picker.html" with heading="Find the relative" action="credit" %}
     </section>
   {% endif %}
+  {% include "publishing/_share.html" with kind="recipe" target_id=item.pk label="recipe" %}
   {% include "scrapbook/_people_list.html" %}
   {% include "scrapbook/_comments.html" %}
 {% endblock %}

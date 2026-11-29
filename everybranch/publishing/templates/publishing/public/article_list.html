@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Stories{% endblock %}
+{% block body_class %}area-public{% endblock %}
+{% block content %}
+  <p class="eyebrow">Stories</p>
+  <h1>Stories from our family history</h1>
+  <form method="get" action="{% url 'public:search' %}" class="filter-bar" role="search"><label for="q">Search</label><input type="search" id="q" name="q"><button type="submit" class="button">Search</button></form>
+  <ul class="story-list">
+    {% for p in items %}
+      <li class="story-card">
+        {% if p.current.content.category %}<p class="eyebrow">{{ p.current.content.category }}</p>{% endif %}
+        <h2><a href="{% url 'public:article' p.slug %}">{{ p.current.title }}</a></h2>
+        {% if p.current.summary %}<p>{{ p.current.summary }}</p>{% endif %}
+        <p class="muted">By {{ p.current.content.author }} · {{ p.first_published_at|date:"F j, Y" }}</p>
+      </li>
+    {% empty %}<li>No stories have been published yet.</li>{% endfor %}
+  </ul>
+{% endblock %}

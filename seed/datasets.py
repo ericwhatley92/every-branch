@@ -113,6 +113,10 @@ def _load_family(users: dict) -> None:
 
     build_membership(users)
 
+    from .publishing_minimal import build as build_publishing
+
+    build_publishing(users)
+
 
 def _create_accounts(accounts) -> dict:
     users = {}

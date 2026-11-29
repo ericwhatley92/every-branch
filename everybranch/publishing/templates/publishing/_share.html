@@ -1,0 +1,11 @@
+{# Ask for something to be published. Expects: kind, target_id, label #}
+<details class="share-public">
+  <summary>Share on the public website</summary>
+  <form method="post" action="{% url 'publishing:request_publish' kind target_id %}" class="stack">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <p class="muted">A publisher checks everything before it appears publicly. Living relatives are never named, and children are never shown.</p>
+    <div class="field"><label for="share-note-{{ target_id }}">Note for the publisher (optional)</label><input type="text" id="share-note-{{ target_id }}" name="note"></div>
+    <button type="submit" class="button">Ask to publish this {{ label }}</button>
+  </form>
+</details>

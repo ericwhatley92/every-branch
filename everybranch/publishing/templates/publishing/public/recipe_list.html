@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Family Kitchen{% endblock %}
+{% block body_class %}area-public{% endblock %}
+{% block content %}
+  <p class="eyebrow">Family Kitchen</p>
+  <h1>Recipes handed down</h1>
+  <p class="lede">Dishes our families have cooked for generations, shared here with the stories behind them.</p>
+  <ul class="recipe-grid">
+    {% for p in items %}
+      <li class="recipe-card">
+        <h2><a href="{% url 'public:recipe' p.slug %}">{{ p.current.title }}</a></h2>
+        {% if p.current.content.category %}<p class="eyebrow">{{ p.current.content.category }}</p>{% endif %}
+        {% if p.current.summary %}<p>{{ p.current.summary }}</p>{% endif %}
+        {% if p.current.content.credit %}<p class="muted">From {{ p.current.content.credit }}</p>{% endif %}
+      </li>
+    {% empty %}<li>No recipes have been published yet.</li>{% endfor %}
+  </ul>
+{% endblock %}

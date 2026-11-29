@@ -164,6 +164,10 @@
     </section>
   {% endif %}
 
+  {% if can_contribute and not profile.living_label %}
+    {% include "publishing/_share.html" with kind="person" target_id=profile.ref.id label="life page" %}
+  {% endif %}
+
   {% if profile.level == Level.FULL and profile.created_at %}
     <footer class="record-meta muted">
       Record created {{ profile.created_at|date:"N j, Y" }} · last updated {{ profile.updated_at|date:"N j, Y" }}

@@ -1,0 +1,40 @@
+{% extends "layouts/editorial.html" %}
+{% block title %}Review: {{ snap.title }}{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'publishing:desk' %}">Publication Review Queue</a> · {{ req.get_kind_display }}</p>
+  <h1>{{ snap.title }}</h1>
+  <p class="muted">Asked by {{ req.requested_by.display_name }} on {{ req.created_at|date:"N j, Y" }}{% if req.note %} — “{{ req.note }}”{% endif %} · <span class="status status--{{ req.status }}">{{ req.get_status_display }}</span></p>
+
+  <section class="panel{% if req.checklist.blockers or req.checklist.warnings %} panel--warning{% endif %}">
+    <h2>Privacy check</h2>
+    {% for b in req.checklist.blockers %}<p class="form-errors">Can't publish: {{ b }}</p>{% endfor %}
+    {% for w in req.checklist.warnings %}<p>⚠ {{ w }}</p>{% empty %}{% if not req.checklist.blockers %}<p>No privacy concerns found. Living relatives are shown as “a living relative”; children are left out.</p>{% endif %}{% endfor %}
+  </section>
+
+  {% if changes %}
+    <section class="panel">
+      <h2>Changes since the published version</h2>
+      <pre class="diff-lines">{% for op, line in changes %}<span class="{% if op == '+' %}diff-add{% else %}diff-del{% endif %}">{{ op }} {{ line }}</span>
+{% endfor %}</pre>
+    </section>
+  {% elif publication %}<p class="muted">Identical to the published version.</p>{% endif %}
+
+  <section class="panel public-preview">
+    <h2>Exactly what will be public</h2>
+    {% if preview_image %}<img src="{{ preview_image }}" alt="{{ snap.image_alt }}" class="preview-image">{% endif %}
+    {% if snap.summary %}<p class="lede">{{ snap.summary }}</p>{% endif %}
+    {% include "publishing/public/_body.html" with kind=req.kind c=content %}
+  </section>
+
+  {% if req.status == "submitted" %}
+    <form method="post" class="panel stack">
+      {% csrf_token %}
+      {% if req.checklist.warnings %}<label class="check"><input type="checkbox" name="ack" value="1"> I've read the privacy notes above</label>{% endif %}
+      <div class="field"><label for="note">Note (shown to the person who asked)</label><input type="text" id="note" name="note"></div>
+      <div class="button-row">
+        <button type="submit" name="action" value="approve" class="button button--primary">Publish</button>
+        <button type="submit" name="action" value="reject" class="button">Don't publish</button>
+      </div>
+    </form>
+  {% endif %}
+{% endblock %}

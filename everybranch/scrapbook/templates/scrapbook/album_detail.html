@@ -55,5 +55,6 @@
       </section>
     </div>
   </div>
+  {% if item.display %}{% include "publishing/_share.html" with kind="photo" target_id=item.pk label="photograph" %}{% endif %}
   {% include "scrapbook/_comments.html" %}
 {% endblock %}

@@ -1,0 +1,1 @@
+{% if ref.person_id and ref.person_id in links %}<a href="{% for k, v in links.items %}{% if k == ref.person_id %}{{ v }}{% endif %}{% endfor %}">{{ ref.name }}</a>{% else %}{{ ref.name }}{% endif %}{% if ref.life %} <span class="life">({{ ref.life }})</span>{% endif %}

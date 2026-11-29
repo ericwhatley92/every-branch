@@ -10,6 +10,8 @@ dependencies = [
     "argon2-cffi>=23.1",
     "django-axes>=7.0",
     "pillow>=11.0",
+    "markdown>=3.7",
+    "nh3>=0.2.18",
 ]
 
 [dependency-groups]

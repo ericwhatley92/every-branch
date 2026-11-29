@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Our History{% endblock %}
+{% block body_class %}area-public{% endblock %}
+{% block content %}
+  <p class="eyebrow">Our History</p>
+  <h1>The people and places behind our families</h1>
+  {% if people %}
+    <h2>Life pages</h2>
+    <ul class="people-list">
+      {% for p in people %}<li class="people-list__item"><a class="people-list__name" href="{% url 'public:person' p.slug %}">{{ p.current.title }}</a> <span class="people-list__life">{{ p.current.content.life }}</span></li>{% endfor %}
+    </ul>
+  {% endif %}
+  {% if photos %}
+    <h2>Photographs</h2>
+    <ul class="album-grid album-grid--small">
+      {% for p in photos %}<li class="album-card"><a href="{% url 'public:photo' p.slug %}">{% if p.current.image %}<img src="{% url 'public:image' p.current.pk %}" alt="{{ p.current.image_alt }}" loading="lazy">{% endif %}<span class="album-card__title">{{ p.current.title }}</span></a></li>{% endfor %}
+    </ul>
+  {% endif %}
+  {% if articles %}
+    <h2>Stories</h2>
+    <ul class="dash-list">{% for p in articles %}<li><a href="{% url 'public:article' p.slug %}">{{ p.current.title }}</a></li>{% endfor %}</ul>
+  {% endif %}
+  {% if not people and not photos and not articles %}<p>Nothing has been published yet.</p>{% endif %}
+{% endblock %}

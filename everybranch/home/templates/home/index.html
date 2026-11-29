@@ -33,8 +33,24 @@
     </div>
   </section>
 
-  <section class="prose notice">
-    <h2>Stories and recipes from the family</h2>
-    <p>Nothing has been published to the public website yet. When the family shares stories, historical articles and recipes, they'll appear here.</p>
-  </section>
+  {% if articles or recipes or photos or people %}
+    {% if photos %}
+      <section aria-labelledby="photos-heading">
+        <h2 id="photos-heading">From the family album</h2>
+        <ul class="album-grid album-grid--small">
+          {% for p in photos %}<li class="album-card"><a href="{% url 'public:photo' p.slug %}">{% if p.current.image %}<img src="{% url 'public:image' p.current.pk %}" alt="{{ p.current.image_alt }}" loading="lazy">{% endif %}<span class="album-card__title">{{ p.current.title }}</span></a></li>{% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+    <div class="dash-grid">
+      {% if articles %}<section class="panel"><h2>Stories</h2><ul class="dash-list">{% for p in articles %}<li><a href="{% url 'public:article' p.slug %}">{{ p.current.title }}</a>{% if p.current.summary %}<br><span class="muted">{{ p.current.summary|truncatewords:18 }}</span>{% endif %}</li>{% endfor %}</ul><p><a href="{% url 'public:articles' %}">All stories</a></p></section>{% endif %}
+      {% if recipes %}<section class="panel"><h2>Family Kitchen</h2><ul class="dash-list">{% for p in recipes %}<li><a href="{% url 'public:recipe' p.slug %}">{{ p.current.title }}</a></li>{% endfor %}</ul><p><a href="{% url 'public:recipes' %}">All recipes</a></p></section>{% endif %}
+      {% if people %}<section class="panel"><h2>Through the years</h2><ul class="dash-list">{% for p in people %}<li><a href="{% url 'public:person' p.slug %}">{{ p.current.title }}</a> <span class="muted">{{ p.current.content.life }}</span></li>{% endfor %}</ul><p><a href="{% url 'public:history' %}">Our History</a></p></section>{% endif %}
+    </div>
+  {% else %}
+    <section class="prose notice">
+      <h2>Stories and recipes from the family</h2>
+      <p>Nothing has been published to the public website yet. When the family shares stories, historical articles and recipes, they'll appear here.</p>
+    </section>
+  {% endif %}
 {% endblock %}

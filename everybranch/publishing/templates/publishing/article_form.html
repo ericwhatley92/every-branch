@@ -1,0 +1,15 @@
+{% extends "layouts/member.html" %}
+{% block title %}{% if article %}Edit article{% else %}Write an article{% endif %}{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'publishing:articles' %}">Articles</a></p>
+  <h1>{% if article %}Edit “{{ article.title }}”{% else %}Write an article{% endif %}</h1>
+  <form method="post" novalidate class="stack contribution-form">
+    {% csrf_token %}
+    {% for field in form.visible_fields %}
+      {% if field.field.widget.input_type == "radio" %}
+        <div class="field"><span class="field__label">{{ field.label }}</span>{{ field }}</div>
+      {% else %}{% include "partials/form_field.html" %}{% endif %}
+    {% endfor %}
+    <div class="button-row"><button type="submit" class="button button--primary">Save</button></div>
+  </form>
+{% endblock %}

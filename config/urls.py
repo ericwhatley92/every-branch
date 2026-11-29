@@ -8,6 +8,8 @@ urlpatterns = [
     path("", include("everybranch.contributions.urls")),
     path("", include("everybranch.scrapbook.urls")),
     path("", include("everybranch.membership.urls")),
+    path("", include("everybranch.publishing.urls")),
+    path("", include("everybranch.publishing.public_urls")),
     path("editorial/audit/", include("everybranch.audit.urls")),
 ]
 

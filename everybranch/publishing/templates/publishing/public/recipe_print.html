@@ -1,0 +1,21 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ rev.title }} · Family Kitchen</title>
+  <link rel="stylesheet" href="{% static 'css/everybranch.css' %}">
+  <link rel="stylesheet" href="{% static 'css/scrapbook.css' %}">
+</head>
+<body class="print-page">
+  <main class="print-recipe">
+    <p class="print-recipe__brand">EveryBranch · Family Kitchen</p>
+    <h1>{{ rev.title }}</h1>
+    {% if rev.summary %}<p class="lede">{{ rev.summary }}</p>{% endif %}
+    <div class="recipe">{% include "publishing/public/_body.html" with kind="recipe" %}</div>
+    <p class="print-recipe__footer">{{ request.build_absolute_uri }}</p>
+    <p class="no-print"><button type="button" class="button button--primary" data-print>Print</button> <a href="{% url 'public:recipe' pub.slug %}">Back to the recipe</a></p>
+  </main>
+  <script src="{% static 'js/print.js' %}" defer></script>
+</body>
+</html>

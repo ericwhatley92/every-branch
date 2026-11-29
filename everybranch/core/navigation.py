@@ -23,6 +23,9 @@ class NavEntry:
 
 PUBLIC = [
     NavEntry("Home", "home:index"),
+    NavEntry("Our History", "public:history"),
+    NavEntry("Stories", "public:articles"),
+    NavEntry("Family Kitchen", "public:recipes"),
     NavEntry("About EveryBranch", "home:about"),
     NavEntry("Request Access", "membership:request_access", anonymous_only=True),
 ]
@@ -36,6 +39,7 @@ MEMBER = [
     NavEntry("Life Stories", "scrapbook:stories_list", frozenset({Cap.VIEW_ARCHIVE})),
     NavEntry("Family Kitchen", "scrapbook:kitchen_list", frozenset({Cap.VIEW_ARCHIVE})),
     NavEntry("Family Mysteries", "scrapbook:mysteries_list", frozenset({Cap.VIEW_ARCHIVE})),
+    NavEntry("Articles", "publishing:articles", frozenset({Cap.VIEW_ARCHIVE})),
     NavEntry("Add to Our Book", "contributions:add_to_book", frozenset({Cap.CONTRIBUTE})),
     NavEntry("My Contributions", "contributions:mine", frozenset({Cap.CONTRIBUTE})),
     NavEntry("Invite a Relative", "membership:invite", frozenset({Cap.CONTRIBUTE})),
@@ -62,6 +66,7 @@ EDITORIAL = [
         "contributions:queue",
         frozenset({Cap.REVIEW_GENEALOGY}),
     ),
+    NavEntry("Publication Review Queue", "publishing:desk", frozenset({Cap.PUBLISH})),
     NavEntry("Content Moderation", "scrapbook:moderation", frozenset({Cap.MODERATE})),
     NavEntry("Access Requests", "membership:admin_requests", frozenset({Cap.MANAGE_MEMBERS})),
     NavEntry("Invitations", "membership:admin_invitations", frozenset({Cap.MANAGE_MEMBERS})),

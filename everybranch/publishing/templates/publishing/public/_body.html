@@ -1,0 +1,48 @@
+{# Renders a snapshot's content. Used by public pages and the publisher's preview. #}
+{% if kind == "article" %}
+  <article class="prose story-body">{{ c.body_html|safe }}</article>
+  {% if c.people %}<p class="muted">People in this story: {% for ref in c.people %}{% include "publishing/public/_ref.html" %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% if c.places %}<p class="muted">Places: {{ c.places|join:"; " }}</p>{% endif %}
+  {% if c.sources %}<details><summary>Sources</summary><ul>{% for s in c.sources %}<li>{{ s.title }} <span class="muted">({{ s.kind }})</span></li>{% endfor %}</ul></details>{% endif %}
+{% elif kind == "recipe" %}
+  {% if c.credit %}<p class="recipe__credit">From {{ c.credit }}</p>{% endif %}
+  <dl class="recipe__facts">
+    {% if c.prep_time %}<div><dt>Preparation</dt><dd>{{ c.prep_time }}</dd></div>{% endif %}
+    {% if c.cook_time %}<div><dt>Cooking</dt><dd>{{ c.cook_time }}</dd></div>{% endif %}
+    {% if c.servings %}<div><dt>Serves</dt><dd>{{ c.servings }}</dd></div>{% endif %}
+  </dl>
+  <div class="recipe__columns">
+    <section><h2>Ingredients</h2><ul class="recipe__ingredients">{% for line in c.ingredients %}<li>{{ line }}</li>{% endfor %}</ul></section>
+    <section><h2>Method</h2><ol class="recipe__steps">{% for step in c.steps %}<li>{{ step|linebreaksbr }}</li>{% endfor %}</ol></section>
+  </div>
+  {% if c.notes_html %}<section><h2>Notes</h2>{{ c.notes_html|safe }}</section>{% endif %}
+  {% if c.story_html %}<section class="recipe__story"><h2>The story behind it</h2>{{ c.story_html|safe }}</section>{% endif %}
+{% elif kind == "photo" %}
+  <p>{% if c.date %}{{ c.date }}{% endif %}{% if c.place %}{% if c.date %} · {% endif %}{{ c.place }}{% endif %}{% if c.creator %} · by {{ c.creator }}{% endif %}</p>
+  {% if c.description_html %}<div class="prose">{{ c.description_html|safe }}</div>{% endif %}
+  {% if c.people %}<p>In this photograph: {% for ref in c.people %}{% include "publishing/public/_ref.html" %}{% if ref.position %} <span class="muted">({{ ref.position }})</span>{% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+{% elif kind == "person" %}
+  <p class="life-page__dates">{{ c.life }}</p>
+  {% if c.names %}<p class="muted">Also known as: {{ c.names|join:", " }}</p>{% endif %}
+  <dl class="diff">
+    {% if c.birth %}<dt>Born</dt><dd>{{ c.birth }}{% if c.birth_place %}, {{ c.birth_place }}{% endif %}</dd>{% endif %}
+    {% if c.death %}<dt>Died</dt><dd>{{ c.death }}{% if c.death_place %}, {{ c.death_place }}{% endif %}</dd>{% endif %}
+  </dl>
+  {% if c.biography_html %}<section class="prose"><h2>Their story</h2>{{ c.biography_html|safe }}</section>{% endif %}
+  {% if c.timeline %}
+    <h2>Life timeline</h2>
+    <ol class="timeline">{% for t in c.timeline %}
+      <li class="timeline__item{% if t.uncertain %} timeline__item--uncertain{% endif %}">
+        <div class="timeline__date">{{ t.date|default:"Date unknown" }}</div>
+        <div class="timeline__body"><h3 class="timeline__title">{{ t.label }}{% if t.value %}: {{ t.value }}{% endif %}</h3>
+          {% if t.place %}<p class="timeline__place">{{ t.place }}</p>{% endif %}
+          <p class="timeline__meta"><span class="confidence confidence--{{ t.confidence|lower }}">{{ t.confidence }}</span>{% if t.disagreement %} <span class="muted">Records disagree about this date.</span>{% endif %}</p></div>
+      </li>{% endfor %}</ol>
+  {% endif %}
+  <div class="family-grid">
+    {% if c.parents %}<div><h3>Parents</h3><ul class="relatives">{% for ref in c.parents %}<li>{% include "publishing/public/_ref.html" %}</li>{% endfor %}</ul></div>{% endif %}
+    {% if c.partners %}<div><h3>Partners</h3><ul class="relatives">{% for ref in c.partners %}<li>{% include "publishing/public/_ref.html" %}</li>{% endfor %}</ul></div>{% endif %}
+    {% if c.children %}<div><h3>Children</h3><ul class="relatives">{% for ref in c.children %}<li>{% include "publishing/public/_ref.html" %}</li>{% endfor %}</ul></div>{% endif %}
+    {% if c.siblings %}<div><h3>Brothers and sisters</h3><ul class="relatives">{% for ref in c.siblings %}<li>{% include "publishing/public/_ref.html" %}</li>{% endfor %}</ul></div>{% endif %}
+  </div>
+{% endif %}

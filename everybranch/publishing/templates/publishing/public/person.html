@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ rev.title }}{% endblock %}
+{% block meta_description %}{{ rev.summary|default:rev.title|truncatechars:200 }}{% endblock %}
+{% block extra_head %}{% include "publishing/public/_meta.html" %}{% endblock %}
+{% block body_class %}area-public{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'public:history' %}">Our History</a> · Life page</p>
+  <h1>{{ rev.title }}</h1>
+  {% if rev.summary %}<p class="lede">{{ rev.summary }}</p>{% endif %}
+  {% include "publishing/public/_body.html" with kind="person" %}
+  <p class="muted">Dates marked “probable”, “unverified” or “disputed” reflect what the evidence supports. Living relatives aren't named here.</p>
+{% endblock %}

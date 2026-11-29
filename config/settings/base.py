@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "everybranch.contributions",
     "everybranch.scrapbook",
     "everybranch.membership",
+    "everybranch.publishing",
     "everybranch.home",
 ]
 

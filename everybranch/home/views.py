@@ -8,7 +8,20 @@ from everybranch.policy.capabilities import EDITORIAL_CAPS
 
 
 def index(request):
-    return render(request, "home/index.html")
+    """Public home: only published snapshots, never live private records (SPEC §7)."""
+    from everybranch.publishing.models import Kind
+    from everybranch.publishing.views import live
+
+    return render(
+        request,
+        "home/index.html",
+        {
+            "articles": live(Kind.ARTICLE)[:3],
+            "recipes": live(Kind.RECIPE)[:3],
+            "photos": live(Kind.PHOTO)[:6],
+            "people": live(Kind.PERSON)[:6],
+        },
+    )
 
 
 def about(request):

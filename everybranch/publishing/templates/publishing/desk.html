@@ -1,0 +1,40 @@
+{% extends "layouts/editorial.html" %}
+{% block title %}Publication Review Queue{% endblock %}
+{% block content %}
+  <p class="eyebrow">Editorial</p>
+  <h1>Publication Review Queue</h1>
+  <h2>Waiting for a decision</h2>
+  <ul class="contribution-list">
+    {% for r in requests %}
+      <li class="contribution-list__item">
+        <a class="contribution-list__title" href="{% url 'publishing:request' r.pk %}">{{ r.snapshot.title }}</a>
+        <span class="muted">{{ r.get_kind_display }} · asked by {{ r.requested_by.display_name }} · {{ r.created_at|date:"N j, Y" }}</span>
+        {% if r.checklist.warnings %}<span class="badge badge--uncertain">{{ r.checklist.warnings|length }} privacy note{{ r.checklist.warnings|length|pluralize }}</span>{% endif %}
+      </li>
+    {% empty %}<li class="muted">Nothing waiting.</li>{% endfor %}
+  </ul>
+
+  <h2>On the public website</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Page</th><th scope="col">Kind</th><th scope="col">Revision</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+      <tbody>
+        {% for p, url in publications %}
+          <tr>
+            <td>{% if p.is_live %}<a href="{{ url }}">{{ p.current.title }}</a>{% else %}{{ p.current.title }}{% endif %}</td>
+            <td>{{ p.get_kind_display }}</td>
+            <td>{{ p.current.number }} · {{ p.current.published_at|date:"N j, Y" }}</td>
+            <td>{{ p.get_status_display }}{% if p.unpublished_reason %}<br><span class="muted">{{ p.unpublished_reason }}</span>{% endif %}</td>
+            <td>{% if p.is_live %}
+              <form method="post" action="{% url 'publishing:unpublish' p.pk %}" class="inline-form">{% csrf_token %}
+                <input type="text" name="reason" placeholder="Reason" aria-label="Reason for unpublishing" required>
+                <button type="submit" class="button button--quiet">Unpublish</button></form>{% endif %}</td>
+          </tr>
+        {% empty %}<tr><td colspan="5">Nothing published yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Recent decisions</h2>
+  <ul class="dash-list">{% for r in decided %}<li>{{ r.snapshot.title }} — {{ r.get_status_display }}{% if r.publisher %} by {{ r.publisher.display_name }}{% endif %}{% if r.decision_note %}: {{ r.decision_note }}{% endif %}</li>{% empty %}<li class="muted">None yet.</li>{% endfor %}</ul>
+{% endblock %}

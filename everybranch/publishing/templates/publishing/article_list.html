@@ -1,0 +1,21 @@
+{% extends "layouts/member.html" %}
+{% block title %}Articles{% endblock %}
+{% block content %}
+  <p class="eyebrow">Articles</p>
+  <div class="page-head">
+    <h1>Historical articles</h1>
+    <a class="button button--primary" href="{% url 'publishing:article_add' %}">Write an article</a>
+  </div>
+  <p class="lede">Longer pieces about ancestors, places, traditions and events. Articles stay in the family archive unless a publisher shares them on the public website.</p>
+  <form method="get" class="filter-bar"><label for="q">Search</label><input type="search" id="q" name="q" value="{{ q }}"><button type="submit" class="button">Search</button></form>
+  <ul class="story-list">
+    {% for a in page.object_list %}
+      <li class="story-card">
+        <p class="eyebrow">{{ a.category|default:"Article" }}{% if a.status == "draft" %} · draft{% endif %}</p>
+        <h2><a href="{% url 'publishing:article' a.pk %}">{{ a.title }}</a></h2>
+        {% if a.summary %}<p>{{ a.summary }}</p>{% endif %}
+        <p class="muted">By {{ a.author.display_name }} · updated {{ a.updated_at|date:"N j, Y" }}</p>
+      </li>
+    {% empty %}<li>No articles yet.</li>{% endfor %}
+  </ul>
+{% endblock %}

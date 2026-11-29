@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="{% static 'css/contributions.css' %}">
   <link rel="stylesheet" href="{% static 'css/scrapbook.css' %}">
   <link rel="icon" href="{% static 'img/everybranch-mark.svg' %}" type="image/svg+xml">
+  {% block extra_head %}{% endblock %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
   <a class="skip-link" href="#main">Skip to main content</a>

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ rev.title }}{% endblock %}
+{% block meta_description %}{{ rev.summary|default:rev.title|truncatechars:200 }}{% endblock %}
+{% block extra_head %}{% include "publishing/public/_meta.html" %}{% endblock %}
+{% block body_class %}area-public{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'public:recipes' %}">Family Kitchen</a>{% if c.category %} · {{ c.category }}{% endif %}</p>
+  <div class="page-head"><h1>{{ rev.title }}</h1><a class="button" href="{% url 'public:recipe_print' pub.slug %}">Print this recipe</a></div>
+  {% if rev.summary %}<p class="lede">{{ rev.summary }}</p>{% endif %}
+  {% if rev.image %}<figure class="recipe-card-scan"><img src="{% url 'public:image' rev.pk %}" alt="{{ rev.image_alt }}"><figcaption>The original card</figcaption></figure>{% endif %}
+  <div class="recipe">{% include "publishing/public/_body.html" with kind="recipe" %}</div>
+{% endblock %}

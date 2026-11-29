@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Search{% endblock %}
+{% block body_class %}area-public{% endblock %}
+{% block content %}
+  <h1>Search our published history</h1>
+  <form method="get" class="filter-bar" role="search"><label for="q">Search</label><input type="search" id="q" name="q" value="{{ q }}"><button type="submit" class="button button--primary">Search</button></form>
+  {% if q %}
+    <p class="result-count" role="status">{{ results|length }} result{{ results|length|pluralize }}</p>
+    <ul class="dash-list">{% for p, url in results %}<li><a href="{{ url }}">{{ p.current.title }}</a> <span class="muted">({{ p.get_kind_display }})</span></li>{% endfor %}</ul>
+  {% endif %}
+  <p class="muted">Only what the family has chosen to publish is searchable here.</p>
+{% endblock %}
