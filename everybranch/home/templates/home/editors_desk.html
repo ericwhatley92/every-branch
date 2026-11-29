@@ -1,0 +1,16 @@
+{% extends "layouts/editorial.html" %}
+{% block title %}Editor's Desk{% endblock %}
+{% block content %}
+  <p class="eyebrow">Editorial</p>
+  <h1>Editor's Desk</h1>
+  <p class="lede">Tools for looking after the archive, matched to your roles.</p>
+  {% if tools %}
+    <ul class="tool-list">
+      {% for tool in tools %}
+        <li><a class="tool-card" href="{{ tool.url }}">{{ tool.label }}</a></li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No editorial tools are available to your account yet.</p>
+  {% endif %}
+{% endblock %}

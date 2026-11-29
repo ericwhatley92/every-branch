@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+  <div class="form-page">
+    <h1>Sign in</h1>
+    <p class="lede">Welcome back. Sign in to explore the family archive.</p>
+    <form method="post" novalidate class="stack">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="form-errors" role="alert">
+          {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+      {% endif %}
+      {% include "partials/form_field.html" with field=form.username %}
+      {% include "partials/form_field.html" with field=form.password %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit" class="button button--primary">Sign in</button>
+    </form>
+    <p><a href="{% url 'accounts:password_reset' %}">Forgotten your password?</a></p>
+    <p class="muted">EveryBranch is invitation-only. If you're family and would like to join, a family administrator can invite you.</p>
+  </div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Development tools{% endblock %}
+{% block content %}
+  <p class="eyebrow">Environment: {{ everybranch_env }}</p>
+  <h1>Development tools</h1>
+  <p class="lede">These tools exist only in development and test. They are never installed in production.</p>
+
+  <section class="panel">
+    <h2>Seeded accounts</h2>
+    <p>Every seeded account uses the password <code>{{ dev_password }}</code>. Use the real <a href="{% url 'accounts:sign_in' %}">sign-in page</a> to test authentication, or the toolbar to switch quickly.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Roles</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+          {% for account in accounts %}
+            <tr>
+              <td>{{ account.display_name }}</td>
+              <td>{{ account.email }}</td>
+              <td>{% for role in account.roles.all %}{{ role.get_role_display }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+              <td>{{ account.get_status_display }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4">No seeded accounts. Run <code>make seed</code>.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>You are viewing as</h2>
+    {% if user.is_authenticated %}
+      <p>{{ user.display_name }} ({{ user.email }})</p>
+      <p>Capabilities: {% for cap in current_caps %}<code>{{ cap }}</code>{% if not forloop.last %}, {% endif %}{% empty %}none{% endfor %}</p>
+    {% else %}
+      <p>An anonymous visitor.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Local email inbox</h2>
+    <p><a href="{% url 'devtools:inbox' %}">Open the inbox</a> to see invitations and password-reset emails.</p>
+  </section>
+
+  <section class="panel panel--danger">
+    <h2>Reset demonstration data</h2>
+    <p><strong>This erases everything in the local database</strong>: accounts, content and history. Then it loads the chosen dataset again.</p>
+    <form method="post" action="{% url 'devtools:reset' %}" class="stack">
+      {% csrf_token %}
+      <div class="field">
+        <label for="dataset">Dataset</label>
+        <select name="dataset" id="dataset">
+          {% for name in datasets %}<option value="{{ name }}"{% if name == "minimal" %} selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="confirm">Type RESET to confirm</label>
+        <input type="text" name="confirm" id="confirm" autocomplete="off">
+      </div>
+      <button type="submit" class="button button--danger">Erase and reload</button>
+    </form>
+  </section>
+{% endblock %}

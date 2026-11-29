@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+var/
+node_modules/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+test-results/
+playwright-report/

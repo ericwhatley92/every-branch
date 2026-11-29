@@ -1,0 +1,27 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %}{% block title_suffix %} · EveryBranch{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}Every branch belongs. Every life has a story.{% endblock %}">
+  <link rel="stylesheet" href="{% static 'css/everybranch.css' %}">
+  <link rel="icon" href="{% static 'img/everybranch-mark.svg' %}" type="image/svg+xml">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  {% include "partials/site_header.html" %}
+  {% if demo_notice %}
+    <p class="demo-notice">Demonstration site. Every person, story and record here is fictional.</p>
+  {% endif %}
+  <div class="page">
+    {% block area_nav %}{% endblock %}
+    <main id="main" tabindex="-1">
+      {% include "partials/messages.html" %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  {% include "partials/site_footer.html" %}
+  {% if dev_toolbar %}{% include "devtools/toolbar.html" %}{% endif %}
+</body>
+</html>

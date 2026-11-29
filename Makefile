@@ -1,0 +1,56 @@
+# EveryBranch developer commands. Run `make help` for a list.
+COMPOSE ?= $(shell docker compose version >/dev/null 2>&1 && echo "docker compose" || echo "docker-compose")
+RUN     := $(COMPOSE) run --rm web
+DATASET ?= minimal
+ARGS    ?=
+
+.PHONY: help build up down logs seed reset test e2e lint fmt lock migrations shell psql
+
+help: ## Show available commands
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
+
+build: ## Build the development image
+	$(COMPOSE) build web
+
+up: ## Start database + web app in the background (http://localhost:8000)
+	$(COMPOSE) up -d --build web
+	@echo "EveryBranch is starting at http://localhost:8000 (logs: make logs)"
+
+down: ## Stop all containers (data is kept)
+	$(COMPOSE) down
+
+logs: ## Follow web app logs
+	$(COMPOSE) logs -f web
+
+seed: ## Load a demo dataset into an empty database (DATASET=empty|minimal)
+	$(RUN) sh -c "python manage.py migrate --noinput && python manage.py seed --dataset $(DATASET)"
+
+reset: ## DESTRUCTIVE: wipe all data and reload a demo dataset (DATASET=empty|minimal)
+	$(RUN) sh -c "python manage.py migrate --noinput && python manage.py seed --dataset $(DATASET) --reset --yes"
+
+test: ## Run unit and integration tests (ARGS="-k name" to filter)
+	$(RUN) pytest $(ARGS)
+
+e2e: ## Run browser end-to-end tests with Playwright
+	$(COMPOSE) build e2e
+	$(COMPOSE) run --rm e2e
+
+lint: ## Check lint and formatting
+	$(RUN) sh -c "ruff check . && ruff format --check ."
+
+fmt: ## Auto-fix lint and formatting
+	$(RUN) sh -c "ruff check --fix . && ruff format ."
+
+lock: ## Regenerate uv.lock after editing pyproject.toml
+	docker run --rm -u $$(id -u):$$(id -g) -e HOME=/tmp -e UV_CACHE_DIR=/tmp/uv \
+		-v "$(CURDIR)":/app -w /app python:3.12-slim-bookworm \
+		sh -c "pip install -q --user uv==0.5.11 && /tmp/.local/bin/uv lock"
+
+migrations: ## Create new database migrations
+	$(RUN) python manage.py makemigrations
+
+shell: ## Django shell
+	$(RUN) python manage.py shell
+
+psql: ## Database shell
+	$(COMPOSE) exec db psql -U everybranch everybranch

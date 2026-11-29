@@ -1,0 +1,29 @@
+{% extends "layouts/member.html" %}
+{% block title %}Account Settings{% endblock %}
+{% block content %}
+  <p class="eyebrow">Account Settings</p>
+  <h1>Your account</h1>
+  <div class="two-col">
+    <section class="panel">
+      <h2>Your details</h2>
+      <form method="post" novalidate class="stack">
+        {% csrf_token %}
+        {% include "partials/form_field.html" with field=form.display_name %}
+        <p class="muted">Email address: {{ user.email }}</p>
+        <button type="submit" class="button button--primary">Save</button>
+      </form>
+    </section>
+    <section class="panel">
+      <h2>Password</h2>
+      <p><a href="{% url 'accounts:password_change' %}">Change your password</a></p>
+      <h2>Your roles</h2>
+      {% if roles %}
+        <ul class="role-list">
+          {% for role in roles %}<li><strong>{{ role.name }}.</strong> {{ role.description }}</li>{% endfor %}
+        </ul>
+      {% else %}
+        <p>Your account has no roles yet. A family administrator can help.</p>
+      {% endif %}
+    </section>
+  </div>
+{% endblock %}

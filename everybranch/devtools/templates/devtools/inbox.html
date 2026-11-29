@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Local inbox{% endblock %}
+{% block content %}
+  <p class="eyebrow">Development tools</p>
+  <h1>Local inbox</h1>
+  <p class="lede">Every email EveryBranch would have sent. Nothing leaves this computer.</p>
+  {% if emails %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Sent</th><th scope="col">To</th><th scope="col">Subject</th></tr></thead>
+        <tbody>
+          {% for email in emails %}
+            <tr>
+              <td>{{ email.created_at|date:"N j, P" }}</td>
+              <td>{{ email.to|join:", " }}</td>
+              <td><a href="{% url 'devtools:inbox_detail' email.pk %}">{{ email.subject }}</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>The inbox is empty.</p>
+  {% endif %}
+{% endblock %}

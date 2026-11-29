@@ -1,0 +1,26 @@
+{% extends "layouts/member.html" %}
+{% block title %}Family Dashboard{% endblock %}
+{% block content %}
+  <section class="welcome">
+    <p class="eyebrow">Family Dashboard</p>
+    <h1>Welcome, {{ user.first_name }}</h1>
+    <p class="lede">This is your starting point for exploring the family archive and adding to our book.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Your part in the family book</h2>
+    {% if roles %}
+      <ul class="role-list">
+        {% for role in roles %}
+          <li><strong>{{ role.name }}.</strong> {{ role.description }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    <p><a href="{% url 'accounts:settings' %}">Review your account settings</a>{% if nav.editorial %} · <a href="{% url 'home:editors_desk' %}">Open the Editor's Desk</a>{% endif %}</p>
+  </section>
+
+  <section class="prose notice">
+    <h2>Recently Added to Our Book</h2>
+    <p>Nothing has been added yet. New photographs, stories, recipes and discoveries will be listed here.</p>
+  </section>
+{% endblock %}

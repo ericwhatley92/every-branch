@@ -1,0 +1,51 @@
+{% extends "layouts/editorial.html" %}
+{% block title %}Audit History{% endblock %}
+{% block content %}
+  <p class="eyebrow">Editorial</p>
+  <h1>Audit History</h1>
+  <p class="lede">A permanent record of important changes. Entries can't be edited or deleted.</p>
+
+  <form method="get" class="filter-bar">
+    <label for="category">Show</label>
+    <select name="category" id="category">
+      <option value="">All the history you can see</option>
+      {% for value, label in categories %}
+        <option value="{{ value }}"{% if value == selected %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="button">Filter</button>
+  </form>
+
+  {% if page.object_list %}
+    <ol class="audit-list">
+      {% for event in page.object_list %}
+        <li class="audit-item">
+          <p class="audit-item__summary">{{ event.summary }}</p>
+          <p class="audit-item__meta">
+            <time datetime="{{ event.occurred_at|date:'c' }}">{{ event.occurred_at|date:"N j, Y, P" }}</time>
+            · by {{ event.actor_label }} · {{ event.get_category_display }}
+          </p>
+          {% if event.reason %}<p class="audit-item__reason">Reason: {{ event.reason }}</p>{% endif %}
+          {% if event.before or event.after %}
+            <details>
+              <summary>Details</summary>
+              <dl class="audit-diff">
+                {% if event.before %}<dt>Before</dt><dd><code>{{ event.before }}</code></dd>{% endif %}
+                {% if event.after %}<dt>After</dt><dd><code>{{ event.after }}</code></dd>{% endif %}
+              </dl>
+            </details>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ol>
+    {% if page.has_other_pages %}
+      <nav class="pagination" aria-label="Audit history pages">
+        {% if page.has_previous %}<a href="?category={{ selected }}&amp;page={{ page.previous_page_number }}">Newer</a>{% endif %}
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="?category={{ selected }}&amp;page={{ page.next_page_number }}">Older</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <p>No history to show yet.</p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}EveryBranch{% endblock %}
+{% block title_suffix %} · Every branch belongs. Every life has a story.{% endblock %}
+{% block body_class %}area-public{% endblock %}
+{% block content %}
+  <section class="hero">
+    <p class="eyebrow">A living family book</p>
+    <h1 class="hero__title">Every branch belongs.<br>Every life has a story.</h1>
+    <p class="hero__lede">EveryBranch is where our families gather their history: the people, the places, the photographs, the recipes and the stories we never want to lose. Everyone adds a page.</p>
+    <div class="hero__actions">
+      {% if user.is_authenticated and nav.member %}
+        <a class="button button--primary" href="{% url 'home:dashboard' %}">Go to the family dashboard</a>
+      {% else %}
+        <a class="button button--primary" href="{% url 'accounts:sign_in' %}">Sign in</a>
+        <a class="button" href="{% url 'home:about' %}">Learn about EveryBranch</a>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="panel-grid" aria-label="What EveryBranch preserves">
+    <div class="panel">
+      <h2>Lives remembered</h2>
+      <p>Each person has a life page with their story, their family, and the records that tell us who they were.</p>
+    </div>
+    <div class="panel">
+      <h2>Evidence kept honest</h2>
+      <p>When records disagree, we keep both and say how sure we are, so future generations can see our reasoning.</p>
+    </div>
+    <div class="panel">
+      <h2>Private by default</h2>
+      <p>Family information stays within the family. Only stories and recipes the family chooses to share appear here.</p>
+    </div>
+  </section>
+
+  <section class="prose notice">
+    <h2>Stories and recipes from the family</h2>
+    <p>Nothing has been published to the public website yet. When the family shares stories, historical articles and recipes, they'll appear here.</p>
+  </section>
+{% endblock %}

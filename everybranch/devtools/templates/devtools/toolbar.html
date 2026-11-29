@@ -1,0 +1,17 @@
+<aside class="dev-toolbar" aria-label="Development tools">
+  <strong class="dev-toolbar__badge">DEV</strong>
+  <form method="post" action="{% url 'devtools:switch_user' %}" class="dev-toolbar__switch">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <label for="dev-switch-user">View as</label>
+    <select name="user" id="dev-switch-user">
+      <option value="anonymous"{% if not user.is_authenticated %} selected{% endif %}>Anonymous visitor</option>
+      {% for account in dev_toolbar.accounts %}
+        <option value="{{ account.id }}"{% if user.is_authenticated and user.pk == account.id %} selected{% endif %}>{{ account.display_name }} ({{ account.email }})</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Switch</button>
+  </form>
+  <a href="{% url 'devtools:inbox' %}">Inbox ({{ dev_toolbar.inbox_count }})</a>
+  <a href="{% url 'devtools:index' %}">Dev tools</a>
+</aside>

@@ -1,0 +1,33 @@
+{% load static %}
+<header class="site-header">
+  <div class="site-header__inner">
+    <a class="brand" href="{% url 'home:index' %}">
+      <img src="{% static 'img/everybranch-mark.svg' %}" alt="" width="36" height="36">
+      <span class="brand__name">EveryBranch</span>
+    </a>
+    <nav class="primary-nav" aria-label="Main">
+      <ul>
+        {% for item in nav.public %}
+          <li><a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
+        {% endfor %}
+        {% if nav.member %}
+          <li><a href="{{ nav.member.0.url }}">Our Family</a></li>
+        {% endif %}
+        {% if nav.editorial %}
+          <li><a href="{{ nav.editorial.0.url }}">Editor's Desk</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+    <div class="session">
+      {% if user.is_authenticated %}
+        <span class="session__name">Signed in as {{ user.display_name }}</span>
+        <form method="post" action="{% url 'accounts:sign_out' %}">
+          {% csrf_token %}
+          <button type="submit" class="button button--quiet">Sign out</button>
+        </form>
+      {% else %}
+        <a class="button" href="{% url 'accounts:sign_in' %}">Sign in</a>
+      {% endif %}
+    </div>
+  </div>
+</header>

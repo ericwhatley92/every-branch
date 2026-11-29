@@ -1,0 +1,11 @@
+from django.conf import settings
+from django.urls import include, path
+
+urlpatterns = [
+    path("", include("everybranch.home.urls")),
+    path("", include("everybranch.accounts.urls")),
+    path("editorial/audit/", include("everybranch.audit.urls")),
+]
+
+if "everybranch.devtools" in settings.INSTALLED_APPS:
+    urlpatterns.append(path("__dev__/", include("everybranch.devtools.urls")))

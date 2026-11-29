@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Not available to you{% endblock %}
+{% block content %}
+  <article class="prose">
+    <h1>This page isn't available to you</h1>
+    <p>Your account doesn't include access to this part of EveryBranch. If you think it should, ask one of the family administrators.</p>
+    <p><a href="{% url 'home:index' %}">Return to the home page</a></p>
+  </article>
+{% endblock %}

@@ -1,0 +1,65 @@
+"""Project-level guarantees: migrations are complete, production refuses dev configuration."""
+
+import os
+import subprocess
+import sys
+from io import StringIO
+
+import pytest
+from django.core.management import call_command
+
+PROD_ENV = {
+    "DJANGO_SETTINGS_MODULE": "config.settings.production",
+    "SECRET_KEY": "x" * 50,
+    "ALLOWED_HOSTS": "everybranch.example",
+}
+
+
+def run_python(code: str, **env) -> subprocess.CompletedProcess:
+    full_env = {**os.environ, **env}
+    return subprocess.run(
+        [sys.executable, "-c", code], env=full_env, capture_output=True, text=True, timeout=60
+    )
+
+
+@pytest.mark.django_db
+def test_no_missing_migrations():
+    out = StringIO()
+    call_command("makemigrations", "--check", "--dry-run", stdout=out)
+
+
+def test_production_settings_exclude_dev_tools_and_db_email():
+    result = run_python(
+        "import django; django.setup(); from django.conf import settings as s;"
+        "print('devtools' in ' '.join(s.INSTALLED_APPS), s.EMAIL_BACKEND, s.DEBUG,"
+        " s.SESSION_COOKIE_SECURE)",
+        **PROD_ENV,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.split() == [
+        "False",
+        "django.core.mail.backends.smtp.EmailBackend",
+        "False",
+        "True",
+    ]
+
+
+def test_production_refuses_weak_secret_key():
+    result = run_python(
+        "import django; django.setup()", **{**PROD_ENV, "SECRET_KEY": "dev-only-insecure"}
+    )
+    assert result.returncode != 0
+    assert "SECRET_KEY" in result.stderr
+
+
+def test_production_has_no_dev_routes_or_seed_command():
+    result = run_python(
+        "import django; django.setup();"
+        "from django.urls import resolve, Resolver404\n"
+        "try:\n    resolve('/__dev__/'); print('dev-route')\n"
+        "except Resolver404:\n    print('no-dev-route')\n"
+        "from django.core.management import get_commands; print('seed' in get_commands())",
+        **PROD_ENV,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.split() == ["no-dev-route", "False"]

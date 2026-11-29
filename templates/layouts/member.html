@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block body_class %}area-member{% endblock %}
+{% block area_nav %}
+  {% if nav.member %}
+    <nav class="area-nav" aria-label="Family area">
+      <ul>
+        {% for item in nav.member %}
+          <li><a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+  {% endif %}
+{% endblock %}

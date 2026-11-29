@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ email.subject }}{% endblock %}
+{% block content %}
+  <p><a href="{% url 'devtools:inbox' %}">← Back to the inbox</a></p>
+  <article class="email">
+    <h1>{{ email.subject }}</h1>
+    <dl class="email__meta">
+      <dt>From</dt><dd>{{ email.from_email }}</dd>
+      <dt>To</dt><dd>{{ email.to|join:", " }}</dd>
+      <dt>Sent</dt><dd>{{ email.created_at|date:"N j, Y, P" }}</dd>
+    </dl>
+    <div class="email__body">{{ email.body_text|urlize|linebreaks }}</div>
+  </article>
+{% endblock %}

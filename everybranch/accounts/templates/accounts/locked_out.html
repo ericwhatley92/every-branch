@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Too many attempts{% endblock %}
+{% block content %}
+  <div class="form-page">
+    <h1>Too many sign-in attempts</h1>
+    <p>For your security, signing in with this email address has been paused for 15 minutes after several unsuccessful attempts.</p>
+    <p>If you've forgotten your password, you can <a href="{% url 'accounts:password_reset' %}">reset it by email</a>.</p>
+  </div>
+{% endblock %}
