@@ -1,0 +1,14 @@
+<fieldset class="evidence-fields">
+  <legend>Where did this come from?</legend>
+  {% include "partials/form_field.html" with field=form.reason %}
+  {% if form.source %}
+    {% include "partials/form_field.html" with field=form.source %}
+    {% include "partials/form_field.html" with field=form.new_source_title %}
+    {% include "partials/form_field.html" with field=form.new_source_type %}
+    <div class="field">
+      <span class="field__label">{{ form.new_source_derivation.label }}</span>
+      {{ form.new_source_derivation }}
+    </div>
+    {% include "partials/form_field.html" with field=form.source_detail %}
+  {% endif %}
+</fieldset>

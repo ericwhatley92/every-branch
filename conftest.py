@@ -49,3 +49,39 @@ def member(make_user) -> User:
 @pytest.fixture
 def admin(make_user) -> User:
     return make_user(Role.ADMIN, Role.REVIEWER, Role.PUBLISHER, Role.MEMBER)
+
+
+# --- Seeded fictional family (shared by genealogy and contribution tests) ---
+from django.core.management import call_command  # noqa: E402
+
+from everybranch.genealogy.models import Person  # noqa: E402
+from everybranch.policy.people import Viewer  # noqa: E402
+
+
+@pytest.fixture
+def family(db):
+    call_command("seed", dataset="minimal", verbosity=0)
+
+
+@pytest.fixture
+def person():
+    def get(name: str, **extra) -> Person:
+        return Person.objects.get(display_name=name, **extra)
+
+    return get
+
+
+@pytest.fixture
+def user():
+    def get(email: str) -> User:
+        return User.objects.get(email=email)
+
+    return get
+
+
+@pytest.fixture
+def viewer(user):
+    def get(email: str) -> Viewer:
+        return Viewer.for_user(user(email))
+
+    return get

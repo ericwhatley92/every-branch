@@ -1,0 +1,487 @@
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from everybranch.genealogy.models import Fact, Person, ReviewStatus
+from everybranch.genealogy.presenters import person_ref
+from everybranch.genealogy.views import filtered_people
+from everybranch.policy import Cap, has_cap, require_cap
+from everybranch.policy.people import (
+    Level,
+    access_level,
+    access_levels,
+    fact_visible,
+    is_privileged_for,
+    viewer_for,
+)
+
+from . import ops, services
+from .duplicates import possible_duplicates
+from .forms import ConnectForm, FactForm, NameForm, RelativeForm, ReviewForm, SourceForm
+from .models import OPEN_STATUSES, ChangeSet, ChangeSetStatus, ChangeStatus, Op
+
+
+def _contributable_person(request, pk):
+    """Contributions are only possible about people the member can fully see."""
+    viewer = viewer_for(request)
+    person = get_object_or_404(Person, pk=pk)
+    if access_level(viewer, person) < Level.FULL:
+        raise Http404
+    return person, viewer
+
+
+def _privileged(request, person):
+    return is_privileged_for(viewer_for(request), person)
+
+
+def _submit(request, *, title, reason, changes, subject):
+    draft = "save_draft" in request.POST
+    try:
+        changeset = services.create_changeset(
+            submitter=request.user,
+            title=title,
+            reason=reason,
+            changes=changes,
+            subject=subject,
+            draft=draft,
+        )
+    except ops.ChangeError as exc:
+        messages.error(request, str(exc))
+        return None
+    if draft:
+        messages.success(request, "Saved as a draft. You can submit it from My Contributions.")
+    else:
+        messages.success(
+            request,
+            "Thank you! A family historian will review this. You can "
+            "follow its progress in My Contributions.",
+        )
+    return redirect("contributions:detail", changeset.pk)
+
+
+EVIDENCE_NAMES = [
+    "reason",
+    "source",
+    "new_source_title",
+    "new_source_type",
+    "new_source_derivation",
+    "source_detail",
+]
+
+
+def _form_page(request, person, form, heading, intro, **extra):
+    from .forms import EvidenceFields
+
+    return render(
+        request,
+        "contributions/form.html",
+        {
+            "person": person_ref(person, Level.FULL),
+            "form": form,
+            "heading": heading,
+            "intro": intro,
+            "evidence_names": EVIDENCE_NAMES if isinstance(form, EvidenceFields) else [],
+            **extra,
+        },
+    )
+
+
+@require_cap(Cap.CONTRIBUTE)
+def add_to_book(request):
+    viewer = viewer_for(request)
+    person = None
+    if pid := request.GET.get("person"):
+        candidate = Person.objects.filter(pk=pid).first() if _is_uuid(pid) else None
+        if candidate and access_level(viewer, candidate) == Level.FULL:
+            person = person_ref(candidate, Level.FULL)
+    results = []
+    if q := (request.GET.get("q") or "").strip():
+        for row in filtered_people(viewer, {"q": q})[:20]:
+            if row.disclosure == Level.FULL:
+                results.append(person_ref(row, Level.FULL))
+    return render(
+        request, "contributions/add_to_book.html", {"person": person, "results": results, "q": q}
+    )
+
+
+def _is_uuid(value):
+    import uuid
+
+    try:
+        uuid.UUID(str(value))
+        return True
+    except ValueError:
+        return False
+
+
+@require_cap(Cap.CONTRIBUTE)
+def suggest_fact(request, pk):
+    person, viewer = _contributable_person(request, pk)
+    privileged = _privileged(request, person)
+    fact = None
+    if fid := request.GET.get("fact") or request.POST.get("fact_id"):
+        fact = get_object_or_404(Fact, pk=fid, person=person, review_status=ReviewStatus.ACCEPTED)
+        if not fact_visible(viewer, fact, Level.FULL, privileged):
+            raise Http404
+    form = FactForm(
+        request.POST or None,
+        user_is_privileged=privileged,
+        fixed_type=fact.fact_type if fact else None,
+    )
+    if request.method == "POST" and form.is_valid():
+        if fact:
+            change = {"op": Op.CORRECT_FACT, "target_fact": fact, "payload": form.payload()}
+            title = f"Correction to {person}'s {fact.get_fact_type_display().lower()}"
+        else:
+            change = {"op": Op.ADD_FACT, "target_person": person, "payload": form.payload()}
+            title = f"New detail for {person}: {form.cleaned_data['fact_type'].replace('_', ' ')}"
+        response = _submit(
+            request,
+            title=title,
+            reason=form.cleaned_data["reason"],
+            changes=[change],
+            subject=person,
+        )
+        if response:
+            return response
+    current = ops.describe_fact(fact) if fact else ""
+    heading = "Suggest a correction" if fact else "Add a life event or detail"
+    intro = (
+        (
+            f"The archive currently says: {current}. Tell us what you know. Nothing changes "
+            "until a family historian has looked at it, and the old value is kept."
+        )
+        if fact
+        else "Tell us about something that happened in this person's life."
+    )
+    return _form_page(request, person, form, heading, intro, fact=fact)
+
+
+@require_cap(Cap.CONTRIBUTE)
+def add_relative(request, pk):
+    person, viewer = _contributable_person(request, pk)
+    form = RelativeForm(request.POST or None, user_is_privileged=_privileged(request, person))
+    duplicates = []
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        duplicates = (
+            []
+            if d.get("confirm_new")
+            else possible_duplicates(
+                viewer, d.get("given", ""), d.get("surname", ""), d.get("born", "")
+            )
+        )
+        if not duplicates:
+            name = " ".join(x for x in (d.get("given"), d.get("surname")) if x)
+            response = _submit(
+                request,
+                title=f"Add {name} as {d['relationship']} of {person}",
+                reason=d["reason"],
+                subject=person,
+                changes=[{"op": Op.ADD_PERSON, "target_person": person, "payload": form.payload()}],
+            )
+            if response:
+                return response
+        else:
+            data = request.POST.copy()
+            data["confirm_new"] = "on"
+            form = RelativeForm(data, user_is_privileged=_privileged(request, person))
+            form.is_valid()
+    levels = access_levels(viewer, duplicates)
+    return _form_page(
+        request,
+        person,
+        form,
+        "Add a relative",
+        f"Add a parent, child or partner of {person}. You don't need to know everything.",
+        duplicates=[person_ref(p, levels[p.pk]) for p in duplicates],
+    )
+
+
+@require_cap(Cap.CONTRIBUTE)
+def connect(request, pk):
+    person, viewer = _contributable_person(request, pk)
+    other = None
+    if oid := request.GET.get("other") or request.POST.get("other"):
+        other = Person.objects.filter(pk=oid).first() if _is_uuid(oid) else None
+        if other is None or access_level(viewer, other) < Level.FULL or other.pk == person.pk:
+            other = None
+    form = ConnectForm(
+        request.POST or None,
+        initial={"other": other.pk if other else None},
+        user_is_privileged=_privileged(request, person),
+    )
+    if request.method == "POST" and other and form.is_valid():
+        d = form.cleaned_data
+        payload_ev = form.evidence_payload()
+        if d["relation"] == "partner_of":
+            change = {
+                "op": Op.ADD_UNION,
+                "payload": {
+                    "partner_a": str(person.pk),
+                    "partner_b": str(other.pk),
+                    "kind": d["union_kind"],
+                    "status": d["union_status"],
+                    "married": d.get("married", ""),
+                    "evidence": payload_ev,
+                },
+            }
+            title = f"Connect {person} and {other} as partners"
+        else:
+            parent, child = (person, other) if d["relation"] == "parent_of" else (other, person)
+            change = {
+                "op": Op.ADD_PARENT_LINK,
+                "payload": {
+                    "parent_id": str(parent.pk),
+                    "child_id": str(child.pk),
+                    "kind": d["kind"],
+                    "evidence": payload_ev,
+                },
+            }
+            title = f"Connect {parent} as a parent of {child}"
+        response = _submit(
+            request, title=title, reason=d["reason"], changes=[change], subject=person
+        )
+        if response:
+            return response
+    results = []
+    if (q := (request.GET.get("q") or "").strip()) and not other:
+        for row in filtered_people(viewer, {"q": q})[:20]:
+            if row.disclosure == Level.FULL and row.pk != person.pk:
+                results.append(person_ref(row, Level.FULL))
+    return _form_page(
+        request,
+        person,
+        form,
+        "Suggest a relationship",
+        f"Connect {person} with someone already in the archive.",
+        other=person_ref(other, Level.FULL) if other else None,
+        results=results,
+        q=request.GET.get("q", ""),
+        picker=True,
+    )
+
+
+@require_cap(Cap.CONTRIBUTE)
+def add_name(request, pk):
+    person, _ = _contributable_person(request, pk)
+    form = NameForm(request.POST or None, user_is_privileged=_privileged(request, person))
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        response = _submit(
+            request,
+            title=f"Another name for {person}",
+            reason=d["reason"],
+            subject=person,
+            changes=[
+                {
+                    "op": Op.ADD_NAME,
+                    "target_person": person,
+                    "payload": {
+                        "name_type": d["name_type"],
+                        "given": d.get("given", ""),
+                        "middle": d.get("middle", ""),
+                        "surname": d.get("surname", ""),
+                        "evidence": form.evidence_payload(),
+                    },
+                }
+            ],
+        )
+        if response:
+            return response
+    return _form_page(
+        request,
+        person,
+        form,
+        "Add another name",
+        "Maiden and married names, nicknames, or names used in other records.",
+    )
+
+
+@require_cap(Cap.CONTRIBUTE)
+def add_source(request, pk):
+    person, viewer = _contributable_person(request, pk)
+    privileged = _privileged(request, person)
+    facts = [
+        f
+        for f in Fact.objects.filter(
+            person=person, review_status=ReviewStatus.ACCEPTED
+        ).select_related("place")
+        if fact_visible(viewer, f, Level.FULL, privileged)
+    ]
+    form = SourceForm(
+        request.POST or None, fact_choices=[(str(f.pk), ops.describe_fact(f)) for f in facts]
+    )
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        fact = next((f for f in facts if str(f.pk) == d.get("fact")), None)
+        evidence = {
+            "new_source": {
+                "title": d["title"],
+                "source_type": d["source_type"],
+                "derivation": d["derivation"],
+                "date": d.get("date", ""),
+                "author": d.get("author", ""),
+                "transcription": d.get("transcription", ""),
+            },
+            "detail": d.get("detail", ""),
+        }
+        response = _submit(
+            request,
+            title=f"New source for {person}: {d['title']}",
+            reason=d.get("reason") or "New historical source",
+            subject=person,
+            changes=[
+                {
+                    "op": Op.ADD_SOURCE,
+                    "target_person": person,
+                    "target_fact": fact,
+                    "payload": {"evidence": evidence},
+                }
+            ],
+        )
+        if response:
+            return response
+    return _form_page(
+        request,
+        person,
+        form,
+        "Add a historical source",
+        "Certificates, census pages, obituaries, letters, Bible entries — "
+        "anything that tells us about this person.",
+    )
+
+
+# --- tracking and review ----------------------------------------------------------------
+@require_cap(Cap.CONTRIBUTE)
+def my_contributions(request):
+    changesets = ChangeSet.objects.filter(submitter=request.user).select_related("subject")
+    return render(request, "contributions/mine.html", {"changesets": changesets})
+
+
+@require_cap(Cap.REVIEW_GENEALOGY)
+def review_queue(request):
+    status = request.GET.get("status", "open")
+    qs = ChangeSet.objects.exclude(status=ChangeSetStatus.DRAFT).select_related(
+        "submitter", "subject", "reviewer"
+    )
+    if status == "open":
+        qs = qs.filter(status__in=OPEN_STATUSES)
+    elif status in ChangeSetStatus.values:
+        qs = qs.filter(status=status)
+    page = Paginator(qs, 30).get_page(request.GET.get("page"))
+    return render(
+        request,
+        "contributions/queue.html",
+        {
+            "page": page,
+            "status": status,
+            "statuses": [("open", "Waiting for a decision")]
+            + [c for c in ChangeSetStatus.choices if c[0] != ChangeSetStatus.DRAFT],
+        },
+    )
+
+
+def _get_visible_changeset(request, pk) -> ChangeSet:
+    changeset = get_object_or_404(ChangeSet, pk=pk)
+    if not request.user.is_authenticated or not services.visible_to(changeset, request.user):
+        raise Http404
+    return changeset
+
+
+@require_cap(Cap.CONTRIBUTE, Cap.REVIEW_GENEALOGY)
+def detail(request, pk):
+    changeset = _get_visible_changeset(request, pk)
+    is_reviewer = has_cap(request.user, Cap.REVIEW_GENEALOGY)
+    items = []
+    for change in changeset.changes.select_related("target_person", "target_fact"):
+        items.append(
+            {
+                "change": change,
+                "description": ops.describe(change),
+                "current": ops.current_value(change),
+                "proposed": ops.proposed_value(change),
+                "issues": ops.validate(change) if change.status == ChangeStatus.PENDING else [],
+                "stale": ops.stale_reason(change) if change.status == ChangeStatus.PENDING else "",
+                "evidence": change.payload.get("evidence") or {},
+                "form": ReviewForm(prefix=str(change.pk)),
+                "is_fact_change": change.op in (Op.CORRECT_FACT, Op.ADD_FACT),
+            }
+        )
+    return render(
+        request,
+        "contributions/detail.html",
+        {
+            "changeset": changeset,
+            "items": items,
+            "is_reviewer": is_reviewer,
+            "is_submitter": changeset.submitter_id == request.user.pk,
+            "self_review": is_reviewer and changeset.submitter_id == request.user.pk,
+        },
+    )
+
+
+@require_POST
+@require_cap(Cap.CONTRIBUTE, Cap.REVIEW_GENEALOGY)
+def act(request, pk):
+    changeset = _get_visible_changeset(request, pk)
+    action = request.POST.get("action", "")
+    text = (request.POST.get("body") or "").strip()
+    try:
+        if action == "respond":
+            if not text:
+                raise ops.ChangeError("Write a reply first.")
+            services.respond(changeset, request.user, text)
+            messages.success(request, "Thanks — your reply has been sent to the reviewer.")
+        elif action == "submit":
+            services.submit_draft(changeset, request.user)
+            messages.success(request, "Submitted for review.")
+        elif action == "withdraw":
+            services.withdraw(changeset, request.user)
+            messages.success(request, "Withdrawn.")
+        elif action == "comment":
+            if text:
+                services.comment(changeset, request.user, text)
+        elif action == "start_review":
+            services.start_review(changeset, request.user)
+        elif action == "request_info":
+            if not text:
+                raise ops.ChangeError("Write your question first.")
+            services.request_info(changeset, request.user, text)
+            messages.success(request, "Your question has been sent to the contributor.")
+        elif action.startswith(("approve:", "reject:", "revert:")):
+            verb, change_id = action.split(":", 1)
+            change = get_object_or_404(changeset.changes, pk=change_id)
+            form = ReviewForm(request.POST, prefix=str(change.pk))
+            form.is_valid()
+            data = form.cleaned_data if form.is_valid() else {}
+            note = data.get("note", "") or text
+            if verb == "approve":
+                services.approve(
+                    change,
+                    request.user,
+                    ops.Decision(
+                        mode=data.get("mode") or ops.ApplyMode.PREFER_NEW,
+                        confidence=data.get("confidence") or "probable",
+                        mark_disputed=data.get("mark_disputed", False),
+                        acknowledge_stale=data.get("acknowledge_stale", False),
+                    ),
+                    note,
+                )
+                messages.success(request, "Approved and added to the archive.")
+            elif verb == "reject":
+                services.reject(change, request.user, note)
+                messages.success(request, "Marked as not accepted.")
+            else:
+                services.revert(change, request.user, note)
+                messages.success(request, "The earlier approval has been reversed.")
+        else:
+            raise ops.ChangeError("Unknown action.")
+    except ops.ChangeError as exc:
+        messages.error(request, str(exc))
+    except PermissionDenied:
+        raise
+    return redirect("contributions:detail", changeset.pk)

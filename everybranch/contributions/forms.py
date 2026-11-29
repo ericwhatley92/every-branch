@@ -1,0 +1,340 @@
+"""Contribution forms. Plain language first; the data model stays behind the scenes (SPEC §22)."""
+
+from django import forms
+
+from everybranch.core.fuzzydate import FuzzyDate, FuzzyDateError
+from everybranch.evidence.models import Derivation, Source, SourceType
+from everybranch.genealogy.models import (
+    Confidence,
+    FactType,
+    LivingStatus,
+    NameType,
+    ParentKind,
+    Sex,
+    UnionKind,
+    UnionStatus,
+    Visibility,
+)
+
+from .ops import ApplyMode
+
+DATE_HELP = (
+    "Write it the way you know it: “June 12, 1928”, “June 1928”, “about 1930”, "
+    "“before 1900” or “between 1925 and 1930”. Leave blank if unknown."
+)
+
+DERIVATION_CHOICES = [
+    (Derivation.ORIGINAL, "The original record (or a photo or scan of it)"),
+    (Derivation.DERIVATIVE, "A copy, transcription or index of a record"),
+    (Derivation.AUTHORED, "A book, article or website someone wrote"),
+    (Derivation.TESTIMONY, "Something a relative remembers or told me"),
+]
+
+
+def clean_fuzzy(value: str) -> str:
+    try:
+        FuzzyDate.parse(value)
+    except FuzzyDateError as exc:
+        raise forms.ValidationError(str(exc)) from exc
+    return value.strip()
+
+
+class EvidenceFields(forms.Form):
+    """“How do you know?” — reason is required; a source is encouraged but optional."""
+
+    reason = forms.CharField(
+        label="How do you know?",
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="A sentence is enough: “It's on her headstone”, “Grandma told me”, "
+        "“I found the census page”.",
+    )
+    source = forms.ModelChoiceField(
+        queryset=Source.objects.none(),
+        required=False,
+        label="Is it from a source already in the archive?",
+        empty_label="No / not sure",
+    )
+    new_source_title = forms.CharField(
+        required=False,
+        label="Or describe the source",
+        help_text="e.g. “1910 census, Cedar Hollow” or “Aunt Dot's letter, 1952”",
+    )
+    new_source_type = forms.ChoiceField(
+        required=False,
+        label="What kind of source is it?",
+        choices=[("", "—")] + list(SourceType.choices),
+    )
+    new_source_derivation = forms.ChoiceField(
+        required=False,
+        label="Is it…",
+        choices=DERIVATION_CHOICES,
+        initial=Derivation.ORIGINAL,
+        widget=forms.RadioSelect,
+    )
+    source_detail = forms.CharField(
+        required=False,
+        label="Where in the source?",
+        help_text="Page, line, entry, or the words it uses",
+    )
+
+    def __init__(self, *args, user_is_privileged=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        qs = (
+            Source.objects.all()
+            if user_is_privileged
+            else Source.objects.exclude(visibility=Visibility.RESTRICTED)
+        )
+        self.fields["source"].queryset = qs.order_by("title")
+
+    def evidence_payload(self) -> dict:
+        data = self.cleaned_data
+        if data.get("source"):
+            return {"source_id": str(data["source"].pk), "detail": data.get("source_detail", "")}
+        if data.get("new_source_title"):
+            return {
+                "new_source": {
+                    "title": data["new_source_title"],
+                    "source_type": data.get("new_source_type") or SourceType.OTHER,
+                    "derivation": data.get("new_source_derivation") or Derivation.ORIGINAL,
+                },
+                "detail": data.get("source_detail", ""),
+            }
+        return {}
+
+
+class FactForm(EvidenceFields):
+    fact_type = forms.ChoiceField(label="What happened?", choices=FactType.choices)
+    date = forms.CharField(required=False, label="When?", help_text=DATE_HELP)
+    place = forms.CharField(
+        required=False,
+        label="Where?",
+        help_text="Town, county, state or country, as much as you know",
+    )
+    value = forms.CharField(
+        required=False, label="Detail", help_text="e.g. job title, school, regiment (if it applies)"
+    )
+    description = forms.CharField(
+        required=False, label="Anything else to add?", widget=forms.Textarea(attrs={"rows": 2})
+    )
+    field_order = ["fact_type", "date", "place", "value", "description", "reason"]
+
+    def __init__(self, *args, fixed_type=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if fixed_type:
+            self.fields["fact_type"].initial = fixed_type
+            self.fields["fact_type"].widget = forms.HiddenInput()
+
+    def clean_date(self):
+        return clean_fuzzy(self.cleaned_data.get("date", ""))
+
+    def clean(self):
+        data = super().clean()
+        if not any(data.get(k) for k in ("date", "place", "value", "description")):
+            raise forms.ValidationError("Add at least a date, a place or a detail.")
+        return data
+
+    def payload(self) -> dict:
+        d = self.cleaned_data
+        return {
+            "fact_type": d["fact_type"],
+            "date": d.get("date", ""),
+            "place": d.get("place", ""),
+            "value": d.get("value", ""),
+            "description": d.get("description", ""),
+            "evidence": self.evidence_payload(),
+        }
+
+
+class RelativeForm(EvidenceFields):
+    relationship = forms.ChoiceField(
+        label="This person is…",
+        widget=forms.RadioSelect,
+        choices=[
+            ("parent", "a parent"),
+            ("child", "a child"),
+            ("partner", "a husband, wife or partner"),
+        ],
+    )
+    parent_kind = forms.ChoiceField(
+        label="What kind of parent and child?",
+        choices=ParentKind.choices,
+        initial=ParentKind.BIOLOGICAL,
+        required=False,
+    )
+    given = forms.CharField(required=False, label="First name")
+    middle = forms.CharField(required=False, label="Middle name(s)")
+    surname = forms.CharField(
+        required=False,
+        label="Surname at birth",
+        help_text="Their maiden name, if they later changed it",
+    )
+    married_surname = forms.CharField(required=False, label="Married surname (if different)")
+    sex = forms.ChoiceField(choices=Sex.choices, initial=Sex.UNKNOWN, label="Sex")
+    living_status = forms.ChoiceField(
+        label="Are they living?",
+        widget=forms.RadioSelect,
+        initial=LivingStatus.UNKNOWN,
+        choices=[
+            (LivingStatus.LIVING, "Yes"),
+            (LivingStatus.DECEASED, "No, they've died"),
+            (LivingStatus.UNKNOWN, "I don't know"),
+        ],
+    )
+    born = forms.CharField(required=False, label="Born (when)", help_text=DATE_HELP)
+    born_place = forms.CharField(required=False, label="Born (where)")
+    died = forms.CharField(required=False, label="Died (when)")
+    died_place = forms.CharField(required=False, label="Died (where)")
+    confirm_new = forms.BooleanField(required=False, widget=forms.HiddenInput)
+    field_order = [
+        "relationship",
+        "parent_kind",
+        "given",
+        "middle",
+        "surname",
+        "married_surname",
+        "sex",
+        "living_status",
+        "born",
+        "born_place",
+        "died",
+        "died_place",
+        "reason",
+    ]
+
+    def clean_born(self):
+        return clean_fuzzy(self.cleaned_data.get("born", ""))
+
+    def clean_died(self):
+        return clean_fuzzy(self.cleaned_data.get("died", ""))
+
+    def clean(self):
+        data = super().clean()
+        if not (data.get("given") or data.get("surname")):
+            raise forms.ValidationError("Add at least a first name or a surname.")
+        return data
+
+    def payload(self) -> dict:
+        d = self.cleaned_data
+        keys = (
+            "relationship",
+            "given",
+            "middle",
+            "surname",
+            "married_surname",
+            "sex",
+            "living_status",
+            "born",
+            "born_place",
+            "died",
+            "died_place",
+        )
+        payload = {k: d.get(k, "") for k in keys}
+        payload["parent_kind"] = d.get("parent_kind") or ParentKind.BIOLOGICAL
+        payload["evidence"] = self.evidence_payload()
+        return payload
+
+
+class ConnectForm(EvidenceFields):
+    relation = forms.ChoiceField(
+        label="How are they connected?",
+        widget=forms.RadioSelect,
+        choices=[
+            ("parent_of", "is a parent of"),
+            ("child_of", "is a child of"),
+            ("partner_of", "is the husband, wife or partner of"),
+        ],
+    )
+    other = forms.UUIDField(widget=forms.HiddenInput)
+    kind = forms.ChoiceField(
+        label="Kind of parent and child",
+        choices=ParentKind.choices,
+        initial=ParentKind.BIOLOGICAL,
+        required=False,
+    )
+    union_kind = forms.ChoiceField(
+        label="Kind of partnership",
+        choices=UnionKind.choices,
+        initial=UnionKind.MARRIAGE,
+        required=False,
+    )
+    union_status = forms.ChoiceField(
+        label="Status", choices=UnionStatus.choices, initial=UnionStatus.UNKNOWN, required=False
+    )
+    married = forms.CharField(required=False, label="Married (when)", help_text=DATE_HELP)
+    field_order = ["relation", "other", "kind", "union_kind", "union_status", "married", "reason"]
+
+    def clean_married(self):
+        return clean_fuzzy(self.cleaned_data.get("married", ""))
+
+
+class NameForm(EvidenceFields):
+    name_type = forms.ChoiceField(
+        label="Kind of name", choices=[c for c in NameType.choices if c[0] != NameType.BIRTH]
+    )
+    given = forms.CharField(required=False, label="First name(s)")
+    middle = forms.CharField(required=False, label="Middle name(s)")
+    surname = forms.CharField(required=False, label="Surname")
+    field_order = ["name_type", "given", "middle", "surname", "reason"]
+
+    def clean(self):
+        data = super().clean()
+        if not (data.get("given") or data.get("surname")):
+            raise forms.ValidationError("Add the name.")
+        return data
+
+
+class SourceForm(forms.Form):
+    fact = forms.ChoiceField(label="What does it tell us about?", required=False)
+    title = forms.CharField(
+        label="Name of the source", help_text="e.g. “Obituary, Ashford County Gazette, 1944”"
+    )
+    source_type = forms.ChoiceField(label="Kind of source", choices=SourceType.choices)
+    derivation = forms.ChoiceField(
+        label="Is it…",
+        choices=DERIVATION_CHOICES,
+        widget=forms.RadioSelect,
+        initial=Derivation.ORIGINAL,
+    )
+    date = forms.CharField(required=False, label="Date of the source", help_text=DATE_HELP)
+    author = forms.CharField(required=False, label="Who wrote or issued it?")
+    transcription = forms.CharField(
+        required=False,
+        label="What does it say?",
+        widget=forms.Textarea(attrs={"rows": 4}),
+        help_text="Type out the relevant words, if you can",
+    )
+    detail = forms.CharField(required=False, label="Where in the source?")
+    reason = forms.CharField(
+        label="Anything the reviewers should know?",
+        widget=forms.Textarea(attrs={"rows": 2}),
+        required=False,
+    )
+
+    def __init__(self, *args, fact_choices=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["fact"].choices = [("", "The person in general")] + list(fact_choices)
+
+    def clean_date(self):
+        return clean_fuzzy(self.cleaned_data.get("date", ""))
+
+
+class ReviewForm(forms.Form):
+    mode = forms.ChoiceField(
+        choices=ApplyMode.CHOICES,
+        initial=ApplyMode.PREFER_NEW,
+        widget=forms.RadioSelect,
+        required=False,
+        label="How to record it",
+    )
+    confidence = forms.ChoiceField(
+        choices=Confidence.choices, initial=Confidence.PROBABLE, label="How sure are we?"
+    )
+    mark_disputed = forms.BooleanField(
+        required=False, label="Mark both the old and new values as disputed"
+    )
+    acknowledge_stale = forms.BooleanField(
+        required=False, label="I've checked the current record; apply anyway"
+    )
+    note = forms.CharField(
+        required=False, label="Note for the contributor", widget=forms.Textarea(attrs={"rows": 2})
+    )

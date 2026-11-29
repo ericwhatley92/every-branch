@@ -4,7 +4,7 @@
 
 EveryBranch is a collaborative family history, genealogy and preservation platform: a living family book that everyone contributes to.
 
-**Status:** slices 0–1 are built: sign-in, roles, audit history, local email and dev tools, plus the genealogy archive (life pages with evidence, people directory, interactive family tree, branches, family circles and privacy). Genealogy contributions and review come next. See [docs/CHECKLIST.md](docs/CHECKLIST.md).
+**Status:** slices 0–2 are built: sign-in, roles, audit history, local email and dev tools; the genealogy archive (life pages with evidence, people directory, interactive family tree, branches, family circles and privacy); and genealogy contributions with review (Add to Our Book, review queue, questions and replies, partial approval, reversible approvals). The family scrapbook (photos, memories, recipes) comes next. See [docs/CHECKLIST.md](docs/CHECKLIST.md).
 
 ## Quick start
 

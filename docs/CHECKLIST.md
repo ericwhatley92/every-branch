@@ -51,14 +51,17 @@ Verified 2026-11-29: `make test` 68 passed · `make e2e` 4 passed · `make lint`
 - [ ] Daily `refresh_tiers` scheduling (needs the background worker; function exists and is tested)
 
 ## Slice 2 — Genealogy collaboration
-- [ ] ChangeSet / ProposedChange + op schemas
-- [ ] Contribution forms (add relative, correction, source, relationship)
-- [ ] Integrity checks (errors vs warnings) + duplicate warnings
-- [ ] Review queue, diff view, needs-info loop, partial approval
-- [ ] Preferred/alternative claims, confidence setting
-- [ ] Stale detection, transactional apply, revert
-- [ ] My Contributions, audit history views
-- [ ] Seeded change sets in all states
+Verified 2026-11-29: `make test` 229 passed · `make e2e` 7 passed · `make lint` clean. See docs/contribution-workflow.md.
+
+- [x] ChangeSet / ProposedChange / Message; 7 operations (add/correct fact, add relative, parent link, partners, name, source)
+- [x] "Add to Our Book" forms in plain language, with "How do you know?" and source capture; drafts
+- [x] Integrity errors block submission and approval; warnings shown; possible-duplicate warning when adding a relative
+- [x] Review queue, current-vs-suggested view, needs-info loop with email, replies, partial approval
+- [x] Preferred / alternative / replace modes, confidence, "mark both disputed"
+- [x] Stale detection (row versions) with explicit acknowledgement; transactional apply; audited revert
+- [x] My Contributions; profile "Suggest a correction" / "Add to this life page" links; genealogy audit entries
+- [x] Seeded contributions in every workflow state (incl. stale, disputed, reversed, invalid-cycle proposals)
+- [ ] Larger seeded volume (~20 pending) with the `standard` dataset
 
 ## Slice 3 — Family scrapbook
 - [ ] Media upload pipeline (validation, originals, derivatives, EXIF strip, protected serving)

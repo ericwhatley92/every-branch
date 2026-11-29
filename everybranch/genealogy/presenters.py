@@ -117,6 +117,7 @@ class FactView:
     burial: dict
     alternatives: list[FactView] = field(default_factory=list)
     sort_key: object = None
+    about_person: bool = True  # False for marriage/divorce facts, which belong to a union
 
 
 @dataclass
@@ -329,14 +330,14 @@ def person_profile(viewer: Viewer, person: Person) -> ProfileView | None:
                 .prefetch_related("citations__source")
             ):
                 if fact_visible(viewer, fact, level, privileged):
-                    union_facts.append(
-                        _fact_view(
-                            viewer,
-                            fact,
-                            privileged,
-                            label=f"{fact.get_fact_type_display()} — {partner_name}",
-                        )
+                    view = _fact_view(
+                        viewer,
+                        fact,
+                        privileged,
+                        label=f"{fact.get_fact_type_display()} — {partner_name}",
                     )
+                    view.about_person = False
+                    union_facts.append(view)
 
     is_minor = person.privacy_tier == PrivacyTier.MINOR
     living_label = {

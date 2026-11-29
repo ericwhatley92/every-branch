@@ -16,6 +16,7 @@
     {% endif %}
     <p class="life-page__actions">
       <a class="button" href="{% url 'genealogy:tree' %}?person={{ profile.ref.id }}&amp;view=ancestors">See in the family tree</a>
+      {% if can_contribute %}<a class="button" href="{% url 'contributions:add_to_book' %}?person={{ profile.ref.id }}">Add to this life page</a>{% endif %}
     </p>
     {% if profile.level == Level.BASIC %}
       <p class="notice-inline">Details about living relatives are shared with their own family circle. You can see their name, family and year of birth.</p>
@@ -33,7 +34,7 @@
   {% endif %}
 
   {% if profile.level == Level.FULL %}
-  <section>
+  <section id="timeline">
     <h2>Life timeline</h2>
     {% if profile.timeline %}
       <ol class="timeline">
@@ -48,6 +49,7 @@
               <p class="timeline__meta">
                 <span class="confidence confidence--{{ item.confidence }}" title="{{ item.confidence_help }}">{{ item.confidence_label }}</span>
                 {% if item.is_restricted %}<span class="badge badge--restricted">Restricted</span>{% endif %}
+                {% if can_contribute and item.about_person %}<a class="fact-actions" href="{% url 'contributions:suggest_fact' profile.ref.id %}?fact={{ item.id }}">Suggest a correction</a>{% endif %}
               </p>
               {% if item.alternatives %}
                 <div class="alternatives">

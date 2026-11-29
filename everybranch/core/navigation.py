@@ -30,6 +30,8 @@ MEMBER = [
     NavEntry("Family Tree", "genealogy:tree", frozenset({Cap.VIEW_ARCHIVE})),
     NavEntry("People Directory", "genealogy:directory", frozenset({Cap.VIEW_ARCHIVE})),
     NavEntry("Our Branches", "genealogy:branches", frozenset({Cap.VIEW_ARCHIVE})),
+    NavEntry("Add to Our Book", "contributions:add_to_book", frozenset({Cap.CONTRIBUTE})),
+    NavEntry("My Contributions", "contributions:mine", frozenset({Cap.CONTRIBUTE})),
     NavEntry("Account Settings", "accounts:settings", signed_in=True),
 ]
 
@@ -47,6 +49,11 @@ EDITORIAL = [
                 Cap.VIEW_GENEALOGY_AUDIT,
             }
         ),
+    ),
+    NavEntry(
+        "Genealogy Review Queue",
+        "contributions:queue",
+        frozenset({Cap.REVIEW_GENEALOGY}),
     ),
     NavEntry(
         "Audit History",

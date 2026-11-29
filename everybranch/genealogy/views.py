@@ -3,7 +3,7 @@ from django.db.models import Case, CharField, F, Q, When
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 
-from everybranch.policy import Cap, require_cap
+from everybranch.policy import Cap, has_cap, require_cap
 from everybranch.policy.people import (
     Level,
     annotate_level,
@@ -112,7 +112,12 @@ def person_detail(request, pk):
     profile = person_profile(viewer, person)
     if profile is None:
         raise Http404
-    return render(request, "genealogy/person.html", {"profile": profile, "Level": LEVELS})
+    can_contribute = profile.level == Level.FULL and has_cap(request.user, Cap.CONTRIBUTE)
+    return render(
+        request,
+        "genealogy/person.html",
+        {"profile": profile, "Level": LEVELS, "can_contribute": can_contribute},
+    )
 
 
 @require_cap(Cap.VIEW_ARCHIVE)

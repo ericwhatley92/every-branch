@@ -103,6 +103,10 @@ def _load_family(users: dict) -> None:
     refresh_all()
     recompute_coverage()
 
+    from .contributions_minimal import build as build_contributions
+
+    build_contributions(users)
+
 
 def _create_accounts(accounts) -> dict:
     users = {}

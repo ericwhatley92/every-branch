@@ -1,0 +1,20 @@
+{% extends "layouts/member.html" %}
+{% block title %}My Contributions{% endblock %}
+{% block content %}
+  <p class="eyebrow">My Contributions</p>
+  <h1>What you've added to our book</h1>
+  {% if changesets %}
+    <ul class="contribution-list">
+      {% for cs in changesets %}
+        <li class="contribution-list__item">
+          <a href="{% url 'contributions:detail' cs.pk %}" class="contribution-list__title">{{ cs.title }}</a>
+          <span class="status status--{{ cs.status }}">{{ cs.get_status_display }}</span>
+          <span class="muted">{% if cs.submitted_at %}Sent {{ cs.submitted_at|date:"N j, Y" }}{% else %}Draft started {{ cs.created_at|date:"N j, Y" }}{% endif %}</span>
+          {% if cs.status == "needs_info" %}<span class="notice-inline">A reviewer has a question for you.</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>You haven't added anything yet. <a href="{% url 'contributions:add_to_book' %}">Add to Our Book</a>.</p>
+  {% endif %}
+{% endblock %}

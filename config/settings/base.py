@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "everybranch.outbox",
     "everybranch.genealogy",
     "everybranch.evidence",
+    "everybranch.contributions",
     "everybranch.home",
 ]
 

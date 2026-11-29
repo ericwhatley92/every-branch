@@ -1,0 +1,116 @@
+{% extends "layouts/member.html" %}
+{% block title %}{{ changeset.title }}{% endblock %}
+{% block content %}
+  <p class="eyebrow">{% if is_reviewer %}<a href="{% url 'contributions:queue' %}">Genealogy Review Queue</a>{% else %}<a href="{% url 'contributions:mine' %}">My Contributions</a>{% endif %}</p>
+  <h1>{{ changeset.title }}</h1>
+  <p class="contribution-meta">
+    <span class="status status--{{ changeset.status }}">{{ changeset.get_status_display }}</span>
+    From {{ changeset.submitter.display_name }}{% if changeset.submitted_at %} · sent {{ changeset.submitted_at|date:"N j, Y" }}{% endif %}
+    {% if changeset.reviewer %} · reviewer: {{ changeset.reviewer.display_name }}{% endif %}
+    {% if changeset.subject %} · about <a href="{% url 'genealogy:person' changeset.subject.pk %}">{{ changeset.subject }}</a>{% endif %}
+  </p>
+  {% if self_review %}<p class="notice-inline">You sent this contribution yourself. Small families often have one historian, so you can review it, but a second opinion is better when one is available.</p>{% endif %}
+
+  <section class="panel">
+    <h2>How they know</h2>
+    <p>{{ changeset.reason|linebreaksbr }}</p>
+  </section>
+
+  <section>
+    <h2>Suggested changes</h2>
+    {% for item in items %}
+      {% with change=item.change %}
+      <article class="change change--{{ change.status }}">
+        <header class="change__header">
+          <h3>{{ item.description }}</h3>
+          <span class="status status--{{ change.status }}">{{ change.get_status_display }}</span>
+        </header>
+        {% if item.current %}
+          <dl class="diff">
+            <dt>The archive says now</dt><dd>{{ item.current }}</dd>
+            <dt>Suggested</dt><dd>{{ item.proposed|default:item.description }}</dd>
+          </dl>
+        {% endif %}
+        {% if item.evidence.new_source or item.evidence.source_id %}
+          <p class="muted">Evidence: {% if item.evidence.new_source %}{{ item.evidence.new_source.title }} ({{ item.evidence.new_source.derivation }}){% else %}a source already in the archive{% endif %}{% if item.evidence.detail %}, {{ item.evidence.detail }}{% endif %}</p>
+        {% endif %}
+        {% for issue in item.issues %}
+          <p class="{% if issue.is_error %}form-errors{% else %}notice-inline{% endif %}">{% if issue.is_error %}Can't be approved: {% else %}Worth checking: {% endif %}{{ issue.message }}</p>
+        {% endfor %}
+        {% if item.stale %}<p class="notice-inline"><strong>Changed since:</strong> {{ item.stale }}</p>{% endif %}
+        {% if change.reviewer_note %}<p><strong>Reviewer's note:</strong> {{ change.reviewer_note }}</p>{% endif %}
+
+        {% if is_reviewer and change.status == "pending" and changeset.is_open %}
+          <form method="post" action="{% url 'contributions:act' changeset.pk %}" class="review-form">
+            {% csrf_token %}
+            {% with form=item.form %}
+              {% if item.is_fact_change %}
+                <div class="field"><span class="field__label">{{ form.mode.label }}</span>{{ form.mode }}</div>
+              {% endif %}
+              {% include "partials/form_field.html" with field=form.confidence %}
+              {% if change.op == "correct_fact" %}<label class="check">{{ form.mark_disputed }} {{ form.mark_disputed.label }}</label>{% endif %}
+              {% if item.stale %}<label class="check">{{ form.acknowledge_stale }} {{ form.acknowledge_stale.label }}</label>{% endif %}
+              {% include "partials/form_field.html" with field=form.note %}
+            {% endwith %}
+            <div class="button-row">
+              <button type="submit" name="action" value="approve:{{ change.pk }}" class="button button--primary">Approve</button>
+              <button type="submit" name="action" value="reject:{{ change.pk }}" class="button">Don't accept</button>
+            </div>
+          </form>
+        {% elif is_reviewer and change.status == "approved" %}
+          <details class="revert">
+            <summary>Reverse this approval</summary>
+            <form method="post" action="{% url 'contributions:act' changeset.pk %}" class="stack">
+              {% csrf_token %}
+              <div class="field"><label for="revert-{{ change.pk }}">Why is it being reversed?</label>
+                <textarea id="revert-{{ change.pk }}" name="body" rows="2" required></textarea></div>
+              <button type="submit" name="action" value="revert:{{ change.pk }}" class="button button--danger">Reverse approval</button>
+            </form>
+          </details>
+        {% endif %}
+      </article>
+      {% endwith %}
+    {% endfor %}
+  </section>
+
+  <section>
+    <h2>Conversation</h2>
+    {% for m in changeset.messages.all %}
+      <div class="message-item message-item--{{ m.kind }}">
+        <p class="muted">{{ m.author.display_name|default:"EveryBranch" }} · {{ m.get_kind_display }} · {{ m.created_at|date:"N j, Y, P" }}</p>
+        <p>{{ m.body|linebreaksbr }}</p>
+      </div>
+    {% empty %}
+      <p class="muted">No messages yet.</p>
+    {% endfor %}
+
+    {% if is_submitter and changeset.status == "needs_info" %}
+      <form method="post" action="{% url 'contributions:act' changeset.pk %}" class="stack panel">
+        {% csrf_token %}
+        <div class="field"><label for="reply">Your reply</label><textarea id="reply" name="body" rows="3"></textarea></div>
+        <button type="submit" name="action" value="respond" class="button button--primary">Send reply</button>
+      </form>
+    {% endif %}
+    {% if is_reviewer and changeset.is_open %}
+      <form method="post" action="{% url 'contributions:act' changeset.pk %}" class="stack panel">
+        {% csrf_token %}
+        <div class="field"><label for="question">Ask the contributor a question</label><textarea id="question" name="body" rows="2"></textarea></div>
+        <div class="button-row">
+          <button type="submit" name="action" value="request_info" class="button">Ask for more information</button>
+          {% if changeset.status == "submitted" %}<button type="submit" name="action" value="start_review" class="button">I'm reviewing this</button>{% endif %}
+        </div>
+      </form>
+    {% endif %}
+  </section>
+
+  {% if is_submitter %}
+    <div class="button-row">
+      {% if changeset.status == "draft" %}
+        <form method="post" action="{% url 'contributions:act' changeset.pk %}">{% csrf_token %}<button type="submit" name="action" value="submit" class="button button--primary">Send for review</button></form>
+      {% endif %}
+      {% if changeset.status in "draft submitted under_review needs_info" %}
+        <form method="post" action="{% url 'contributions:act' changeset.pk %}">{% csrf_token %}<button type="submit" name="action" value="withdraw" class="button">Withdraw</button></form>
+      {% endif %}
+    </div>
+  {% endif %}
+{% endblock %}
