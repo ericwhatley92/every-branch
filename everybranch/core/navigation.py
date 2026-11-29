@@ -30,6 +30,10 @@ MEMBER = [
     NavEntry("Family Tree", "genealogy:tree", frozenset({Cap.VIEW_ARCHIVE})),
     NavEntry("People Directory", "genealogy:directory", frozenset({Cap.VIEW_ARCHIVE})),
     NavEntry("Our Branches", "genealogy:branches", frozenset({Cap.VIEW_ARCHIVE})),
+    NavEntry("Family Album", "scrapbook:album_list", frozenset({Cap.VIEW_ARCHIVE})),
+    NavEntry("Life Stories", "scrapbook:stories_list", frozenset({Cap.VIEW_ARCHIVE})),
+    NavEntry("Family Kitchen", "scrapbook:kitchen_list", frozenset({Cap.VIEW_ARCHIVE})),
+    NavEntry("Family Mysteries", "scrapbook:mysteries_list", frozenset({Cap.VIEW_ARCHIVE})),
     NavEntry("Add to Our Book", "contributions:add_to_book", frozenset({Cap.CONTRIBUTE})),
     NavEntry("My Contributions", "contributions:mine", frozenset({Cap.CONTRIBUTE})),
     NavEntry("Account Settings", "accounts:settings", signed_in=True),
@@ -55,6 +59,7 @@ EDITORIAL = [
         "contributions:queue",
         frozenset({Cap.REVIEW_GENEALOGY}),
     ),
+    NavEntry("Content Moderation", "scrapbook:moderation", frozenset({Cap.MODERATE})),
     NavEntry(
         "Audit History",
         "audit:history",

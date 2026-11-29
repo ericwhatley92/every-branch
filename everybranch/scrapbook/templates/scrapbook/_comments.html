@@ -1,0 +1,28 @@
+<section class="comments" aria-labelledby="comments-heading">
+  <h2 id="comments-heading">Comments</h2>
+  {% for c in comments %}
+    <div class="comment{% if c.hidden %} comment--hidden{% endif %}">
+      <p class="muted">{{ c.author.display_name }} · {{ c.created_at|date:"N j, Y" }}{% if c.edited_at %} · edited{% endif %}{% if c.hidden %} · <strong>hidden</strong>{% if c.hidden_reason %} ({{ c.hidden_reason }}){% endif %}{% endif %}</p>
+      <p>{{ c.body|linebreaksbr }}</p>
+      <p class="comment__actions">
+        {% if c.author_id == user.pk %}<a href="{% url 'scrapbook:comment_edit' c.pk %}">Edit</a>{% endif %}
+        <a href="{% url 'scrapbook:'|add:section.key|add:'_report_comment' item.pk c.pk %}">Report</a>
+        {% if can_moderate %}
+          <form method="post" action="{% url 'scrapbook:moderation_comment' c.pk %}" class="inline-form">{% csrf_token %}
+            <input type="hidden" name="hide" value="{% if c.hidden %}0{% else %}1{% endif %}">
+            <button type="submit" class="link-button">{% if c.hidden %}Restore{% else %}Hide{% endif %}</button>
+          </form>
+        {% endif %}
+      </p>
+    </div>
+  {% empty %}
+    <p class="muted">No comments yet.</p>
+  {% endfor %}
+  {% if perms_contribute|default:True %}
+    <form method="post" action="{% url 'scrapbook:'|add:section.key|add:'_comment' item.pk %}" class="stack">
+      {% csrf_token %}
+      {% include "partials/form_field.html" with field=comment_form.body %}
+      <button type="submit" class="button">Add comment</button>
+    </form>
+  {% endif %}
+</section>

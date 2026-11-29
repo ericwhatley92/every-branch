@@ -37,6 +37,16 @@
         <p>No one you can add to matches “{{ q }}”. You can add details to people you can see in full.</p>
       {% endif %}
     {% endif %}
-    <p class="muted">Photographs, stories, memories and recipes will be added here in the next part of EveryBranch.</p>
   {% endif %}
+
+  <section class="panel">
+    <h2>For the family scrapbook</h2>
+    <p class="muted">These are shared with the family straight away.</p>
+    <ul class="action-grid">
+      <li><a class="action-card" href="{% url 'scrapbook:album_add' %}{% if person %}?person={{ person.id }}{% endif %}"><strong>Add a photograph or document</strong><span>Even if you don't know who's in it</span></a></li>
+      <li><a class="action-card" href="{% url 'scrapbook:stories_add' %}{% if person %}?person={{ person.id }}{% endif %}"><strong>Share a memory or story</strong><span>Holidays, homes, everyday life</span></a></li>
+      <li><a class="action-card" href="{% url 'scrapbook:kitchen_add' %}{% if person %}?person={{ person.id }}{% endif %}"><strong>Add a recipe</strong><span>Measurements optional</span></a></li>
+      <li><a class="action-card" href="{% url 'scrapbook:mysteries_add' %}{% if person %}?person={{ person.id }}{% endif %}"><strong>Ask about a family mystery</strong><span>Unanswered questions</span></a></li>
+    </ul>
+  </section>
 {% endblock %}

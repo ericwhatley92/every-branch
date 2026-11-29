@@ -10,6 +10,12 @@ PASSWORD = "Correct-horse-battery-9"
 _counter = itertools.count(1)
 
 
+@pytest.fixture(autouse=True)
+def isolated_media(settings, tmp_path):
+    """Every test gets its own upload folder; tests never touch real archive files."""
+    settings.MEDIA_ROOT = str(tmp_path / "media")
+
+
 @pytest.fixture
 def password() -> str:
     return PASSWORD

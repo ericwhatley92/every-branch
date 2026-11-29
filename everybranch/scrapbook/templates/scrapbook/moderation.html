@@ -1,0 +1,44 @@
+{% extends "layouts/editorial.html" %}
+{% block title %}Content Moderation{% endblock %}
+{% block content %}
+  <p class="eyebrow">Editorial</p>
+  <h1>Content Moderation</h1>
+  <form method="get" class="filter-bar">
+    <label for="status">Reports</label>
+    <select id="status" name="status">{% for v, l in statuses %}<option value="{{ v }}"{% if v == status %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <button type="submit" class="button">Show</button>
+  </form>
+  {% for row in reports %}
+    {% with r=row.report %}
+    <article class="change">
+      <header class="change__header">
+        <h2 class="h3"><a href="{{ row.url }}">{{ r.target }}</a>{% if r.comment %} <span class="muted">(a comment)</span>{% endif %}</h2>
+        <span class="status status--{{ r.status }}">{{ r.get_status_display }}</span>
+      </header>
+      <p><strong>{{ r.reporter.display_name }}</strong> said: {{ r.reason }}</p>
+      <p class="muted">{{ r.created_at|date:"N j, Y" }}{% if r.resolved_by %} · closed by {{ r.resolved_by.display_name }}: {{ r.resolution }}{% endif %}</p>
+      {% if r.status == "open" %}
+        <form method="post" action="{% url 'scrapbook:moderation_report' r.pk %}" class="stack">
+          {% csrf_token %}
+          <div class="field"><label for="res-{{ r.pk }}">Note (shown in the audit history)</label><input type="text" id="res-{{ r.pk }}" name="resolution"></div>
+          <div class="button-row">
+            <button type="submit" name="action" value="hide" class="button button--danger">Hide it and close</button>
+            <button type="submit" name="action" value="resolve" class="button">Resolved another way</button>
+            <button type="submit" name="action" value="dismiss" class="button">No action needed</button>
+          </div>
+        </form>
+      {% endif %}
+    </article>
+    {% endwith %}
+  {% empty %}
+    <p>No reports here.</p>
+  {% endfor %}
+
+  <h2>Hidden content</h2>
+  <ul>
+    {% for m in hidden.photos %}<li><a href="{% url 'scrapbook:album_detail' m.pk %}">{{ m }}</a> (photo) — {{ m.moderation_note }}</li>{% endfor %}
+    {% for m in hidden.memories %}<li><a href="{% url 'scrapbook:stories_detail' m.pk %}">{{ m }}</a> (memory) — {{ m.moderation_note }}</li>{% endfor %}
+    {% for m in hidden.recipes %}<li><a href="{% url 'scrapbook:kitchen_detail' m.pk %}">{{ m }}</a> (recipe) — {{ m.moderation_note }}</li>{% endfor %}
+    {% for c in hidden.comments %}<li>Comment by {{ c.author.display_name }}: “{{ c.body|truncatewords:12 }}” — {{ c.hidden_reason }}</li>{% endfor %}
+  </ul>
+{% endblock %}

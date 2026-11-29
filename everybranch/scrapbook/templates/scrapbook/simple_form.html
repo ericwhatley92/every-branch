@@ -1,0 +1,13 @@
+{% extends "layouts/member.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+  <div class="form-page">
+    <h1>{{ heading }}</h1>
+    {% if intro %}<p class="lede">{{ intro }}</p>{% endif %}
+    <form method="post" novalidate class="stack">
+      {% csrf_token %}
+      {% for field in form.visible_fields %}{% include "partials/form_field.html" %}{% endfor %}
+      <button type="submit" class="button button--primary">{{ button }}</button>
+    </form>
+  </div>
+{% endblock %}

@@ -1,3 +1,6 @@
+import shutil
+from pathlib import Path
+
 from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
@@ -27,6 +30,9 @@ class Command(BaseCommand):
                 if answer != "RESET":
                     raise CommandError("Cancelled. Nothing was changed.")
             call_command("flush", interactive=False, verbosity=0)
+            # Uploaded files belong to the erased records; remove them too.
+            for folder in ("originals", "derived"):
+                shutil.rmtree(Path(settings.MEDIA_ROOT) / folder, ignore_errors=True)
         elif User.objects.exists():
             raise CommandError(
                 "The database already has accounts. Use `make reset` (--reset) to start over."

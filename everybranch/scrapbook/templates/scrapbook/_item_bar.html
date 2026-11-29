@@ -1,0 +1,21 @@
+{% if item.moderation == "hidden" %}
+  <p class="form-errors" role="status">Hidden by a moderator{% if item.moderation_note %}: {{ item.moderation_note }}{% endif %}. Only you and moderators can see it.</p>
+{% endif %}
+<p class="item-meta muted">
+  Added by {{ item.added_by.display_name }} on {{ item.created_at|date:"N j, Y" }}
+  · Visible to: {% if item.visibility == "circle" %}{{ item.circle.name }}{% else %}{{ item.get_visibility_display|lower }}{% endif %}
+</p>
+<p class="button-row">
+  {% if can_edit %}<a class="button button--quiet" href="{% url 'scrapbook:'|add:section.key|add:'_edit' item.pk %}">Edit</a>{% endif %}
+  <a class="button button--quiet" href="{% url 'scrapbook:'|add:section.key|add:'_report' item.pk %}">Report a problem</a>
+  {% if can_moderate %}
+    <form method="post" action="{% url 'scrapbook:'|add:section.key|add:'_moderate' item.pk %}" class="inline-form">
+      {% csrf_token %}
+      {% if item.moderation == "hidden" %}
+        <input type="hidden" name="hide" value="0"><button type="submit" class="button button--quiet">Restore</button>
+      {% else %}
+        <input type="hidden" name="hide" value="1"><input type="text" name="reason" placeholder="Reason for hiding" aria-label="Reason for hiding"><button type="submit" class="button button--quiet">Hide</button>
+      {% endif %}
+    </form>
+  {% endif %}
+</p>

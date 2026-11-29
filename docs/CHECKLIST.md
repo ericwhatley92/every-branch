@@ -64,12 +64,18 @@ Verified 2026-11-29: `make test` 229 passed · `make e2e` 7 passed · `make lint
 - [ ] Larger seeded volume (~20 pending) with the `standard` dataset
 
 ## Slice 3 — Family scrapbook
-- [ ] Media upload pipeline (validation, originals, derivatives, EXIF strip, protected serving)
-- [ ] Family Album + person tagging (incl. unidentified)
-- [ ] Memories & stories, recipes (+ print layout), research questions
-- [ ] Comments, reports, moderation
-- [ ] Member dashboard
-- [ ] Synthetic demo asset generator + scrapbook seed content
+Verified 2026-11-29: `make test` 255 passed · `make e2e` 8 passed · `make lint` clean. See docs/scrapbook.md.
+
+- [x] Media upload pipeline: content-sniffed validation (JPEG/PNG/GIF/WebP/TIFF/PDF; SVG refused), size and decompression-bomb limits, byte-exact originals, metadata-free display copies and thumbnails, files served only through an authorizing view
+- [x] Family Album with person tagging: suggested → confirmed, unidentified people described in words, "help identify" filter
+- [x] Memories & stories (labelled as recollections), recipes (original card, credited relative, print layout), family mysteries with status and resolution
+- [x] Item privacy (ADR-0002 §4): members / circle / restricted, a photo is only as visible as the most protected person in it, one SQL rule for lists, pages, files and dashboard
+- [x] Comments (edit own), reports, moderation queue, hide/restore with audit history
+- [x] Member dashboard ("Recently Added to Our Book"), life pages list scrapbook items, Add to Our Book entry points
+- [x] Synthetic demo image generator + scrapbook seed content (18 images, 6 memories, 6 recipes, 6 mysteries, reports)
+- [ ] HEIC (iPhone) photos — needs pillow-heif; currently refused with a clear message
+- [ ] Face-region tagging on the image itself (positions are described in words for now)
+- [ ] Rich-text formatting in stories (plain paragraphs for now; sanitized rich text arrives with articles in slice 5)
 
 ## Slice 4 — Membership & administration
 - [ ] Access requests, invitations (issue/resend/revoke/expire/accept)

@@ -1,0 +1,20 @@
+<section class="linked-people">
+  <h2>Who it's about</h2>
+  {% if people %}
+    <ul class="chip-list">
+      {% for ref in people %}
+        <li class="chip">{% include "genealogy/_ref.html" with ref=ref %}
+          {% if can_edit and ref.id %}
+            <form method="post" action="{% url 'scrapbook:'|add:section.key|add:'_people' item.pk %}" class="inline-form">{% csrf_token %}
+              <input type="hidden" name="person" value="{{ ref.id }}"><input type="hidden" name="action" value="remove">
+              <button type="submit" class="link-button" aria-label="Unlink {{ ref.name }}">×</button>
+            </form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">No relatives linked yet.</p>
+  {% endif %}
+  {% include "scrapbook/_people_picker.html" with heading="Link a relative" action="add" %}
+</section>

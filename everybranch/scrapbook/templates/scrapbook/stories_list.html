@@ -1,0 +1,35 @@
+{% extends "layouts/member.html" %}
+{% block title %}Life Stories{% endblock %}
+{% block content %}
+  <p class="eyebrow">Life Stories</p>
+  <div class="page-head">
+    <h1>{% if person %}Memories of {{ person.name }}{% else %}Memories and family stories{% endif %}</h1>
+    <a class="button button--primary" href="{% url 'scrapbook:stories_add' %}">Share a memory</a>
+  </div>
+  <form method="get" class="filter-bar">
+    <label for="q">Search</label><input type="search" id="q" name="q" value="{{ q }}">
+    <label for="kind">Show</label>
+    <select id="kind" name="kind">
+      <option value="">Memories and stories</option>
+      <option value="memory"{% if kind == "memory" %} selected{% endif %}>Memories</option>
+      <option value="story"{% if kind == "story" %} selected{% endif %}>Family stories</option>
+    </select>
+    {% if person %}<input type="hidden" name="person" value="{{ person.id }}">{% endif %}
+    <button type="submit" class="button">Filter</button>
+  </form>
+  {% if page.object_list %}
+    <ul class="story-list">
+      {% for m in page.object_list %}
+        <li class="story-card">
+          <p class="eyebrow">{{ m.get_kind_display }}{% if m.period.is_known %} · {{ m.period.display }}{% endif %}</p>
+          <h2><a href="{% url 'scrapbook:stories_detail' m.pk %}">{{ m.title }}</a></h2>
+          <p>{{ m.body|truncatewords:40 }}</p>
+          <p class="muted">Remembered by {{ m.added_by.display_name }}</p>
+        </li>
+      {% endfor %}
+    </ul>
+    {% include "scrapbook/_pagination.html" %}
+  {% else %}
+    <p>No memories shared yet. What do you remember?</p>
+  {% endif %}
+{% endblock %}

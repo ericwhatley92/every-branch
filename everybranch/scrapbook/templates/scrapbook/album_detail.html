@@ -1,0 +1,59 @@
+{% extends "layouts/member.html" %}
+{% block title %}{{ item.title|default:"Photograph" }}{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'scrapbook:album_list' %}">Family Album</a> · {{ item.get_kind_display }}</p>
+  <h1>{{ item.title|default:"Untitled" }}</h1>
+  {% include "scrapbook/_item_bar.html" %}
+  <div class="media-layout">
+    <figure class="media-figure">
+      {% if item.display %}
+        <img src="{% url 'scrapbook:file' item.pk 'display' %}" alt="{{ item.title|default:'Photograph' }}{% if tags %}, showing {% for t in tags %}{% if t.ref %}{{ t.ref.name }}{% else %}{{ t.tag.label }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}">
+      {% else %}
+        <p class="panel"><a class="button" href="{% url 'scrapbook:file' item.pk 'display' %}">Open the document (PDF)</a></p>
+      {% endif %}
+      <figcaption>
+        {% if item.date.is_known %}{{ item.date.display }}{% endif %}{% if item.place %}{% if item.date.is_known %} · {% endif %}{{ item.place }}{% endif %}
+        {% if item.creator %}<br><span class="muted">By {{ item.creator }}</span>{% endif %}
+      </figcaption>
+      {% if can_download_original %}<p><a href="{% url 'scrapbook:file' item.pk 'original' %}">Download the original file</a> <span class="muted">(may include camera and location details)</span></p>{% endif %}
+    </figure>
+    <div class="media-side">
+      {% if item.description %}<section class="prose"><h2>The story</h2>{{ item.description|linebreaks }}</section>{% endif %}
+      {% if item.tag_list %}<p class="muted">Tags: {{ item.tag_list|join:", " }}</p>{% endif %}
+
+      <section>
+        <h2>Who's in this {{ item.get_kind_display|lower }}?</h2>
+        {% if tags %}
+          <ul class="tag-list">
+            {% for t in tags %}
+              <li>
+                {% if t.ref %}{% include "genealogy/_ref.html" with ref=t.ref %}{% else %}<em>{{ t.tag.label }}</em> <span class="muted">(not yet identified)</span>{% endif %}
+                {% if t.tag.position %}<span class="muted"> — {{ t.tag.position }}</span>{% endif %}
+                {% if t.tag.status == "suggested" %}<span class="badge badge--uncertain">Suggested by {{ t.tag.suggested_by.display_name }}</span>{% endif %}
+                {% if t.tag.status == "suggested" and can_edit %}
+                  <form method="post" action="{% url 'scrapbook:tag_action' t.tag.pk 'confirm' %}" class="inline-form">{% csrf_token %}<button type="submit" class="link-button">Confirm</button></form>
+                {% endif %}
+                {% if can_edit or t.tag.suggested_by_id == user.pk %}
+                  <form method="post" action="{% url 'scrapbook:tag_action' t.tag.pk 'remove' %}" class="inline-form">{% csrf_token %}<button type="submit" class="link-button">Remove</button></form>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p>No one has been identified yet. Can you help?</p>
+        {% endif %}
+        {% include "scrapbook/_people_picker.html" with heading="Find a relative in the archive" action="add" %}
+        <details class="describe-unknown">
+          <summary>Don't know their name? Describe them</summary>
+          <form method="post" action="{% url 'scrapbook:describe_unknown' item.pk %}" class="stack">
+            {% csrf_token %}
+            {% include "partials/form_field.html" with field=tag_form.label %}
+            {% include "partials/form_field.html" with field=tag_form.position %}
+            <button type="submit" class="button button--quiet">Add</button>
+          </form>
+        </details>
+      </section>
+    </div>
+  </div>
+  {% include "scrapbook/_comments.html" %}
+{% endblock %}

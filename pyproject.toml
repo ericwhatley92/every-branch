@@ -9,6 +9,7 @@ dependencies = [
     "psycopg[binary]>=3.2,<4",
     "argon2-cffi>=23.1",
     "django-axes>=7.0",
+    "pillow>=11.0",
 ]
 
 [dependency-groups]
@@ -42,4 +43,4 @@ ignore = ["S101", "DJ012"]
 "**/tests/**" = ["S105", "S106"]
 "conftest.py" = ["S105"]
 "tests/**" = ["S105", "S106", "S603"]
-"seed/**" = ["S105"]
+"seed/**" = ["S105", "S311"]  # deterministic demo data, not security

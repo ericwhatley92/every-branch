@@ -1,0 +1,20 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ item.title }} · Family Kitchen</title>
+  <link rel="stylesheet" href="{% static 'css/everybranch.css' %}">
+  <link rel="stylesheet" href="{% static 'css/scrapbook.css' %}">
+</head>
+<body class="print-page">
+  <main class="print-recipe">
+    <p class="print-recipe__brand">EveryBranch · Family Kitchen</p>
+    <h1>{{ item.title }}</h1>
+    {% include "scrapbook/_recipe_body.html" %}
+    <p class="print-recipe__footer">Printed from our family archive{% if demo_notice %} · fictional demonstration recipe{% endif %}</p>
+    <p class="no-print"><button type="button" class="button button--primary" data-print>Print</button> <a href="{% url 'scrapbook:kitchen_detail' item.pk %}">Back to the recipe</a></p>
+  </main>
+  <script src="{% static 'js/print.js' %}" defer></script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+{% extends "layouts/member.html" %}
+{% block title %}Family Album{% endblock %}
+{% block content %}
+  <p class="eyebrow">Family Album</p>
+  <div class="page-head">
+    <h1>{% if person %}Photos of {{ person.name }}{% else %}Photographs and documents{% endif %}</h1>
+    <a class="button button--primary" href="{% url 'scrapbook:album_add' %}">Add a photo or document</a>
+  </div>
+  <form method="get" class="filter-bar">
+    <label for="q">Search</label><input type="search" id="q" name="q" value="{{ q }}">
+    <label for="kind">Show</label>
+    <select id="kind" name="kind">
+      <option value="">Everything</option>
+      <option value="photo"{% if kind == "photo" %} selected{% endif %}>Photographs</option>
+      <option value="document"{% if kind == "document" %} selected{% endif %}>Documents</option>
+      <option value="recipe_card"{% if kind == "recipe_card" %} selected{% endif %}>Recipe cards</option>
+    </select>
+    <label class="check"><input type="checkbox" name="unidentified" value="1"{% if params.unidentified %} checked{% endif %}> Help identify people</label>
+    {% if person %}<input type="hidden" name="person" value="{{ person.id }}">{% endif %}
+    <button type="submit" class="button">Filter</button>
+  </form>
+  {% if page.object_list %}
+    <ul class="album-grid">
+      {% for m in page.object_list %}
+        <li class="album-card">
+          <a href="{% url 'scrapbook:album_detail' m.pk %}">
+            {% if m.thumbnail %}<img src="{% url 'scrapbook:file' m.pk 'thumbnail' %}" alt="{{ m.title|default:'Untitled photograph' }}" loading="lazy">
+            {% else %}<span class="album-card__doc" aria-hidden="true">PDF</span>{% endif %}
+            <span class="album-card__title">{{ m.title|default:"Untitled" }}</span>
+            {% if m.date.is_known %}<span class="album-card__date">{{ m.date.display }}</span>{% endif %}
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+    {% include "scrapbook/_pagination.html" %}
+  {% else %}
+    <p>Nothing here yet. Old photos are always welcome, even if no one knows who's in them.</p>
+  {% endif %}
+{% endblock %}

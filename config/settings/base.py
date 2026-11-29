@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     "everybranch.genealogy",
     "everybranch.evidence",
     "everybranch.contributions",
+    "everybranch.scrapbook",
     "everybranch.home",
 ]
 
@@ -145,6 +146,9 @@ STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "var" / "static"
 MEDIA_ROOT = Path(env("MEDIA_ROOT", str(BASE_DIR / "var" / "media")))
+# No MEDIA_URL route exists: every file goes through an authorizing view (scrapbook.views.file).
+MAX_UPLOAD_BYTES = int(env("MAX_UPLOAD_MB", "25")) * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 
 # --- Locale ---------------------------------------------------------------------------------
 LANGUAGE_CODE = "en-us"

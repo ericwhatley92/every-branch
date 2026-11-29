@@ -1,0 +1,18 @@
+<div class="recipe">
+  {% if item.description %}<p class="lede">{{ item.description }}</p>{% endif %}
+  <p class="recipe__credit">
+    {% if credited %}From {% include "genealogy/_ref.html" with ref=credited %}{% elif item.credited_text %}From {{ item.credited_text }}{% endif %}
+    {% if item.added_by %}<span class="muted"> · shared by {{ item.added_by.display_name }}</span>{% endif %}
+  </p>
+  <dl class="recipe__facts">
+    {% if item.prep_time %}<div><dt>Preparation</dt><dd>{{ item.prep_time }}</dd></div>{% endif %}
+    {% if item.cook_time %}<div><dt>Cooking</dt><dd>{{ item.cook_time }}</dd></div>{% endif %}
+    {% if item.servings %}<div><dt>Serves</dt><dd>{{ item.servings }}</dd></div>{% endif %}
+  </dl>
+  <div class="recipe__columns">
+    <section><h2>Ingredients</h2><ul class="recipe__ingredients">{% for line in item.ingredient_lines %}<li>{{ line }}</li>{% endfor %}</ul></section>
+    <section><h2>Method</h2><ol class="recipe__steps">{% for step in item.instruction_steps %}<li>{{ step|linebreaksbr }}</li>{% endfor %}</ol></section>
+  </div>
+  {% if item.notes %}<section><h2>Notes and variations</h2>{{ item.notes|linebreaks }}</section>{% endif %}
+  {% if item.story %}<section class="recipe__story"><h2>The story behind it</h2>{{ item.story|linebreaks }}</section>{% endif %}
+</div>

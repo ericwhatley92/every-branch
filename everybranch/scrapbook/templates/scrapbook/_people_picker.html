@@ -1,0 +1,25 @@
+{# Find a relative and link them. Expects: section, item, picker_results, heading, action #}
+<div class="picker">
+  <form method="get" class="search-form__row" role="search">
+    <label class="visually-hidden" for="find-{{ action }}">{{ heading }}</label>
+    <input type="search" id="find-{{ action }}" name="find" value="{{ request.GET.find }}" placeholder="{{ heading }}">
+    <button type="submit" class="button button--quiet">Find</button>
+  </form>
+  {% if picker_results is not None %}
+    <ul class="picker__results">
+      {% for ref in picker_results %}
+        <li>
+          <form method="post" action="{% url 'scrapbook:'|add:section.key|add:'_people' item.pk %}" class="inline-form">
+            {% csrf_token %}
+            <input type="hidden" name="person" value="{{ ref.id }}">
+            <input type="hidden" name="action" value="{{ action }}">
+            {% if section.key == "album" %}<input type="text" name="position" placeholder="Where in the photo? (optional)" aria-label="Where {{ ref.name }} is in the photo">{% endif %}
+            <button type="submit" class="button button--quiet">{{ ref.name }}{% if ref.life %} ({{ ref.life }}){% endif %}</button>
+          </form>
+        </li>
+      {% empty %}
+        <li class="muted">No one found.</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</div>

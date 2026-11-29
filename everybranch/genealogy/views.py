@@ -116,8 +116,31 @@ def person_detail(request, pk):
     return render(
         request,
         "genealogy/person.html",
-        {"profile": profile, "Level": LEVELS, "can_contribute": can_contribute},
+        {
+            "profile": profile,
+            "Level": LEVELS,
+            "can_contribute": can_contribute,
+            "scrapbook": _scrapbook_for(viewer, person),
+        },
     )
+
+
+def _scrapbook_for(viewer, person):
+    """Scrapbook items about this person — each still filtered by the item privacy rules."""
+    from everybranch.policy.items import visible_items
+    from everybranch.scrapbook.models import MediaItem, Memory, Moderation, Recipe, ResearchQuestion
+
+    def items(model, **filters):
+        return visible_items(viewer, model).filter(moderation=Moderation.VISIBLE, **filters)
+
+    return {
+        "photos": items(MediaItem, person_tags__person=person).distinct()[:12],
+        "memories": items(Memory, people=person)[:10],
+        "recipes": items(Recipe)
+        .filter(Q(people=person) | Q(credited_person=person))
+        .distinct()[:10],
+        "questions": items(ResearchQuestion, people=person)[:10],
+    }
 
 
 @require_cap(Cap.VIEW_ARCHIVE)

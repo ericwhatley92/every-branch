@@ -1,0 +1,16 @@
+{% extends "layouts/member.html" %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'scrapbook:stories_list' %}">Life Stories</a> · {{ item.get_kind_display }}{% if item.period.is_known %} · {{ item.period.display }}{% endif %}</p>
+  <h1>{{ item.title }}</h1>
+  <p class="recollection-note">A {{ item.get_kind_display|lower }} shared by {{ item.added_by.display_name }}. It's their recollection, not a checked historical record.</p>
+  {% include "scrapbook/_item_bar.html" %}
+  <article class="prose story-body">{{ item.body|linebreaks }}</article>
+  {% with photos=item.media.all %}{% if photos %}
+    <ul class="album-grid album-grid--small">
+      {% for m in photos %}<li class="album-card"><a href="{% url 'scrapbook:album_detail' m.pk %}">{% if m.thumbnail %}<img src="{% url 'scrapbook:file' m.pk 'thumbnail' %}" alt="{{ m.title }}">{% endif %}<span class="album-card__title">{{ m.title }}</span></a></li>{% endfor %}
+    </ul>
+  {% endif %}{% endwith %}
+  {% include "scrapbook/_people_list.html" %}
+  {% include "scrapbook/_comments.html" %}
+{% endblock %}

@@ -4,23 +4,63 @@
   <section class="welcome">
     <p class="eyebrow">Family Dashboard</p>
     <h1>Welcome, {{ user.first_name }}</h1>
-    <p class="lede">This is your starting point for exploring the family archive and adding to our book.</p>
+    <p class="lede">What's new in our family book, and ways to add to it.</p>
+    {% if me %}<p><a class="button" href="{% url 'genealogy:tree' %}">Explore my family</a> <a class="button button--quiet" href="{{ me.url }}">My life page</a></p>
+    {% else %}<p><a class="button" href="{% url 'genealogy:directory' %}">Explore the family</a></p>{% endif %}
   </section>
 
-  <section class="panel">
-    <h2>Your part in the family book</h2>
-    {% if roles %}
-      <ul class="role-list">
-        {% for role in roles %}
-          <li><strong>{{ role.name }}.</strong> {{ role.description }}</li>
-        {% endfor %}
-      </ul>
+  {% for cs in needs_info %}
+    <p class="panel panel--warning" role="status">A family historian has a question about <a href="{% url 'contributions:detail' cs.pk %}">“{{ cs.title }}”</a>.</p>
+  {% endfor %}
+
+  <section aria-labelledby="add-heading">
+    <h2 id="add-heading">Add to our book</h2>
+    <ul class="quick-actions">
+      <li><a class="action-card" href="{% url 'scrapbook:album_add' %}"><strong>Add a photo</strong><span>Old or new, identified or not</span></a></li>
+      <li><a class="action-card" href="{% url 'scrapbook:stories_add' %}"><strong>Share a memory</strong><span>In your own words</span></a></li>
+      <li><a class="action-card" href="{% url 'scrapbook:kitchen_add' %}"><strong>Add a recipe</strong><span>And the story behind it</span></a></li>
+      <li><a class="action-card" href="{% url 'contributions:add_to_book' %}"><strong>Add to the family tree</strong><span>Relatives, dates, sources</span></a></li>
+      <li><a class="action-card" href="{% url 'scrapbook:mysteries_add' %}"><strong>Ask a question</strong><span>Start a family mystery</span></a></li>
+    </ul>
+  </section>
+
+  <h2>Recently Added to Our Book</h2>
+  {% if photos %}
+    <ul class="album-grid album-grid--small">
+      {% for m in photos %}<li class="album-card"><a href="{% url 'scrapbook:album_detail' m.pk %}"><img src="{% url 'scrapbook:file' m.pk 'thumbnail' %}" alt="{{ m.title|default:'Photograph' }}" loading="lazy"><span class="album-card__title">{{ m.title|default:"Untitled" }}</span></a></li>{% endfor %}
+    </ul>
+    <p><a href="{% url 'scrapbook:album_list' %}">See the Family Album</a></p>
+  {% endif %}
+  <div class="dash-grid">
+    <section class="panel">
+      <h3>Memories and stories</h3>
+      <ul class="dash-list">{% for m in memories %}<li><a href="{% url 'scrapbook:stories_detail' m.pk %}">{{ m.title }}</a> <span class="muted">— {{ m.added_by.display_name }}</span></li>{% empty %}<li class="muted">None yet.</li>{% endfor %}</ul>
+    </section>
+    <section class="panel">
+      <h3>From the Family Kitchen</h3>
+      <ul class="dash-list">{% for r in recipes %}<li><a href="{% url 'scrapbook:kitchen_detail' r.pk %}">{{ r.title }}</a></li>{% empty %}<li class="muted">None yet.</li>{% endfor %}</ul>
+    </section>
+    <section class="panel">
+      <h3>Recent discoveries</h3>
+      <ul class="dash-list">{% for ref in discoveries %}<li>New details for <a href="{{ ref.url }}">{{ ref.name }}</a></li>{% empty %}<li class="muted">None yet.</li>{% endfor %}</ul>
+    </section>
+    <section class="panel">
+      <h3>Family mysteries</h3>
+      <ul class="dash-list">{% for q in questions %}<li><a href="{% url 'scrapbook:mysteries_detail' q.pk %}">{{ q.title }}</a></li>{% empty %}<li class="muted">No open questions.</li>{% endfor %}</ul>
+    </section>
+  </div>
+
+  <div class="dash-grid">
+    {% if recently_decided %}
+      <section class="panel">
+        <h3>Your contributions</h3>
+        <ul class="dash-list">{% for cs in recently_decided %}<li><a href="{% url 'contributions:detail' cs.pk %}">{{ cs.title }}</a> <span class="status status--{{ cs.status }}">{{ cs.get_status_display }}</span></li>{% endfor %}</ul>
+      </section>
     {% endif %}
-    <p><a href="{% url 'accounts:settings' %}">Review your account settings</a>{% if nav.editorial %} · <a href="{% url 'home:editors_desk' %}">Open the Editor's Desk</a>{% endif %}</p>
-  </section>
-
-  <section class="prose notice">
-    <h2>Recently Added to Our Book</h2>
-    <p>Nothing has been added yet. New photographs, stories, recipes and discoveries will be listed here.</p>
-  </section>
+    <section class="panel">
+      <h3>Your part in the family book</h3>
+      <ul class="role-list">{% for role in roles %}<li><strong>{{ role.name }}.</strong> {{ role.description }}</li>{% endfor %}</ul>
+      {% if nav.editorial %}<p><a href="{% url 'home:editors_desk' %}">Open the Editor's Desk</a></p>{% endif %}
+    </section>
+  </div>
 {% endblock %}

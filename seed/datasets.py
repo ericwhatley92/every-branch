@@ -107,6 +107,10 @@ def _load_family(users: dict) -> None:
 
     build_contributions(users)
 
+    from .scrapbook_minimal import build as build_scrapbook
+
+    build_scrapbook(users)
+
 
 def _create_accounts(accounts) -> dict:
     users = {}

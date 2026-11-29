@@ -1,0 +1,31 @@
+{% extends "layouts/member.html" %}
+{% block title %}Family Mysteries{% endblock %}
+{% block content %}
+  <p class="eyebrow">Family Mysteries</p>
+  <div class="page-head">
+    <h1>Questions we're still answering</h1>
+    <a class="button button--primary" href="{% url 'scrapbook:mysteries_add' %}">Ask a question</a>
+  </div>
+  <p class="lede">Unanswered questions about our family. If you know something, or know who might, please join in.</p>
+  <form method="get" class="filter-bar">
+    <label for="status">Show</label>
+    <select id="status" name="status"><option value="">All</option>
+      {% for value, label in statuses %}<option value="{{ value }}"{% if params.status == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="button">Filter</button>
+  </form>
+  {% if page.object_list %}
+    <ul class="story-list">
+      {% for q in page.object_list %}
+        <li class="story-card">
+          <p><span class="status status--{{ q.status }}">{{ q.get_status_display }}</span></p>
+          <h2><a href="{% url 'scrapbook:mysteries_detail' q.pk %}">{{ q.title }}</a></h2>
+          <p>{{ q.description|truncatewords:30 }}</p>
+        </li>
+      {% endfor %}
+    </ul>
+    {% include "scrapbook/_pagination.html" %}
+  {% else %}
+    <p>No open questions.</p>
+  {% endif %}
+{% endblock %}

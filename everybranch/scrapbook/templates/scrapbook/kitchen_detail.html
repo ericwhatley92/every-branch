@@ -1,0 +1,26 @@
+{% extends "layouts/member.html" %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'scrapbook:kitchen_list' %}">Family Kitchen</a>{% if item.category %} · {{ item.category }}{% endif %}</p>
+  <div class="page-head">
+    <h1>{{ item.title }}</h1>
+    <a class="button" href="{% url 'scrapbook:recipe_print' item.pk %}">Print this recipe</a>
+  </div>
+  {% include "scrapbook/_item_bar.html" %}
+  {% if item.card %}
+    <figure class="recipe-card-scan">
+      <a href="{% url 'scrapbook:album_detail' item.card.pk %}"><img src="{% url 'scrapbook:file' item.card.pk 'display' %}" alt="The original handwritten recipe card for {{ item.title }}"></a>
+      <figcaption>The original card</figcaption>
+    </figure>
+  {% endif %}
+  {% include "scrapbook/_recipe_body.html" %}
+  {% if can_edit %}
+    <section class="panel">
+      <h2>Whose recipe is it?</h2>
+      <p class="muted">Link the relative this recipe comes from to their life page.</p>
+      {% include "scrapbook/_people_picker.html" with heading="Find the relative" action="credit" %}
+    </section>
+  {% endif %}
+  {% include "scrapbook/_people_list.html" %}
+  {% include "scrapbook/_comments.html" %}
+{% endblock %}

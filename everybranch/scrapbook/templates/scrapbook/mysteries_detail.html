@@ -1,0 +1,20 @@
+{% extends "layouts/member.html" %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'scrapbook:mysteries_list' %}">Family Mysteries</a></p>
+  <h1>{{ item.title }}</h1>
+  <p><span class="status status--{{ item.status }}">{{ item.get_status_display }}</span></p>
+  {% include "scrapbook/_item_bar.html" %}
+  <section class="prose"><h2>What we know so far</h2>{{ item.description|linebreaks }}</section>
+  {% if item.resolution %}<section class="panel"><h2>What we found out</h2>{{ item.resolution|linebreaks }}</section>{% endif %}
+  <form method="post" action="{% url 'scrapbook:question_status' item.pk %}" class="panel stack">
+    {% csrf_token %}
+    <h2>Update this mystery</h2>
+    {% include "partials/form_field.html" with field=status_form.status %}
+    {% include "partials/form_field.html" with field=status_form.resolution %}
+    <p class="muted">The person who asked, and family historians, can update it. Found evidence that changes the family tree? <a href="{% url 'contributions:add_to_book' %}">Add it to our book</a> so it can be reviewed.</p>
+    <button type="submit" class="button">Save</button>
+  </form>
+  {% include "scrapbook/_people_list.html" %}
+  {% include "scrapbook/_comments.html" %}
+{% endblock %}

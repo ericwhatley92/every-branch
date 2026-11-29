@@ -141,6 +141,23 @@
     {% endif %}
   </section>
 
+  {% if scrapbook.photos or scrapbook.memories or scrapbook.recipes or scrapbook.questions %}
+    <section class="life-scrapbook">
+      <h2>From the family scrapbook</h2>
+      {% if scrapbook.photos %}
+        <ul class="album-grid album-grid--small">
+          {% for m in scrapbook.photos %}<li class="album-card"><a href="{% url 'scrapbook:album_detail' m.pk %}">{% if m.thumbnail %}<img src="{% url 'scrapbook:file' m.pk 'thumbnail' %}" alt="{{ m.title|default:'Photograph' }}" loading="lazy">{% else %}<span class="album-card__doc" aria-hidden="true">PDF</span>{% endif %}<span class="album-card__title">{{ m.title|default:"Untitled" }}</span></a></li>{% endfor %}
+        </ul>
+        <p><a href="{% url 'scrapbook:album_list' %}?person={{ profile.ref.id }}">All photos</a></p>
+      {% endif %}
+      <div class="life-associations">
+        {% if scrapbook.memories %}<div><h3>Memories</h3><ul class="dash-list">{% for m in scrapbook.memories %}<li><a href="{% url 'scrapbook:stories_detail' m.pk %}">{{ m.title }}</a> <span class="muted">— {{ m.added_by.display_name }}</span></li>{% endfor %}</ul></div>{% endif %}
+        {% if scrapbook.recipes %}<div><h3>Recipes</h3><ul class="dash-list">{% for r in scrapbook.recipes %}<li><a href="{% url 'scrapbook:kitchen_detail' r.pk %}">{{ r.title }}</a></li>{% endfor %}</ul></div>{% endif %}
+        {% if scrapbook.questions %}<div><h3>Family mysteries</h3><ul class="dash-list">{% for q in scrapbook.questions %}<li><a href="{% url 'scrapbook:mysteries_detail' q.pk %}">{{ q.title }}</a> <span class="status status--{{ q.status }}">{{ q.get_status_display }}</span></li>{% endfor %}</ul></div>{% endif %}
+      </div>
+    </section>
+  {% endif %}
+
   {% if profile.level == Level.FULL and profile.created_at %}
     <footer class="record-meta muted">
       Record created {{ profile.created_at|date:"N j, Y" }} · last updated {{ profile.updated_at|date:"N j, Y" }}
