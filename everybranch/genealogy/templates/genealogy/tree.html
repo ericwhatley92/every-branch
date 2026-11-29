@@ -1,0 +1,103 @@
+{% extends "layouts/member.html" %}
+{% load static %}
+{% block title %}Family Tree{% endblock %}
+{% block content %}
+  <p class="eyebrow">Family Tree</p>
+  <h1>{% if focal %}{{ focal.ref.name }}'s family{% else %}Explore the family tree{% endif %}</h1>
+
+  <form method="get" class="tree-controls">
+    {% if focal %}<input type="hidden" name="person" value="{{ focal.ref.id }}">{% endif %}
+    <fieldset class="segmented">
+      <legend>Show</legend>
+      {% for value, label in views %}
+        <label><input type="radio" name="view" value="{{ value }}"{% if view == value %} checked{% endif %}> {{ label }}</label>
+      {% endfor %}
+    </fieldset>
+    {% if view != "family" %}
+      <div class="field">
+        <label for="generations">Generations</label>
+        <select id="generations" name="generations">
+          {% for g in generation_choices %}<option value="{{ g }}"{% if g == generations %} selected{% endif %}>{{ g }}</option>{% endfor %}
+        </select>
+      </div>
+      <label class="check"><input type="checkbox" name="certain_only" value="1"{% if certain_only %} checked{% endif %}> Hide unverified relationships</label>
+      <label class="check"><input type="checkbox" name="format" value="list"{% if as_list %} checked{% endif %}> Show as a list</label>
+    {% endif %}
+    <button type="submit" class="button">Update</button>
+  </form>
+
+  <form method="get" class="tree-search" role="search">
+    <input type="hidden" name="view" value="{{ view }}">
+    <label for="tree-q">Find someone to centre the tree on</label>
+    <div class="search-form__row">
+      <input type="search" id="tree-q" name="q" value="{{ q }}" placeholder="Name">
+      <button type="submit" class="button">Find</button>
+    </div>
+  </form>
+  {% if q %}
+    {% if search_results %}
+      <ul class="people-list people-list--compact">
+        {% for row in search_results %}
+          <li class="people-list__item"><a class="people-list__name" href="?person={{ row.ref.id }}&amp;view={{ view }}">{{ row.ref.name }}</a> <span class="people-list__life">{{ row.ref.life }}</span></li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>No one matches “{{ q }}”.</p>
+    {% endif %}
+  {% endif %}
+
+  {% if not focal %}
+    <p class="notice">Search for a relative above, or open someone from the <a href="{% url 'genealogy:directory' %}">People Directory</a>, to see their tree.</p>
+  {% elif view == "family" %}
+    <section class="family-view" aria-label="Immediate family">
+      <div class="family-row">
+        <h2 class="family-row__label">Parents</h2>
+        {% for r in focal.parents %}<div class="family-card{% if r.uncertain %} family-card--uncertain{% endif %}">{% include "genealogy/_ref.html" with ref=r.ref %}<span class="family-card__role">{{ r.role }}{% if r.note %}, {{ r.note }}{% endif %}{% if r.uncertain %} · unverified{% endif %}</span>{% if r.ref.url %}<a class="family-card__focus" href="?person={{ r.ref.id }}&amp;view=family">Centre here</a>{% endif %}</div>{% empty %}<p class="muted">Not recorded</p>{% endfor %}
+        {% for r in focal.step_parents %}<div class="family-card">{% include "genealogy/_ref.html" with ref=r.ref %}<span class="family-card__role">{{ r.role }}</span></div>{% endfor %}
+      </div>
+      <div class="family-row family-row--focal">
+        <h2 class="family-row__label">{{ focal.ref.name }}</h2>
+        <div class="family-card family-card--focal">{% include "genealogy/_ref.html" with ref=focal.ref %}</div>
+        {% for s in focal.siblings %}<div class="family-card family-card--sibling">{% include "genealogy/_ref.html" with ref=s.ref %}<span class="family-card__role">{{ s.role }}</span>{% if s.ref.url %}<a class="family-card__focus" href="?person={{ s.ref.id }}&amp;view=family">Centre here</a>{% endif %}</div>{% endfor %}
+      </div>
+      {% for p in focal.partners %}
+        <div class="family-row">
+          <h2 class="family-row__label">{% if p.ref %}{{ p.role }}{% else %}Other children{% endif %}</h2>
+          {% if p.ref %}<div class="family-card">{% include "genealogy/_ref.html" with ref=p.ref %}<span class="family-card__role">{{ p.role }}{% if p.status %}, {{ p.status|lower }}{% endif %}</span></div>{% endif %}
+          {% for c in p.children %}<div class="family-card family-card--child{% if c.uncertain %} family-card--uncertain{% endif %}">{% include "genealogy/_ref.html" with ref=c.ref %}<span class="family-card__role">{{ c.role }}{% if c.note %}, {{ c.note }}{% endif %}</span>{% if c.ref.url %}<a class="family-card__focus" href="?person={{ c.ref.id }}&amp;view=family">Centre here</a>{% endif %}</div>{% endfor %}
+        </div>
+      {% endfor %}
+    </section>
+  {% elif as_list %}
+    <section aria-label="Family tree as a list">
+      <ul class="tree-list">{% with node=tree.root %}{% include "genealogy/_tree_list.html" %}{% endwith %}</ul>
+    </section>
+  {% else %}
+    <section class="tree-viewport" data-tree aria-label="Family tree diagram. Use the buttons to zoom; drag to move around.">
+      <div class="tree-toolbar">
+        <button type="button" class="button button--quiet" data-zoom="in" aria-label="Zoom in">+</button>
+        <button type="button" class="button button--quiet" data-zoom="out" aria-label="Zoom out">−</button>
+        <button type="button" class="button button--quiet" data-zoom="reset">Fit</button>
+        <span class="tree-legend"><span class="legend-line"></span> Established <span class="legend-line legend-line--uncertain"></span> Unverified</span>
+      </div>
+      <svg class="tree-svg" viewBox="0 0 {{ tree.width|floatformat:0 }} {{ tree.height|floatformat:0 }}" width="{{ tree.width|floatformat:0 }}" height="{{ tree.height|floatformat:0 }}" role="img" aria-label="{{ view|title }} of {{ focal.ref.name }}">
+        {% for edge in tree.edges %}
+          <path class="tree-edge{% if edge.uncertain %} tree-edge--uncertain{% endif %}{% if edge.kind %} tree-edge--nonbio{% endif %}" d="{{ edge.d }}"/>
+        {% endfor %}
+        {% for node in tree.nodes %}
+          <g class="tree-node{% if node.ref.is_placeholder %} tree-node--private{% endif %}{% if node.duplicate_of %} tree-node--duplicate{% endif %}{% if forloop.first %} tree-node--focal{% endif %}" transform="translate({{ node.x }},{{ node.y|floatformat:0 }})">
+            {% if node.ref.url %}<a href="?person={{ node.ref.id }}&amp;view={{ view }}&amp;generations={{ generations }}{% if certain_only %}&amp;certain_only=1{% endif %}">{% endif %}
+              <rect width="210" height="64" rx="8"/>
+              <text x="12" y="25" class="tree-node__name">{{ node.ref.name|truncatechars:26 }}</text>
+              <text x="12" y="46" class="tree-node__life">{% if node.duplicate_of %}Shown elsewhere in this tree{% elif node.partners %}&amp; {{ node.partners.0.name|truncatechars:20 }}{% if node.partners|length > 1 %} +{{ node.partners|length|add:-1 }}{% endif %}{% else %}{{ node.ref.life }}{% endif %}{% if node.edge_label %} · {{ node.edge_label }}{% endif %}</text>
+            {% if node.ref.url %}</a>{% endif %}
+            {% if node.has_more %}<a href="?person={{ node.ref.id }}&amp;view={{ view }}&amp;generations={{ generations }}"><text x="196" y="36" class="tree-node__more" aria-label="Continue the tree from {{ node.ref.name }}">›</text></a>{% endif %}
+          </g>
+        {% endfor %}
+      </svg>
+      {% if tree.truncated %}<p class="muted">This tree is very large, so only part of it is shown. Choose fewer generations, or centre on someone further along.</p>{% endif %}
+      <p class="muted">Click a person to centre the tree on them. Prefer reading? <a href="?person={{ focal.ref.id }}&amp;view={{ view }}&amp;generations={{ generations }}&amp;format=list">Show this tree as a list</a>.</p>
+    </section>
+    <script src="{% static 'js/tree.js' %}" defer></script>
+  {% endif %}
+{% endblock %}

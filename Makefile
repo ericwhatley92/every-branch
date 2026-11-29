@@ -4,7 +4,7 @@ RUN     := $(COMPOSE) run --rm web
 DATASET ?= minimal
 ARGS    ?=
 
-.PHONY: help build up down logs seed reset test e2e lint fmt lock migrations shell psql
+.PHONY: help build up down logs seed reset test e2e lint fmt lock migrate migrations shell psql
 
 help: ## Show available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -45,6 +45,9 @@ lock: ## Regenerate uv.lock after editing pyproject.toml
 	docker run --rm -u $$(id -u):$$(id -g) -e HOME=/tmp -e UV_CACHE_DIR=/tmp/uv \
 		-v "$(CURDIR)":/app -w /app python:3.12-slim-bookworm \
 		sh -c "pip install -q --user uv==0.5.11 && /tmp/.local/bin/uv lock"
+
+migrate: ## Apply database migrations (run after pulling new code)
+	$(RUN) python manage.py migrate
 
 migrations: ## Create new database migrations
 	$(RUN) python manage.py makemigrations

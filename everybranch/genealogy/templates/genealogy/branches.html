@@ -1,0 +1,20 @@
+{% extends "layouts/member.html" %}
+{% block title %}Our Branches{% endblock %}
+{% block content %}
+  <p class="eyebrow">Our Branches</p>
+  <h1>The branches of our family</h1>
+  <p class="lede">Branches are ways of grouping relatives, by a common ancestor or a shared story. A person can belong to many branches.</p>
+  {% if items %}
+    <ul class="branch-list">
+      {% for item in items %}
+        <li class="panel">
+          <h2><a href="{% url 'genealogy:branch' item.branch.slug %}">{{ item.branch.name }}</a></h2>
+          {% if item.branch.description %}<p>{{ item.branch.description }}</p>{% endif %}
+          <p class="muted">{{ item.count }} {{ item.count|pluralize:"person,people" }}{% if item.anchor %} · {{ item.branch.get_definition_display }}: {% include "genealogy/_ref.html" with ref=item.anchor %}{% endif %}</p>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No branches have been described yet.</p>
+  {% endif %}
+{% endblock %}

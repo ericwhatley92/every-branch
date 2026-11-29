@@ -33,17 +33,22 @@ Verified 2026-11-29: `make test` 68 passed · `make e2e` 4 passed · `make lint`
 - [x] README quick start
 
 ## Slice 1 — Genealogy archive (read)
-- [ ] FuzzyDate value object + parser + sort bounds
-- [ ] Person, PersonName, Fact, ParentChild, Union, Place
-- [ ] Source, Repository, Citation
-- [ ] Derived relationships (siblings, half, step, grandparents)
-- [ ] Living-person rules + person presenter/redaction
-- [ ] Person profile + timeline + evidence drawer
-- [ ] People directory + filters + name search (trigram)
-- [ ] Bounded graph queries + server-side tree layout
-- [ ] Tree UI (ancestors/descendants/family, depth, focal switch, zoom/pan, uncertain edges) + list alternative
-- [ ] Branch definitions + membership + branch pages
-- [ ] `standard` dataset: genealogy portion
+- [x] FuzzyDate value object + parser + display + sort bounds (no invented Jan 1)
+- [x] Person, PersonName, Fact (claims), ParentChild, Union, Place; preferred-claim constraints
+- [x] Source, Repository, Citation (supports / contradicts / mentions; original vs derivative vs testimony)
+- [x] Derived relationships (full/half/adoptive/step siblings, inferred step-parents, children by co-parent)
+- [x] Integrity: self-parent, duplicates, cycles (service check + DB trigger); unusual cases as warnings
+- [x] Family circles (ADR-0002): coverage from the tree, memberships, stewards; privacy tiers incl. daily-refresh function
+- [x] Single privacy policy: Python per-record + SQL for lists/search, tested to agree for every person
+- [x] Person profile + timeline + alternative claims + evidence; restricted facts/sources for privileged viewers only
+- [x] People directory: name/year/place/status/branch filters, sort, trigram-indexed search at each disclosure level
+- [x] Bounded tree traversal + server-side layout; pedigree collapse shown once with references
+- [x] Tree UI: ancestors/descendants/immediate family, 1–8 generations, focal switch, zoom/pan, dashed unverified edges, "hide unverified", list view
+- [x] Branches (descendants / ancestors / curated) + branch pages + directory filter
+- [x] Assigned usernames (`first.last`, numbered on collision; ADR-0005)
+- [x] `minimal` dataset: ~49-person fictional family covering the SPEC §40 edge cases, two circles, four branches, 13 sources
+- [~] `standard` dataset (150+ people, 7 generations, 8 branches): narrative writing task, scheduled alongside slice 3 content
+- [ ] Daily `refresh_tiers` scheduling (needs the background worker; function exists and is tested)
 
 ## Slice 2 — Genealogy collaboration
 - [ ] ChangeSet / ProposedChange + op schemas
@@ -65,6 +70,9 @@ Verified 2026-11-29: `make test` 68 passed · `make e2e` 4 passed · `make lint`
 
 ## Slice 4 — Membership & administration
 - [ ] Access requests, invitations (issue/resend/revoke/expire/accept)
+- [ ] Member invitation links: any member invites a relative with a shareable single-use link; sponsored approval by default (ADR-0005)
+- [ ] Copy-and-paste invitation message: link + brief description of EveryBranch + invitation to join and contribute, editable, with a copy button (ADR-0005)
+- [ ] Admin username reassignment (audited) (ADR-0005)
 - [ ] Member management, roles, suspension, account↔person linking
 - [ ] Admin audit viewer, application settings
 
@@ -98,4 +106,5 @@ Verified 2026-11-29: `make test` 68 passed · `make e2e` 4 passed · `make lint`
 - [-] Oral histories (audio/video)
 - [-] Historical maps, anniversaries, newsletter, memory prompts
 - [-] Multi-circle privacy scopes, per-user access-grant UI
+- [-] Circle groups & reunions: stewards define smaller groups within a circle (e.g. a reunion committee or one household line), organize a family reunion (date, place, RSVP), and email the circle or group members (respecting each member's email preferences, unsubscribe, rate-limited, audited). Requested by owner 2026-11-29; see ADR-0002 §7
 - [-] Admin TOTP / 2FA

@@ -27,6 +27,9 @@ PUBLIC = [
 
 MEMBER = [
     NavEntry("Family Dashboard", "home:dashboard", frozenset({Cap.VIEW_ARCHIVE})),
+    NavEntry("Family Tree", "genealogy:tree", frozenset({Cap.VIEW_ARCHIVE})),
+    NavEntry("People Directory", "genealogy:directory", frozenset({Cap.VIEW_ARCHIVE})),
+    NavEntry("Our Branches", "genealogy:branches", frozenset({Cap.VIEW_ARCHIVE})),
     NavEntry("Account Settings", "accounts:settings", signed_in=True),
 ]
 

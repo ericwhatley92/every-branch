@@ -27,9 +27,16 @@ def index(request):
     )
 
 
+PRIVATE_PREFIXES = ("/family/", "/editorial/")
+
+
 def _safe_next(request, fallback: str) -> str:
+    """Stay on a private page after switching (to compare views); otherwise go to the dashboard,
+    so it's obvious the switch happened."""
     target = request.POST.get("next") or ""
-    if url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}):
+    if url_has_allowed_host_and_scheme(target, allowed_hosts={request.get_host()}) and (
+        target.startswith(PRIVATE_PREFIXES)
+    ):
         return target
     return fallback
 

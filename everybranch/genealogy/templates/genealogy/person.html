@@ -1,0 +1,148 @@
+{% extends "layouts/member.html" %}
+{% block title %}{{ profile.ref.name }}{% endblock %}
+{% block content %}
+<article class="life-page">
+  <header class="life-page__header">
+    <p class="eyebrow">Life page</p>
+    <h1>{{ profile.ref.name }}</h1>
+    <p class="life-page__dates">
+      {% if profile.ref.life %}{{ profile.ref.life }}{% endif %}
+      {% if profile.living_label %}<span class="badge badge--living">{{ profile.living_label }}</span>{% endif %}
+    </p>
+    {% if profile.other_names %}
+      <p class="life-page__aka">
+        {% for type, name in profile.other_names %}<span><span class="muted">{{ type }}:</span> {{ name }}</span>{% if not forloop.last %} · {% endif %}{% endfor %}
+      </p>
+    {% endif %}
+    <p class="life-page__actions">
+      <a class="button" href="{% url 'genealogy:tree' %}?person={{ profile.ref.id }}&amp;view=ancestors">See in the family tree</a>
+    </p>
+    {% if profile.level == Level.BASIC %}
+      <p class="notice-inline">Details about living relatives are shared with their own family circle. You can see their name, family and year of birth.</p>
+    {% elif profile.level == Level.MINIMAL %}
+      <p class="notice-inline">To protect children's privacy, only a first name and family connections are shown.</p>
+    {% endif %}
+  </header>
+
+  {% if profile.summary or profile.biography %}
+    <section class="prose">
+      <h2>Their story</h2>
+      {% if profile.summary %}<p class="lede">{{ profile.summary }}</p>{% endif %}
+      {% if profile.biography %}{{ profile.biography|linebreaks }}{% endif %}
+    </section>
+  {% endif %}
+
+  {% if profile.level == Level.FULL %}
+  <section>
+    <h2>Life timeline</h2>
+    {% if profile.timeline %}
+      <ol class="timeline">
+        {% for item in profile.timeline %}
+          <li class="timeline__item{% if item.is_uncertain %} timeline__item--uncertain{% endif %}">
+            <div class="timeline__date">{{ item.date|default:"Date unknown" }}</div>
+            <div class="timeline__body">
+              <h3 class="timeline__title">{{ item.label }}{% if item.value %}: {{ item.value }}{% endif %}</h3>
+              {% if item.place %}<p class="timeline__place">{{ item.place }}</p>{% endif %}
+              {% if item.burial %}<p class="timeline__place">{% if item.burial.cemetery %}{{ item.burial.cemetery }}{% endif %}{% if item.burial.section %}, section {{ item.burial.section }}{% endif %}{% if item.burial.plot %}, plot {{ item.burial.plot }}{% endif %}</p>{% endif %}
+              {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+              <p class="timeline__meta">
+                <span class="confidence confidence--{{ item.confidence }}" title="{{ item.confidence_help }}">{{ item.confidence_label }}</span>
+                {% if item.is_restricted %}<span class="badge badge--restricted">Restricted</span>{% endif %}
+              </p>
+              {% if item.alternatives %}
+                <div class="alternatives">
+                  <p><strong>Other records disagree:</strong></p>
+                  <ul>
+                    {% for alt in item.alternatives %}
+                      <li>{{ alt.date|default:"date unknown" }}{% if alt.place %}, {{ alt.place }}{% endif %} <span class="confidence confidence--{{ alt.confidence }}">{{ alt.confidence_label }}</span>
+                        {% for ev in alt.evidence %}<br><span class="muted">From {{ ev.title }} ({{ ev.derivation|lower }}){% if ev.detail %}, {{ ev.detail }}{% endif %}</span>{% endfor %}
+                      </li>
+                    {% endfor %}
+                  </ul>
+                </div>
+              {% endif %}
+              {% if item.evidence %}
+                <details class="evidence">
+                  <summary>Evidence ({{ item.evidence|length }})</summary>
+                  <ul>
+                    {% for ev in item.evidence %}
+                      <li>
+                        <strong>{{ ev.title }}</strong>
+                        <span class="muted">· {{ ev.kind }} · {{ ev.derivation }}</span>
+                        {% if ev.detail %}<br>{{ ev.detail }}{% endif %}
+                        <br><span class="stance stance--{{ ev.stance|lower }}">{{ ev.stance }} this</span>
+                        {% if ev.note %}<br>{{ ev.note }}{% endif %}
+                      </li>
+                    {% endfor %}
+                  </ul>
+                </details>
+              {% else %}
+                <p class="muted">No sources recorded yet.</p>
+              {% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+    {% else %}
+      <p>No life events have been recorded yet.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <section class="family-panel">
+    <h2>Family</h2>
+    <div class="family-grid">
+      <div>
+        <h3>Parents</h3>
+        {% if profile.parents or profile.step_parents %}
+          <ul class="relatives">
+            {% for r in profile.parents %}
+              <li>{% include "genealogy/_ref.html" with ref=r.ref %} <span class="muted">— {{ r.role }}{% if r.note %}, {{ r.note }}{% endif %}</span>{% if r.uncertain %} <span class="badge badge--uncertain">Unverified</span>{% endif %}</li>
+            {% endfor %}
+            {% for r in profile.step_parents %}
+              <li>{% include "genealogy/_ref.html" with ref=r.ref %} <span class="muted">— {{ r.role }}, {{ r.note }}</span></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">Parents not recorded.</p>
+        {% endif %}
+      </div>
+      <div>
+        <h3>Brothers and sisters</h3>
+        {% if profile.siblings %}
+          <ul class="relatives">
+            {% for r in profile.siblings %}
+              <li>{% include "genealogy/_ref.html" with ref=r.ref %} <span class="muted">— {{ r.role }}</span></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">None recorded.</p>
+        {% endif %}
+      </div>
+    </div>
+    {% if profile.partners %}
+      <h3>Partners and children</h3>
+      {% for p in profile.partners %}
+        <div class="partner-group">
+          <p>
+            {% if p.ref %}{% include "genealogy/_ref.html" with ref=p.ref %} <span class="muted">— {{ p.role }}{% if p.status %}, {{ p.status|lower }}{% endif %}</span>{% if p.uncertain %} <span class="badge badge--uncertain">Unverified</span>{% endif %}{% else %}<span class="muted">{{ p.role }}</span>{% endif %}
+          </p>
+          {% if p.children %}
+            <ul class="relatives relatives--children">
+              {% for c in p.children %}
+                <li>{% include "genealogy/_ref.html" with ref=c.ref %} <span class="muted">— {{ c.role }}{% if c.note %}, {{ c.note }}{% endif %}</span>{% if c.uncertain %} <span class="badge badge--uncertain">Unverified</span>{% endif %}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      {% endfor %}
+    {% endif %}
+  </section>
+
+  {% if profile.level == Level.FULL and profile.created_at %}
+    <footer class="record-meta muted">
+      Record created {{ profile.created_at|date:"N j, Y" }} · last updated {{ profile.updated_at|date:"N j, Y" }}
+    </footer>
+  {% endif %}
+</article>
+{% endblock %}

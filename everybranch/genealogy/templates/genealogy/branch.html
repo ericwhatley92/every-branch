@@ -1,0 +1,27 @@
+{% extends "layouts/member.html" %}
+{% block title %}{{ branch.name }}{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'genealogy:branches' %}">Our Branches</a></p>
+  <h1>{{ branch.name }}</h1>
+  {% if branch.description %}<p class="lede">{{ branch.description }}</p>{% endif %}
+  {% if anchor %}
+    <p>{{ branch.get_definition_display }}: {% include "genealogy/_ref.html" with ref=anchor %}
+    {% if anchor.url %} · <a href="{% url 'genealogy:tree' %}?person={{ anchor.id }}&amp;view={% if branch.definition == 'ancestors' %}ancestors{% else %}descendants{% endif %}">See this branch as a tree</a>{% endif %}</p>
+  {% endif %}
+  {% if branch.history %}<section class="prose"><h2>History</h2>{{ branch.history|linebreaks }}</section>{% endif %}
+  <h2>People in this branch</h2>
+  <ul class="people-list">
+    {% for row in rows %}
+      <li class="people-list__item"><a class="people-list__name" href="{{ row.ref.url }}">{{ row.ref.name }}</a> <span class="people-list__life">{{ row.ref.life }}</span></li>
+    {% empty %}
+      <li>No one to show.</li>
+    {% endfor %}
+  </ul>
+  {% if page.has_other_pages %}
+    <nav class="pagination" aria-label="Branch pages">
+      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
+      <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next</a>{% endif %}
+    </nav>
+  {% endif %}
+{% endblock %}

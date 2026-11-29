@@ -9,7 +9,8 @@
       <form method="post" novalidate class="stack">
         {% csrf_token %}
         {% include "partials/form_field.html" with field=form.display_name %}
-        <p class="muted">Email address: {{ user.email }}</p>
+        <p class="muted">Email address (used to sign in): {{ user.email }}</p>
+        <p class="muted">Username: <strong>{{ user.username }}</strong>. Usernames are assigned from your name; ask an administrator if it needs correcting.</p>
         <button type="submit" class="button button--primary">Save</button>
       </form>
     </section>

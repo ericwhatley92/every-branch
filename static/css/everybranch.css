@@ -227,3 +227,4 @@ th { font-family: var(--serif); background: var(--paper-deep); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+.site-footer__credit { font-size: 0.9rem; margin-bottom: 0; }

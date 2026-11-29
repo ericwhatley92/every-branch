@@ -1,6 +1,6 @@
 # ADR-0002: Privacy model — shared historical archive, stewarded family circles
 
-- Status: **Proposed**. The owner gave direction on 2026-11-29; this design awaits confirmation.
+- Status: **Accepted** (owner confirmation 2026-11-29)
 - Context: SPEC §11, §29, §30; owner's answer: members should see the basic facts of living relatives and everything about deceased people; children's information must be heavily restricted and comply with applicable law; the owner wants something like branch-level control "where a person or people can find spots in the tree and control access there", that stays inviting and scales.
 
 ## Decision
@@ -58,6 +58,12 @@ Visibility values: `members` (all), `circle:<id>`, `restricted` (author, people 
 - **Small trusted family (v1 default deployment):** one circle, "Our Family", anchored broadly, with every member in it. The experience is "everyone in the family can see everyone", with minors still protected.
 - **Growth:** when a spouse's family or a distant branch joins, an admin creates a new circle anchored on their part of the tree and appoints a steward from that family. The shared historical archive stays fully connected. Only living details are partitioned.
 - **Performance:** visibility checks are indexed joins (`PersonCircle` ⋈ `CircleMembership`). There are no graph traversals at read time.
+
+### 7. Future: circle groups, reunions and circle email (owner request, backlog)
+
+Stewards will be able to define **groups inside a circle**: a reunion committee, the descendants of one grandparent, or any hand-picked set of circle members. A group never grants access beyond what circle membership already allows. It's for coordination, not privacy.
+
+Stewards can **organize a reunion** for a circle or group (date, place, RSVP, shared notes) and **email its members**. Emails respect each member's notification preferences and include an unsubscribe link. They are rate-limited and recorded in the audit history, and they never include private details about third parties. This builds on the circle membership model above, so no schema rework is expected.
 
 ## Delivery
 

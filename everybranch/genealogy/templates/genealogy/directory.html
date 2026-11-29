@@ -1,0 +1,64 @@
+{% extends "layouts/member.html" %}
+{% block title %}People Directory{% endblock %}
+{% block content %}
+  <p class="eyebrow">People Directory</p>
+  <h1>{% if branch %}{{ branch.name }}{% else %}Everyone in our book{% endif %}</h1>
+  <form method="get" class="search-form" role="search">
+    <div class="search-form__row">
+      <div class="field field--grow">
+        <label for="q">Name</label>
+        <input type="search" id="q" name="q" value="{{ params.q }}" placeholder="First name, surname, maiden name or nickname">
+      </div>
+      <button type="submit" class="button button--primary">Search</button>
+    </div>
+    <details class="search-form__more"{% if params.born_from or params.born_to or params.place or params.status or params.branch %} open{% endif %}>
+      <summary>More ways to search</summary>
+      <div class="search-form__grid">
+        <div class="field"><label for="born_from">Born from (year)</label><input type="text" inputmode="numeric" id="born_from" name="born_from" value="{{ params.born_from }}"></div>
+        <div class="field"><label for="born_to">Born to (year)</label><input type="text" inputmode="numeric" id="born_to" name="born_to" value="{{ params.born_to }}"></div>
+        <div class="field"><label for="place">Place</label><input type="text" id="place" name="place" value="{{ params.place }}"></div>
+        <div class="field"><label for="status">Living or deceased</label>
+          <select id="status" name="status">
+            <option value="">Either</option>
+            <option value="living"{% if params.status == "living" %} selected{% endif %}>Living</option>
+            <option value="deceased"{% if params.status == "deceased" %} selected{% endif %}>Deceased</option>
+          </select>
+        </div>
+        <div class="field"><label for="branch">Branch</label>
+          <select id="branch" name="branch">
+            <option value="">All branches</option>
+            {% for b in branches %}<option value="{{ b.slug }}"{% if params.branch == b.slug %} selected{% endif %}>{{ b.name }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="field"><label for="sort">Sort by</label>
+          <select id="sort" name="sort">
+            <option value="name">Name</option>
+            <option value="born"{% if params.sort == "born" %} selected{% endif %}>Year of birth</option>
+          </select>
+        </div>
+      </div>
+    </details>
+  </form>
+
+  <p class="result-count" role="status">{{ page.paginator.count }} {{ page.paginator.count|pluralize:"person,people" }}</p>
+  {% if rows %}
+    <ul class="people-list">
+      {% for row in rows %}
+        <li class="people-list__item">
+          <a class="people-list__name" href="{{ row.ref.url }}">{{ row.ref.name }}</a>
+          <span class="people-list__life">{{ row.ref.life }}</span>
+          {% if row.place %}<span class="people-list__place">{{ row.place }}</span>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+    {% if page.has_other_pages %}
+      <nav class="pagination" aria-label="Directory pages">
+        {% if page.has_previous %}<a href="?{{ querystring }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="?{{ querystring }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <p>No one matches that search. Try fewer words, or a different spelling.</p>
+  {% endif %}
+{% endblock %}

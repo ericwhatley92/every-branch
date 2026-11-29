@@ -4,7 +4,7 @@
 
 EveryBranch is a collaborative family history, genealogy and preservation platform: a living family book that everyone contributes to.
 
-**Status:** slice 0 (foundation) is built. It includes sign-in, roles, audit history, local email and dev tools. Genealogy features come next. See [docs/CHECKLIST.md](docs/CHECKLIST.md).
+**Status:** slices 0–1 are built: sign-in, roles, audit history, local email and dev tools, plus the genealogy archive (life pages with evidence, people directory, interactive family tree, branches, family circles and privacy). Genealogy contributions and review come next. See [docs/CHECKLIST.md](docs/CHECKLIST.md).
 
 ## Quick start
 
@@ -31,6 +31,7 @@ Every account uses the password **`EveryBranch-demo!`**. All are fictional. Seed
 | contributor@example.test | Priya Lindqvist | Member |
 | relative@example.test | Casey Hale | Member |
 | adminonly@example.test | Jordan Okafor | Admin, Member (no editorial roles) |
+| cousin@example.test | Ngozi Okafor | Member of the Okafor circle only (privacy testing) |
 | suspended@example.test | Morgan Thorne | Member, **suspended** |
 
 `applicant@` (pending access request) and `invited@` (pending invitation) arrive with slice 4, when access requests and invitations are built.
@@ -46,6 +47,7 @@ Every account uses the password **`EveryBranch-demo!`**. All are fictional. Seed
 | `make test` | Unit + integration tests (pytest, isolated test database) |
 | `make e2e` | Browser tests with Playwright (headless Chromium) |
 | `make lint` / `make fmt` | Ruff checks / auto-fix |
+| `make migrate` | Apply new migrations (run after pulling changes; `make up` also does this) |
 | `make migrations` | Create new migrations |
 | `make lock` | Re-lock dependencies after editing `pyproject.toml` |
 | `make shell` / `make psql` | Django shell / database shell |

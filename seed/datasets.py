@@ -65,6 +65,12 @@ ACCOUNTS: tuple[SeedAccount, ...] = (
         purpose="Administrator without editorial roles (permission-boundary testing)",
     ),
     SeedAccount(
+        "cousin@example.test",
+        "Ngozi Okafor",
+        (Role.MEMBER,),
+        purpose="Member of the Okafor circle only (privacy-boundary testing)",
+    ),
+    SeedAccount(
         "suspended@example.test",
         "Morgan Thorne",
         (Role.MEMBER,),
@@ -74,7 +80,32 @@ ACCOUNTS: tuple[SeedAccount, ...] = (
 )
 
 
-def _create_accounts(accounts) -> None:
+ACCOUNT_PEOPLE = {
+    "admin@example.test": "rowan",
+    "contributor@example.test": "priya",
+    "relative@example.test": "casey",
+    "adminonly@example.test": "jordan",
+    "cousin@example.test": "ngozi",
+}
+
+
+def _load_family(users: dict) -> None:
+    from everybranch.genealogy.models import AccountLink
+    from everybranch.genealogy.services import recompute_coverage, refresh_all
+
+    from .family_minimal import build, build_circles_and_branches
+
+    builder = build()
+    for email, key in ACCOUNT_PEOPLE.items():
+        if email in users:
+            AccountLink.objects.create(user=users[email], person=builder.people[key])
+    build_circles_and_branches(builder, users)
+    refresh_all()
+    recompute_coverage()
+
+
+def _create_accounts(accounts) -> dict:
+    users = {}
     for spec in accounts:
         user = create_user(
             email=spec.email,
@@ -86,6 +117,8 @@ def _create_accounts(accounts) -> None:
         )
         if spec.status != User.Status.ACTIVE:
             set_status(user, spec.status, actor=None, reason=SEED_REASON)
+        users[spec.email] = user
+    return users
 
 
 def load_empty() -> None:
@@ -93,7 +126,8 @@ def load_empty() -> None:
 
 
 def load_minimal() -> None:
-    _create_accounts(ACCOUNTS)
+    users = _create_accounts(ACCOUNTS)
+    _load_family(users)
 
 
 DATASETS: dict[str, Callable[[], None]] = {

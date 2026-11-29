@@ -37,11 +37,14 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",
     "axes",
     "everybranch.core",
     "everybranch.accounts",
     "everybranch.audit",
     "everybranch.outbox",
+    "everybranch.genealogy",
+    "everybranch.evidence",
     "everybranch.home",
 ]
 

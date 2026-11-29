@@ -14,7 +14,12 @@ class UserManager(BaseUserManager):
     def create_user(self, email: str, password: str | None = None, **extra_fields):
         if not email:
             raise ValueError("An email address is required.")
+        from .usernames import assign_username
+
         user = self.model(email=self.normalize_email(email).strip().lower(), **extra_fields)
+        user.username = assign_username(
+            user.display_name, lambda name: self.filter(username=name).exists()
+        )
         if password:
             user.set_password(password)
         else:
@@ -36,6 +41,9 @@ class User(AbstractBaseUser):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     email = models.EmailField("email address", unique=True)
+    # Assigned from the name at creation (ADR-0005). Never chosen or edited by the account
+    # holder; only administrators can reassign it. Not a sign-in credential.
+    username = models.CharField(max_length=150, unique=True, editable=False)
     display_name = models.CharField(max_length=150)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
     # Mirrors status == ACTIVE. Kept as a real column because Django's auth machinery
