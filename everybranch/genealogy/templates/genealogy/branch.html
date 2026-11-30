@@ -4,6 +4,7 @@
   <p class="eyebrow"><a href="{% url 'genealogy:branches' %}">Our Branches</a></p>
   <h1>{{ branch.name }}</h1>
   {% if branch.description %}<p class="lede">{{ branch.description }}</p>{% endif %}
+  {% if can_manage %}<p><a href="{% url 'genealogy:branch_edit' branch.pk %}">Edit this branch</a></p>{% endif %}
   {% if anchor %}
     <p>{{ branch.get_definition_display }}: {% include "genealogy/_ref.html" with ref=anchor %}
     {% if anchor.url %} · <a href="{% url 'genealogy:tree' %}?person={{ anchor.id }}&amp;view={% if branch.definition == 'ancestors' %}ancestors{% else %}descendants{% endif %}">See this branch as a tree</a>{% endif %}</p>
@@ -19,9 +20,9 @@
   </ul>
   {% if page.has_other_pages %}
     <nav class="pagination" aria-label="Branch pages">
-      {% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
+      {% if page.has_previous %}<a data-scroll-top href="?page={{ page.previous_page_number }}">Previous</a>{% endif %}
       <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-      {% if page.has_next %}<a href="?page={{ page.next_page_number }}">Next</a>{% endif %}
+      {% if page.has_next %}<a data-scroll-top href="?page={{ page.next_page_number }}">Next</a>{% endif %}
     </nav>
   {% endif %}
 {% endblock %}

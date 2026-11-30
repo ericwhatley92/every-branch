@@ -143,8 +143,17 @@ def _surname(person: Person) -> str:
 PARENT_ORDER = {Sex.MALE: 0, Sex.FEMALE: 1}
 
 
+# Like restricted facts, restricted relationships are never printed, in any mode.
+def _printable_links():
+    return accepted_links().exclude(visibility=Visibility.RESTRICTED)
+
+
+def _printable_unions(person_ids):
+    return unions_of(person_ids).exclude(visibility=Visibility.RESTRICTED)
+
+
 def parent_links(person: Person) -> list:
-    links = list(accepted_links().filter(child=person).select_related("parent"))
+    links = list(_printable_links().filter(child=person).select_related("parent"))
     links.sort(
         key=lambda lk: (
             lk.kind not in (ParentKind.BIOLOGICAL, ParentKind.UNKNOWN),
@@ -171,16 +180,16 @@ def two_parents(person: Person) -> list:
 
 def children_by_partner(person: Person) -> list[tuple]:
     """[(union or None, partner or None, [child links sorted by birth])]."""
-    child_links = list(accepted_links().filter(parent=person).select_related("child"))
+    child_links = list(_printable_links().filter(parent=person).select_related("child"))
     others: dict = {}
     for link in (
-        accepted_links()
+        _printable_links()
         .filter(child_id__in=[c.child_id for c in child_links])
         .exclude(parent=person)
     ):
         others.setdefault(link.child_id, set()).add(link.parent_id)
     groups, placed = [], set()
-    for union in unions_of([person.pk]):
+    for union in _printable_unions([person.pk]):
         partner = union.partner_of(person.pk)
         kids = [
             lk

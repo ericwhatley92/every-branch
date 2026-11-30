@@ -233,6 +233,57 @@ def link_visible(viewer: Viewer, link, person_levels: dict) -> bool:
     return True
 
 
+def union_visible(viewer: Viewer | None, union, person_levels: dict) -> bool:
+    """Same rule as ``link_visible``, for partnerships."""
+    if union.visibility != Visibility.RESTRICTED:
+        return True
+    if viewer is None:
+        return False
+    return (
+        viewer.archive_wide
+        or viewer.person_id in (union.partner_a_id, union.partner_b_id)
+        or (
+            person_levels.get(union.partner_a_id) == Level.FULL
+            and person_levels.get(union.partner_b_id) == Level.FULL
+            and bool(viewer.steward_circle_ids)
+        )
+    )
+
+
+class RelationshipFilter:
+    """Which parent-child links and unions a viewer may see (``None``: the public / print-safe
+    view, where restricted relationships are never shown).
+
+    Restricted relationships are rare, so levels are only looked up for those.
+    """
+
+    def __init__(self, viewer: Viewer | None):
+        self.viewer = viewer
+        self._levels: dict = {}
+
+    def _levels_for(self, ids) -> dict:
+        missing = [i for i in ids if i and i not in self._levels]
+        if missing and self.viewer is not None:
+            people = Person.objects.filter(pk__in=missing)
+            self._levels.update(access_levels(self.viewer, people))
+        return self._levels
+
+    def link(self, link) -> bool:
+        if link.visibility != Visibility.RESTRICTED:
+            return True
+        if self.viewer is None:
+            return False
+        return link_visible(self.viewer, link, self._levels_for([link.parent_id, link.child_id]))
+
+    def union(self, union) -> bool:
+        if union.visibility != Visibility.RESTRICTED:
+            return True
+        if self.viewer is None:
+            return False
+        levels = self._levels_for([union.partner_a_id, union.partner_b_id])
+        return union_visible(self.viewer, union, levels)
+
+
 def fact_visible(viewer: Viewer, fact, level: Level, privileged: bool) -> bool:
     from everybranch.genealogy.models import SENSITIVE_FACT_TYPES
 

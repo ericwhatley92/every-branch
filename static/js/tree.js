@@ -109,9 +109,8 @@
       edit.hidden = a.getAttribute("data-edit") !== "1";
       edit.setAttribute("data-person", id);
       edit.setAttribute("data-name", a.getAttribute("data-name"));
-      var more = edit.querySelector("[data-action=more]");
-      if (more) more.href = a.getAttribute("data-url");
     }
+    resetEditor(a.getAttribute("data-edit") === "1" ? id : null);
     panel.hidden = false;
     page.classList.add("has-panel");
     panel.focus();
@@ -139,6 +138,108 @@
         openDialog(add.getAttribute("data-add"), edit.getAttribute("data-person"),
                    edit.getAttribute("data-name"));
       }
+    });
+  }
+
+  // --- in-place editor for the selected person ------------------------------------------
+  var editor = panel && panel.querySelector("[data-person-editor]");
+  var editForm = editor && editor.querySelector("form");
+  var editorPerson = null;
+  var originals = {};
+  var FIELDS = ["birth_date", "birth_place", "death_date", "death_place"];
+
+  function editorField(name) { return editor.querySelector("[data-field=" + name + "]"); }
+  function resetEditor(personId) {
+    if (!editor) return;
+    editorPerson = personId;
+    editor.hidden = !personId;
+    editor.open = false;
+    editor.removeAttribute("data-loaded");
+    editForm.reset();
+    showEditorErrors([]);
+  }
+  function showEditorErrors(list) {
+    var box = editorField("editor-errors");
+    box.textContent = "";
+    list.forEach(function (msg) {
+      var p = document.createElement("p");
+      p.textContent = msg;
+      box.appendChild(p);
+    });
+    box.hidden = list.length === 0;
+  }
+  function loadEditor() {
+    if (!editorPerson || editor.hasAttribute("data-loaded")) return;
+    var status = editorField("editor-status");
+    status.hidden = false;
+    status.textContent = "Loading…";
+    var personId = editorPerson;
+    fetch(urlFor("data-quick-edit-url", personId), { credentials: "same-origin" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (data) {
+        if (personId !== editorPerson) return;  // another person was selected meanwhile
+        editor.setAttribute("data-loaded", "");
+        originals = {
+          birth_date: data.birth.date, birth_place: data.birth.place,
+          death_date: data.death.date, death_place: data.death.place,
+        };
+        FIELDS.forEach(function (f) { editForm.elements[f].value = originals[f]; });
+        // Living relatives have no death to record; keep the fields only if one is recorded.
+        editor.querySelector("[data-event=death]").hidden =
+          data.living && !data.death.date && !data.death.place;
+        status.textContent = "Change what's wrong or missing, then suggest it.";
+        var list = editorField("editor-links");
+        list.textContent = "";
+        data.links.forEach(function (link) {
+          var li = document.createElement("li");
+          var a = document.createElement("a");
+          a.href = link.url;
+          a.textContent = link.label;
+          li.appendChild(a);
+          list.appendChild(li);
+        });
+      })
+      .catch(function () { status.textContent = "Couldn't load the details. Try again."; });
+  }
+  if (editor) {
+    editor.addEventListener("toggle", function () { if (editor.open) loadEditor(); });
+    editForm.addEventListener("submit", function (evt) {
+      evt.preventDefault();
+      var body = new FormData(editForm);
+      var changed = false;
+      ["birth", "death"].forEach(function (key) {
+        var differs = ["date", "place"].some(function (part) {
+          var f = key + "_" + part;
+          return (editForm.elements[f].value || "").trim() !== (originals[f] || "");
+        });
+        if (differs) { body.set(key + "_changed", "1"); changed = true; }
+      });
+      if (!changed) { showEditorErrors(["Nothing has changed yet."]); return; }
+      var button = editForm.querySelector("[type=submit]");
+      button.disabled = true;
+      fetch(urlFor("data-quick-edit-url", editorPerson), {
+        method: "POST", body: body, credentials: "same-origin",
+        headers: { "X-Requested-With": "fetch" },
+      })
+        .then(function (r) {
+          var json = (r.headers.get("Content-Type") || "").indexOf("application/json") === 0;
+          return json ? r.json() : { errors: ["Something went wrong (" + r.status + "). Please reload the page."] };
+        })
+        .then(function (data) {
+          button.disabled = false;
+          if (data.ok) {
+            say(data.message);
+            flash(data.message);
+            if (data.approved) load(window.location.href, false);
+            else { editor.open = false; editor.removeAttribute("data-loaded"); }
+          } else {
+            showEditorErrors(data.errors || ["Something went wrong. Please try again."]);
+          }
+        })
+        .catch(function () {
+          button.disabled = false;
+          showEditorErrors(["We couldn't save that. Check your connection and try again."]);
+        });
     });
   }
 
@@ -330,9 +431,8 @@
         }
       });
     });
-    // Wheel zooms only with Ctrl/⌘ held, so scrolling the page past the tree still works.
+    // The mouse wheel zooms around the pointer while it's over the diagram.
     svg.addEventListener("wheel", function (evt) {
-      if (!evt.ctrlKey && !evt.metaKey) return;
       evt.preventDefault();
       var p = toSvg(evt);
       zoom(evt.deltaY < 0 ? 0.9 : 1.1, p.x, p.y);

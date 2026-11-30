@@ -48,8 +48,20 @@ def classify_sibling(
     return None
 
 
-def relatives_of(person: Person) -> Relatives:
-    parent_links = list(
+def relatives_of(person: Person, visible=None) -> Relatives:
+    """``visible``: a ``policy.people.RelationshipFilter``. Relationships it hides are left out
+    entirely, including as the basis for siblings and step-parents, so they can't be inferred."""
+
+    def link_ok(link):
+        return visible is None or visible.link(link)
+
+    def union_ok(union):
+        return visible is None or visible.union(union)
+
+    def links(qs):
+        return [link for link in qs if link_ok(link)]
+
+    parent_links = links(
         accepted_links().filter(child=person).select_related("parent").order_by("kind")
     )
     parent_ids = {link.parent_id for link in parent_links}
@@ -59,15 +71,17 @@ def relatives_of(person: Person) -> Relatives:
     step_parents: list[tuple[Person, Union]] = []
     step_ids: set = set()
     for union in unions_of(parent_ids):
+        if not union_ok(union):
+            continue
         for partner in (union.partner_a, union.partner_b):
             if partner and partner.pk not in parent_ids and partner.pk not in step_ids:
                 step_ids.add(partner.pk)
                 step_parents.append((partner, union))
 
     # Partners, and my children grouped by their other parent.
-    child_links = list(accepted_links().filter(parent=person).select_related("child"))
+    child_links = links(accepted_links().filter(parent=person).select_related("child"))
     other_parents: dict = {}
-    for link in (
+    for link in links(
         accepted_links()
         .filter(child_id__in=[c.child_id for c in child_links])
         .exclude(parent=person)
@@ -77,6 +91,8 @@ def relatives_of(person: Person) -> Relatives:
     groups: list[PartnerGroup] = []
     placed: set = set()
     for union in unions_of([person.pk]):
+        if not union_ok(union):
+            continue
         partner = union.partner_of(person.pk)
         kids = [
             link
@@ -90,7 +106,7 @@ def relatives_of(person: Person) -> Relatives:
         groups.append(PartnerGroup(None, None, sorted(rest, key=lambda k: _birth_key(k.child))))
 
     # Siblings share at least one parent; step-siblings share a step-parent only.
-    candidate_links = list(
+    candidate_links = links(
         accepted_links()
         .filter(parent_id__in=parent_ids | step_ids)
         .exclude(child=person)
@@ -98,7 +114,7 @@ def relatives_of(person: Person) -> Relatives:
     )
     candidate_ids = {link.child_id for link in candidate_links}
     their_parents: dict = {cid: {"all": set(), "blood": set()} for cid in candidate_ids}
-    for link in accepted_links().filter(child_id__in=candidate_ids):
+    for link in links(accepted_links().filter(child_id__in=candidate_ids)):
         their_parents[link.child_id]["all"].add(link.parent_id)
         if link.kind in BLOOD_KINDS:
             their_parents[link.child_id]["blood"].add(link.parent_id)

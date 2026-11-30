@@ -1,6 +1,7 @@
 {% extends "layouts/editorial.html" %}
+{% load static %}
 {% block title %}Archive Management{% endblock %}
-{% block extra_head %}{% if pending %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block extra_head %}{% if pending %}<noscript><meta http-equiv="refresh" content="5"></noscript>{% endif %}{% endblock %}
 {% block content %}
   <p class="eyebrow">Editorial</p>
   <h1>Archive Management</h1>
@@ -11,5 +12,5 @@
   </div>
   <p class="notice-inline">Full exports include living relatives' information. Store them privately. Every export is recorded in the audit history. Backup and restore steps are in <code>docs/backup-and-restore.md</code>.</p>
   <h2>Exports</h2>
-  {% include "printing/_jobs.html" with show_requester=True %}
+  <div data-print-jobs aria-live="polite">{% include "printing/_jobs.html" with show_requester=True %}</div>
 {% endblock %}

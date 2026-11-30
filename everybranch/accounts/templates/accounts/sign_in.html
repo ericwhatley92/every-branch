@@ -4,7 +4,7 @@
   <div class="form-page">
     <h1>Sign in</h1>
     <p class="lede">Welcome back. Sign in to explore the family archive.</p>
-    <form method="post" novalidate class="stack">
+    <form method="post" novalidate class="stack" data-full-reload>
       {% csrf_token %}
       {% if form.non_field_errors %}
         <div class="form-errors" role="alert">

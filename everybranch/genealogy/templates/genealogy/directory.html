@@ -14,8 +14,17 @@
     <details class="search-form__more"{% if params.born_from or params.born_to or params.place or params.status or params.branch %} open{% endif %}>
       <summary>More ways to search</summary>
       <div class="search-form__grid">
-        <div class="field"><label for="born_from">Born from (year)</label><input type="text" inputmode="numeric" id="born_from" name="born_from" value="{{ params.born_from }}"></div>
-        <div class="field"><label for="born_to">Born to (year)</label><input type="text" inputmode="numeric" id="born_to" name="born_to" value="{{ params.born_to }}"></div>
+        <fieldset class="field born-between" aria-describedby="born-between-help">
+          <legend>Born between</legend>
+          <div class="born-between__row">
+            <label for="born_from" class="visually-hidden">Earliest birth year</label>
+            <input type="text" inputmode="numeric" id="born_from" name="born_from" value="{{ params.born_from }}" placeholder="e.g. 1850" size="6" maxlength="4">
+            <span aria-hidden="true">and</span>
+            <label for="born_to" class="visually-hidden">Latest birth year</label>
+            <input type="text" inputmode="numeric" id="born_to" name="born_to" value="{{ params.born_to }}" placeholder="e.g. 1900" size="6" maxlength="4">
+          </div>
+          <p class="field__help" id="born-between-help">Years. Fill in one or both — e.g. only the first box for “born 1850 or later”.</p>
+        </fieldset>
         <div class="field"><label for="place">Place</label><input type="text" id="place" name="place" value="{{ params.place }}"></div>
         <div class="field"><label for="status">Living or deceased</label>
           <select id="status" name="status">
@@ -53,9 +62,9 @@
     </ul>
     {% if page.has_other_pages %}
       <nav class="pagination" aria-label="Directory pages">
-        {% if page.has_previous %}<a href="?{{ querystring }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
+        {% if page.has_previous %}<a data-scroll-top href="?{{ querystring }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
         <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-        {% if page.has_next %}<a href="?{{ querystring }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}
+        {% if page.has_next %}<a data-scroll-top href="?{{ querystring }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}
       </nav>
     {% endif %}
   {% else %}

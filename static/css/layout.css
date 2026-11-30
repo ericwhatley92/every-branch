@@ -1,3 +1,6 @@
+/* Same-page updates (page-swap.js): a gentle "working" hint, delayed so quick updates don't flicker. */
+html.is-updating #main { opacity: 0.65; cursor: progress; transition: opacity 0.15s ease 0.2s; }
+
 /* Member and editorial areas: grouped sidebar navigation. */
 .has-sidebar .page { max-width: 84rem; display: grid; grid-template-columns: 14.5rem minmax(0, 1fr); gap: 2.25rem; align-items: start; }
 .has-sidebar main { min-width: 0; }

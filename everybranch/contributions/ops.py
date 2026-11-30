@@ -223,16 +223,25 @@ def proposed_value(change: ProposedChange) -> str:
     return ""
 
 
-def current_value(change: ProposedChange) -> str:
+def current_value(change: ProposedChange, fact_ok=None) -> str:
+    """What the archive says now. ``fact_ok(fact)`` decides which facts the reader may see
+    (restricted facts and contact details stay hidden from ordinary members)."""
+    fact_ok = fact_ok or (lambda fact: True)
     if change.op == Op.CORRECT_FACT and change.target_fact:
         fact = change.target_fact
+        if not fact_ok(fact):
+            return "Not shown (restricted)"
         return f"{describe_fact(fact)} ({fact.get_confidence_display().lower()})"
     if change.op == Op.ADD_FACT and change.target_person:
-        existing = Fact.objects.filter(
-            person=change.target_person,
-            fact_type=change.payload.get("fact_type"),
-            review_status=ReviewStatus.ACCEPTED,
-        )
+        existing = [
+            f
+            for f in Fact.objects.filter(
+                person=change.target_person,
+                fact_type=change.payload.get("fact_type"),
+                review_status=ReviewStatus.ACCEPTED,
+            )
+            if fact_ok(f)
+        ]
         if existing:
             return "; ".join(describe_fact(f) for f in existing)
         return "Nothing recorded yet"
@@ -582,6 +591,15 @@ def revert(change: ProposedChange) -> set:
             name.delete()
     if a.get("citation"):
         Citation.objects.filter(pk=a["citation"]).delete()
+    if a.get("source"):
+        # A source this approval created goes too, unless something else now cites it.
+        source = Source.objects.filter(pk=a["source"]).first()
+        if (
+            source
+            and not Citation.objects.filter(source=source).exists()
+            and not source.articles.exists()
+        ):
+            source.delete()
     if a.get("person"):
         # The person stays (other records may point at them) but is hidden from members.
         Person.objects.filter(pk=a["person"]).update(visibility="restricted")

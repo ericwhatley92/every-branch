@@ -1,0 +1,26 @@
+{% extends "layouts/editorial.html" %}
+{% block title %}Branches{% endblock %}
+{% block content %}
+  <p class="eyebrow">Editor's Desk</p>
+  <h1>Branches</h1>
+  <p class="lede">Branches are ways to browse the family — an ancestor and everyone descended from them, a person and their ancestors, or a hand-picked group. They don't change who can see what; family circles do that.</p>
+  <p><a class="button button--primary" href="{% url 'genealogy:branch_new' %}">New branch</a></p>
+  {% if rows %}
+    <table class="data-table">
+      <caption class="visually-hidden">All branches</caption>
+      <thead><tr><th scope="col">Branch</th><th scope="col">Starts from</th><th scope="col">People</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td><a href="{% url 'genealogy:branch' row.branch.slug %}">{{ row.branch.name }}</a><br><span class="muted small">{{ row.branch.get_definition_display }}</span></td>
+            <td>{% if row.branch.anchor %}{{ row.branch.anchor }}{% else %}<span class="muted">Hand-picked</span>{% endif %}</td>
+            <td>{{ row.count }}</td>
+            <td><a href="{% url 'genealogy:branch_edit' row.branch.pk %}">Edit<span class="visually-hidden"> {{ row.branch.name }}</span></a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="notice">No branches yet. Start one from an ancestor whose family you'd like to gather together.</p>
+  {% endif %}
+{% endblock %}

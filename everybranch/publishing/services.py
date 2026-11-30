@@ -94,7 +94,22 @@ def approve(
     _, fresh = snapshots.build(req.kind, req.target_id, req.requested_by)
     if fresh.blockers:
         raise PublishError("It can't be published now: " + " ".join(fresh.blockers))
-    if req.checklist.get("warnings") and not acknowledge:
+    # Publish exactly what the publisher reviewed. If the record changed since the request
+    # (a relative reclassified as living, a link restricted, an edit), the stored snapshot may
+    # no longer be safe or accurate, so it must be requested and reviewed again.
+    import json
+
+    from django.core.serializers.json import DjangoJSONEncoder
+
+    def normal(value):
+        return json.loads(json.dumps(value, cls=DjangoJSONEncoder, sort_keys=True))
+
+    if normal(fresh.as_snapshot()) != normal(req.snapshot):
+        raise PublishError(
+            "This has changed since it was requested, so the preview you reviewed is out of "
+            "date. Ask for it to be requested again to review the current version."
+        )
+    if (req.checklist.get("warnings") or fresh.warnings) and not acknowledge:
         raise PublishError("Please confirm you've read the privacy notes.")
     snap = req.snapshot
     publication = current_publication(req.kind, req.target_id)

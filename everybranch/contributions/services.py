@@ -246,10 +246,20 @@ def recompute_status(changeset: ChangeSet) -> None:
     changeset.save(update_fields=["status", "decided_at"])
 
 
+def _locked(change: ProposedChange) -> ProposedChange:
+    """The change as it is now, locked: another reviewer may have decided it meanwhile."""
+    return (
+        ProposedChange.objects.select_for_update(of=("self",))
+        .select_related("changeset", "target_person", "target_fact")
+        .get(pk=change.pk)
+    )
+
+
 @transaction.atomic
 def approve(change: ProposedChange, reviewer, decision: ops.Decision, note: str = "") -> None:
     _require_reviewer(reviewer)
     changeset = ChangeSet.objects.select_for_update().get(pk=change.changeset_id)
+    original, change = change, _locked(change)
     if change.status != ChangeStatus.PENDING or not changeset.is_open:
         raise ops.ChangeError("This item has already been decided.")
     before = ops.current_value(change)
@@ -275,12 +285,14 @@ def approve(change: ProposedChange, reviewer, decision: ops.Decision, note: str 
         reason=note,
     )
     recompute_status(changeset)
+    original.refresh_from_db()
 
 
 @transaction.atomic
 def reject(change: ProposedChange, reviewer, note: str) -> None:
     _require_reviewer(reviewer)
     changeset = ChangeSet.objects.select_for_update().get(pk=change.changeset_id)
+    original, change = change, _locked(change)
     if change.status != ChangeStatus.PENDING or not changeset.is_open:
         raise ops.ChangeError("This item has already been decided.")
     change.status = ChangeStatus.REJECTED
@@ -299,12 +311,15 @@ def reject(change: ProposedChange, reviewer, note: str) -> None:
         reason=note,
     )
     recompute_status(changeset)
+    original.refresh_from_db()
 
 
 @transaction.atomic
 def revert(change: ProposedChange, reviewer, reason: str) -> None:
     """Reverse an approval. The original decision and its audit entry are kept."""
     _require_reviewer(reviewer)
+    ChangeSet.objects.select_for_update().get(pk=change.changeset_id)
+    original, change = change, _locked(change)
     if change.status != ChangeStatus.APPROVED:
         raise ops.ChangeError("Only approved changes can be reversed.")
     if not reason.strip():
@@ -321,6 +336,7 @@ def revert(change: ProposedChange, reviewer, reason: str) -> None:
         before={"applied": change.applied},
         reason=reason,
     )
+    original.refresh_from_db()
 
 
 def visible_to(changeset: ChangeSet, user) -> bool:

@@ -4,6 +4,7 @@
   <p class="eyebrow">Our Branches</p>
   <h1>The branches of our family</h1>
   <p class="lede">Branches are ways of grouping relatives, by a common ancestor or a shared story. A person can belong to many branches.</p>
+  {% if can_manage %}<p><a href="{% url 'genealogy:branch_manage' %}">Manage branches</a></p>{% else %}<p class="muted">Family historians create and look after branches. Ask one if you'd like a new branch.</p>{% endif %}
   {% if items %}
     <ul class="branch-list">
       {% for item in items %}

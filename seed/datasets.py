@@ -87,13 +87,17 @@ ACCOUNT_PEOPLE = {
 }
 
 
-def _load_family(users: dict) -> None:
+def _load_family(users: dict, generated: int = 0) -> None:
     from everybranch.genealogy.models import AccountLink
     from everybranch.genealogy.services import recompute_coverage, refresh_all
 
     from .family_minimal import build, build_circles_and_branches
 
     builder = build()
+    if generated:
+        from .family_generated import generate
+
+        generate(builder, generated)
     for email, key in ACCOUNT_PEOPLE.items():
         if email in users:
             AccountLink.objects.create(user=users[email], person=builder.people[key])
@@ -148,7 +152,19 @@ def load_minimal() -> None:
     _load_family(users)
 
 
+def load_large() -> None:
+    """Minimal, plus about 2,000 generated fictional relatives (performance checks)."""
+    _load_family(_create_accounts(ACCOUNTS), generated=2000)
+
+
+def load_stress() -> None:
+    """Minimal, plus about 10,000 generated fictional relatives. Slow to build."""
+    _load_family(_create_accounts(ACCOUNTS), generated=10000)
+
+
 DATASETS: dict[str, Callable[[], None]] = {
     "empty": load_empty,
     "minimal": load_minimal,
+    "large": load_large,
+    "stress": load_stress,
 }

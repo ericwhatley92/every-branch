@@ -62,6 +62,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "everybranch.core.middleware.SecurityHeadersMiddleware",
+    "everybranch.core.middleware.SamePageUpdateMiddleware",
     "axes.middleware.AxesMiddleware",
 ]
 

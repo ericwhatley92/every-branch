@@ -5,6 +5,7 @@ from django import forms
 from everybranch.core.fuzzydate import FuzzyDate, FuzzyDateError
 from everybranch.evidence.models import Derivation, Source, SourceType
 from everybranch.genealogy.models import (
+    SENSITIVE_FACT_TYPES,
     Confidence,
     FactType,
     LivingStatus,
@@ -120,6 +121,11 @@ class FactForm(EvidenceFields):
 
     def __init__(self, *args, fixed_type=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if not kwargs.get("user_is_privileged"):
+            # Contact details are only for people close to the person (and reviewers).
+            self.fields["fact_type"].choices = [
+                c for c in FactType.choices if c[0] not in SENSITIVE_FACT_TYPES
+            ]
         if fixed_type:
             self.fields["fact_type"].initial = fixed_type
             self.fields["fact_type"].widget = forms.HiddenInput()

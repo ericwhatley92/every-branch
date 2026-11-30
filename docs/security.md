@@ -1,0 +1,35 @@
+# Security and privacy hardening (slice 7)
+
+What protects the family archive, and how each part is checked. Privacy *rules* live only in
+`everybranch/policy/`; this page covers the defences around them.
+
+| Area | Protection | Checked by |
+|---|---|---|
+| Authorization | Every view declares a capability (`require_cap`); people, facts, items and files go through the policy module | `core/tests/test_authz_matrix.py` walks **every URL**: anonymous visitors are sent to sign in, ordinary members are refused the Editor's Desk, bogus ids never crash. A new URL that isn't classified fails the test. |
+| Headers | Strict CSP (`'self'` only, no inline script or style), `frame-ancestors 'none'`, nosniff, same-origin referrer and opener policies, permissions policy; HSTS and secure cookies in production | `core/tests/test_security_headers.py` |
+| Caching | Every response to a signed-in user is `private, no-store` | `test_security_headers.py` |
+| Sign-in | Argon2 password hashing; django-axes locks an account+IP after repeated failures (case-insensitive usernames); shared Redis cache in production so limits hold across instances | `accounts` tests |
+| Uploads | Size limit; content sniffed, not trusted from the extension; only JPEG/PNG/GIF/WebP/TIFF/PDF; SVG/HTML refused; decompression bombs refused; images re-encoded (EXIF/GPS stripped); random storage names; files only served through permission checks; PDFs served with `CSP: sandbox` | `scrapbook` tests |
+| Rich text | Markdown rendered then sanitised with nh3 (allow-list of tags; only `href`/`title` on links) | `scrapbook`/`publishing` tests |
+| Public site | Renders only frozen published snapshots; living people anonymised | `publishing` tests |
+| Exports & PDFs | Three privacy modes; restricted facts never printed; exports contain no emails or password hashes | `printing` tests |
+| Audit | Append-only (database trigger refuses updates/deletes) | `audit` tests |
+| Production guards | Refuses to start with a weak `SECRET_KEY`, dev tools installed, or demo accounts | `test_project.py`, `devtools` tests |
+| Container | `production` image: non-root user, no dev dependencies, no tests or seed tooling needed at runtime | `docker build --target production` |
+
+## Reviewing a change
+
+- New page? Add it under `/family/` or `/editorial/` (or deliberately to the public list in
+  `test_authz_matrix.py`) and decorate it with `require_cap`.
+- New way of showing a person, fact, photo or story? Go through `policy/` — never filter by
+  hand in a view.
+- New JavaScript? Put it in `static/js/` (CSP forbids inline scripts) and keep the page usable
+  without it.
+- Run `make test` and `make e2e`; run `python manage.py check --deploy` with production settings
+  before a release.
+
+## Not done yet (tracked in docs/CHECKLIST.md)
+
+- Two-factor sign-in for administrators.
+- Direct-to-bucket presigned uploads (needed for large files on Vercel).
+- An external penetration test before the archive holds real family records.

@@ -1,13 +1,15 @@
 {% extends "layouts/member.html" %}
 {% load static %}
 {% block title %}Family Tree{% endblock %}
+{# tree.js updates this page itself (panel, in-place tree swaps), so no generic page swaps. #}
+{% block main_attrs %} data-full-reload{% endblock %}
 {% block content %}
   {% with zero="00000000-0000-0000-0000-000000000000" %}
   <div class="tree-page" data-tree-page
        data-tree-url="{% url 'genealogy:tree' %}"
        {% if editable %}data-quick-add-url="{% url 'contributions:quick_add' zero %}"
        data-add-relative-url="{% url 'contributions:add_relative' zero %}"
-       data-suggest-url="{% url 'contributions:suggest_fact' zero %}"{% endif %}>
+       data-quick-edit-url="{% url 'contributions:quick_edit' zero %}"{% endif %}>
     <div id="tree-section" data-tree-section aria-live="polite">
       {% include "genealogy/_tree_section.html" %}
     </div>
@@ -31,8 +33,36 @@
             <button type="button" class="button button--quiet" data-add="child">+ Child</button>
             <button type="button" class="button button--quiet" data-add="partner">+ Partner</button>
           </div>
-          <p><a data-action="more" href="#">More: dates, corrections, sources…</a></p>
         </div>
+        <details class="tree-panel__editor" data-person-editor>
+          <summary>Edit details</summary>
+          <form class="stack" data-person-edit-form>
+            {% csrf_token %}
+            <p class="muted small" data-field="editor-status">Loading…</p>
+            <fieldset data-event="birth">
+              <legend>Born</legend>
+              <label for="pe-birth-date" class="visually-hidden">Date of birth</label>
+              <input type="text" id="pe-birth-date" name="birth_date" placeholder="When, e.g. about 1890">
+              <label for="pe-birth-place" class="visually-hidden">Place of birth</label>
+              <input type="text" id="pe-birth-place" name="birth_place" placeholder="Where">
+            </fieldset>
+            <fieldset data-event="death">
+              <legend>Died</legend>
+              <label for="pe-death-date" class="visually-hidden">Date of death</label>
+              <input type="text" id="pe-death-date" name="death_date" placeholder="When">
+              <label for="pe-death-place" class="visually-hidden">Place of death</label>
+              <input type="text" id="pe-death-place" name="death_place" placeholder="Where">
+            </fieldset>
+            <label for="pe-reason">How do you know? <span class="muted">(optional)</span></label>
+            <input type="text" id="pe-reason" name="reason" placeholder="Headstone, a letter, family memory…">
+            {% if is_reviewer %}<label class="check"><input type="checkbox" name="approve_now" value="1"> Approve now</label>{% endif %}
+            <div class="form-errors" data-field="editor-errors" hidden role="alert"></div>
+            <button type="submit" class="button button--primary">Suggest these changes</button>
+            <p class="muted small">Changes are reviewed by a family historian; the old values are kept.</p>
+          </form>
+          <p class="tree-panel__heading">More to add</p>
+          <ul class="tree-panel__links" data-field="editor-links"></ul>
+        </details>
       {% endif %}
     </aside>
   </div>
@@ -49,7 +79,8 @@
         <input type="hidden" name="confirm_new" value="">
         <div class="quick-add__grid">
           <div class="field"><label for="qa-given">First name</label><input type="text" id="qa-given" name="given" autocomplete="off"></div>
-          <div class="field"><label for="qa-surname">Surname at birth</label><input type="text" id="qa-surname" name="surname" autocomplete="off"></div>
+          <div class="field"><label for="qa-surname">Surname at birth</label><input type="text" id="qa-surname" name="surname" autocomplete="off" aria-describedby="qa-surname-help"><p class="field__help" id="qa-surname-help">Their maiden name, if it changed</p></div>
+          <div class="field"><label for="qa-married">Married surname <span class="muted">(if different)</span></label><input type="text" id="qa-married" name="married_surname" autocomplete="off"></div>
           <div class="field"><label for="qa-sex">Sex</label>
             <select id="qa-sex" name="sex"><option value="unknown">Not sure</option><option value="female">Female</option><option value="male">Male</option></select></div>
           <div class="field"><label for="qa-living">Living?</label>

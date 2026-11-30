@@ -4,7 +4,7 @@
       <thead><tr><th scope="col">What</th><th scope="col">Privacy</th><th scope="col">Requested</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
       <tbody>
         {% for j in jobs %}
-          <tr>
+          <tr{% if j.status == "queued" or j.status == "running" %} data-pending{% endif %}>
             <td>{{ j.title }}<br><span class="muted">{{ j.get_kind_display }}{% if j.pages %} · {{ j.pages }} page{{ j.pages|pluralize }}{% endif %}{% if j.people_count %} · {{ j.people_count }} {{ j.people_count|pluralize:"person,people" }}{% endif %}</span></td>
             <td>{{ j.get_privacy_mode_display }}</td>
             <td>{{ j.created_at|date:"N j, Y, P" }}{% if show_requester %}<br><span class="muted">{{ j.requested_by.display_name }}</span>{% endif %}</td>
@@ -16,3 +16,4 @@
     </table>
   </div>
 {% else %}<p class="muted">Nothing yet.</p>{% endif %}
+{% if pending %}<p class="muted" role="status">This list updates every few seconds until your prints are ready.</p>{% endif %}

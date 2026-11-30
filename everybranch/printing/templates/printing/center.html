@@ -1,6 +1,7 @@
 {% extends "layouts/member.html" %}
 {% block title %}Print and Export{% endblock %}
-{% block extra_head %}{% if pending %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% load static %}
+{% block extra_head %}{% if pending %}<noscript><meta http-equiv="refresh" content="5"></noscript>{% endif %}{% endblock %}
 {% block content %}
   <p class="eyebrow">Print and Export</p>
   <h1>Print our family history</h1>
@@ -54,6 +55,5 @@
   </form>
 
   <h2>Your prints</h2>
-  {% include "printing/_jobs.html" %}
-  {% if pending %}<p class="muted" role="status">This page refreshes every few seconds until your prints are ready.</p>{% endif %}
+  <div data-print-jobs aria-live="polite">{% include "printing/_jobs.html" %}</div>
 {% endblock %}

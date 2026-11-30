@@ -13,19 +13,35 @@
   {% if req.status == "pending" or req.status == "needs_info" %}
     <form method="post" class="panel stack">
       {% csrf_token %}
+      {# Pressing Enter in the search box searches instead of approving. #}
+      <button type="submit" name="action" value="find" class="visually-hidden" tabindex="-1" aria-hidden="true">Find</button>
       <h2>Approve and invite</h2>
       <div class="field"><span class="field__label">Roles</span>
-        <ul>{% for v, l in roles %}<li><label><input type="checkbox" name="roles" value="{{ v }}"{% if v == "member" %} checked{% endif %}> {{ l }}</label></li>{% endfor %}</ul></div>
+        <ul>{% for v, l in roles %}<li><label><input type="checkbox" name="roles" value="{{ v }}"{% if v in chosen_roles %} checked{% endif %}> {{ l }}</label></li>{% endfor %}</ul></div>
       <div class="field"><span class="field__label">Family circles</span>
-        <ul>{% for c in circles %}<li><label><input type="checkbox" name="circles" value="{{ c.pk }}"> {{ c.name }}</label></li>{% endfor %}</ul></div>
-      {% if chosen_person %}<input type="hidden" name="person" value="{{ chosen_person }}"><p>Their life page will be linked to their account.</p>{% endif %}
+        <ul>{% for c in circles %}<li><label><input type="checkbox" name="circles" value="{{ c.pk }}"{% if c.pk|stringformat:"s" in chosen_circles %} checked{% endif %}> {{ c.name }}</label></li>{% endfor %}</ul></div>
+      <fieldset class="evidence-fields">
+        <legend>Is their life page already in the archive?</legend>
+        {% if chosen_person %}
+          <input type="hidden" name="person" value="{{ chosen_person.id }}">
+          <p><strong>{{ chosen_person.name }}</strong> <span class="muted">{{ chosen_person.life }}</span> — their life page will be linked to their account.
+            <button type="submit" class="button button--quiet" name="action" value="clear_person">Not them</button></p>
+        {% endif %}
+        <label for="find-life-page">Find their life page</label>
+        <div class="search-form__row">
+          <input type="search" id="find-life-page" name="find" value="{{ find }}">
+          <button type="submit" class="button button--quiet" name="action" value="find">Find</button>
+        </div>
+        {% if find %}
+          <ul class="dash-list">
+            {% for ref in matches %}<li>{{ ref.name }} <span class="muted">{{ ref.life }}</span>
+              {% if ref.id %}<button type="submit" class="button button--quiet" name="choose_person" value="{{ ref.id }}">This is them<span class="visually-hidden"> ({{ ref.name }})</span></button>{% endif %}</li>
+            {% empty %}<li class="muted">No one matches “{{ find }}”.</li>{% endfor %}
+          </ul>
+        {% endif %}
+      </fieldset>
       <button type="submit" name="action" value="approve" class="button button--primary">Approve and send invitation</button>
     </form>
-    <section class="panel">
-      <h2>Is their life page already in the archive?</h2>
-      <form method="get" class="search-form__row"><input type="search" name="find" value="{{ request.GET.find }}" aria-label="Find their life page"><button type="submit" class="button button--quiet">Find</button></form>
-      <ul class="dash-list">{% for ref in matches %}<li><a href="?person={{ ref.id }}">{{ ref.name }}</a> <span class="muted">{{ ref.life }}</span></li>{% endfor %}</ul>
-    </section>
     <form method="post" class="panel stack">
       {% csrf_token %}
       <div class="field"><label for="note">Question, or reason for declining</label><textarea id="note" name="note" rows="2"></textarea></div>

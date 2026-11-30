@@ -1,27 +1,50 @@
 {% extends "layouts/editorial.html" %}
-{% block title %}{% if circle.pk %}Edit {{ circle.name }}{% else %}New circle{% endif %}{% endblock %}
+{% block title %}{% if editing %}Edit {{ circle.name }}{% else %}New circle{% endif %}{% endblock %}
 {% block content %}
   <p class="eyebrow"><a href="{% url 'membership:circles' %}">Family Circles</a></p>
-  <h1>{% if circle.pk %}Edit {{ circle.name }}{% else %}New family circle{% endif %}</h1>
+  <h1>{% if editing %}Edit {{ circle.name }}{% else %}New family circle{% endif %}</h1>
   <form method="post" novalidate class="stack contribution-form">
     {% csrf_token %}
+    {# Pressing Enter runs a search rather than whichever button happens to come first. #}
+    <button type="submit" name="action" value="find" class="visually-hidden" tabindex="-1" aria-hidden="true">Find</button>
     {% for field in form.visible_fields %}
       {% if field.field.widget.input_type == "checkbox" %}<label class="check">{{ field }} {{ field.label }}</label>{% if field.help_text %}<p class="field__help">{{ field.help_text }}</p>{% endif %}
       {% else %}{% include "partials/form_field.html" %}{% endif %}
     {% endfor %}
-    <fieldset class="evidence-fields">
+    <fieldset class="evidence-fields" id="circle-people">
       <legend>Where in the tree?</legend>
       <p class="field__help">The circle covers these people, their descendants, and (if ticked) their partners.</p>
-      <ul>
-        {% for a in anchors %}<li><label><input type="checkbox" name="anchors" value="{{ a.pk }}" checked> {{ a }}</label></li>{% endfor %}
-        {% if extra_anchor %}<li><label><input type="checkbox" name="anchors" value="{{ extra_anchor }}" checked> (person chosen below)</label></li>{% endif %}
-      </ul>
+      {% if anchors %}
+        <ul class="dash-list">
+          {% for a in anchors %}
+            <li><input type="hidden" name="anchors" value="{{ a.id }}">{{ a.name }} <span class="muted">{{ a.life }}</span>
+              <button type="submit" class="button button--quiet" name="remove_anchor" value="{{ a.id }}">Remove<span class="visually-hidden"> {{ a.name }}</span></button></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No one chosen yet.</p>
+      {% endif %}
+      <label for="circle-find">Find an ancestor to anchor the circle</label>
+      <div class="search-form__row">
+        <input type="search" id="circle-find" name="find" value="{{ find }}">
+        <button type="submit" class="button button--quiet" name="action" value="find">Find</button>
+      </div>
+      {% if find %}
+        {% if matches %}
+          <ul class="dash-list">
+            {% for ref in matches %}
+              <li>{{ ref.name }} <span class="muted">{{ ref.life }}</span>
+                {% if ref.id %}<button type="submit" class="button button--quiet" name="add_anchor" value="{{ ref.id }}">Add<span class="visually-hidden"> {{ ref.name }}</span></button>{% endif %}</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">No one matches “{{ find }}”.</p>
+        {% endif %}
+      {% endif %}
     </fieldset>
-    <button type="submit" class="button button--primary">Save circle</button>
+    <div class="button-row">
+      <button type="submit" class="button button--primary" name="action" value="save">Save circle</button>
+      <a class="button" href="{% url 'membership:circles' %}">Cancel</a>
+    </div>
   </form>
-  <section class="panel">
-    <h2>Add an ancestor to anchor the circle</h2>
-    <form method="get" class="search-form__row"><input type="search" name="find" value="{{ request.GET.find }}" aria-label="Find a person"><button type="submit" class="button button--quiet">Find</button></form>
-    <ul class="dash-list">{% for ref in matches %}<li><a href="?add={{ ref.id }}">{{ ref.name }}</a> <span class="muted">{{ ref.life }}</span></li>{% endfor %}</ul>
-  </section>
 {% endblock %}

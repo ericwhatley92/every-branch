@@ -390,6 +390,26 @@ def request_link(user: User, person: Person, note: str = "") -> LinkRequest:
 
 
 @transaction.atomic
+def unlink_account(member, admin, reason: str = "") -> None:
+    """Remove "this account is this person". It changes what the member may see, so it's
+    audited like any other access change."""
+    _require_admin(admin)
+    link = AccountLink.objects.filter(user=member).select_related("person").first()
+    if link is None:
+        raise MembershipError("This account isn't linked to anyone in the tree.")
+    person = link.person
+    link.delete()
+    _audit(
+        admin,
+        "account.link_removed",
+        member,
+        f"{admin.display_name} unlinked {member.display_name} from {person}",
+        before={"person": str(person.pk)},
+        reason=reason,
+    )
+
+
+@transaction.atomic
 def decide_link(req: LinkRequest, admin, approve: bool) -> None:
     _require_admin(admin)
     if req.status != LinkRequest.Status.PENDING:

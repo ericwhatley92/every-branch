@@ -15,6 +15,7 @@ def sign_in(page: Page, base: str, email: str, password: str) -> None:
     page.get_by_label("Email address").fill(email)
     page.get_by_label("Password").fill(password)
     page.get_by_role("button", name="Sign in").click()
+    page.wait_for_load_state()
 
 
 def test_member_signs_in_and_out(page: Page, seeded_site):

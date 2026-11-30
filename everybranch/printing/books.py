@@ -96,7 +96,7 @@ def register_entries(scope: PrintScope, root: Person, generations: int) -> list[
                 has_line = (
                     gen < generations
                     and scope.level(child) >= Level.BASIC
-                    and graph.child_links([child.pk]).exists()
+                    and any(kids for _, _, kids in children_by_partner(child))
                 )
                 if has_line and child.pk not in numbers:
                     numbers[child.pk] = len(numbers) + 1

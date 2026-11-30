@@ -1,13 +1,18 @@
 from django.urls import path
 
-from . import views
+from . import branch_admin, views
 
 app_name = "genealogy"
 
 urlpatterns = [
-    path("people/", views.directory, name="directory"),
-    path("people/<uuid:pk>/", views.person_detail, name="person"),
-    path("tree/", views.tree, name="tree"),
-    path("branches/", views.branch_list, name="branches"),
-    path("branches/<slug:slug>/", views.branch_detail, name="branch"),
+    path("family/people/", views.directory, name="directory"),
+    path("family/people/<uuid:pk>/", views.person_detail, name="person"),
+    path("family/tree/", views.tree, name="tree"),
+    path("family/branches/", views.branch_list, name="branches"),
+    path("family/branches/<slug:slug>/", views.branch_detail, name="branch"),
+    # Editor's Desk: family historians manage branches.
+    path("editorial/branches/", branch_admin.manage, name="branch_manage"),
+    path("editorial/branches/new/", branch_admin.edit, name="branch_new"),
+    path("editorial/branches/<uuid:pk>/", branch_admin.edit, name="branch_edit"),
+    path("editorial/branches/<uuid:pk>/delete/", branch_admin.delete, name="branch_delete"),
 ]

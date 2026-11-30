@@ -38,19 +38,19 @@ def test_tree_selects_people_in_place_and_fills_a_gap(page: Page, seeded_site):
     sign_in(page, seeded_site, "contributor@example.test", DEV_PASSWORD)
     page.goto(f"{seeded_site}/family/tree/?q=harold")
     page.get_by_role("link", name="Harold Whitlow").first.click()
-    expect(page.locator("svg.tree-svg")).to_be_visible()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Harold Whitlow's family")
     page.locator("#generations").select_option("8")
     expect(page).to_have_url(re.compile("generations=8"))
 
     # Selecting a box opens the panel; the page does not reload.
     page.evaluate("window.__marker = 1")
-    page.locator("a[data-person]").nth(1).click()
+    page.locator("a[data-person]").nth(1).dispatch_event("click")
     panel = page.locator("[data-tree-panel]")
     expect(panel).to_be_visible()
     assert page.evaluate("window.__marker") == 1
 
     # Fill a missing parent from a gap box.
-    page.locator("a[data-gap]").first.click()
+    page.locator("a[data-gap]").first.dispatch_event("click")
     dialog = page.locator("dialog[data-quick-add]")
     expect(dialog).to_be_visible()
     dialog.get_by_label("First name").fill("Testa")

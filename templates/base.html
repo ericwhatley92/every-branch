@@ -21,12 +21,16 @@
   {% endif %}
   <div class="page">
     {% block area_nav %}{% endblock %}
-    <main id="main" tabindex="-1">
+    <main id="main" tabindex="-1"{% block main_attrs %}{% endblock %}>
       {% include "partials/messages.html" %}
       {% block content %}{% endblock %}
     </main>
   </div>
   {% include "partials/site_footer.html" %}
   {% if dev_toolbar %}{% include "devtools/toolbar.html" %}{% endif %}
+  {# Site-wide behaviour: same-page updates without reloading, copy buttons, print status. #}
+  <script src="{% static 'js/page-swap.js' %}" defer></script>
+  <script src="{% static 'js/copy.js' %}" defer></script>
+  <script src="{% static 'js/print-status.js' %}" defer></script>
 </body>
 </html>

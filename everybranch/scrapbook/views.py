@@ -11,6 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from everybranch.core.ids import uuid_or_404
 from everybranch.genealogy.models import Person
 from everybranch.genealogy.presenters import person_ref
 from everybranch.genealogy.views import filtered_people
@@ -286,7 +287,7 @@ def link_person(request, section, pk):
     s = _section(section)
     item = _item(request, s, pk)
     viewer = viewer_for(request)
-    person = get_object_or_404(Person, pk=request.POST.get("person"))
+    person = get_object_or_404(Person, pk=uuid_or_404(request.POST.get("person")))
     if access_levels(viewer, [person])[person.pk] < Level.MINIMAL:
         raise Http404
     action = request.POST.get("action", "add")

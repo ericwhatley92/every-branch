@@ -236,6 +236,10 @@ def gedcom(job, full: bool = False) -> str:
     links = ParentChild.objects.filter(
         review_status=ReviewStatus.ACCEPTED, child_id__in=ids, parent_id__in=ids
     )
+    unions = Union.objects.filter(review_status=ReviewStatus.ACCEPTED)
+    if not full:  # shared GEDCOM files, like printouts, never carry restricted relationships
+        links = links.exclude(visibility="restricted")
+        unions = unions.exclude(visibility="restricted")
     by_child: dict = {}
     for link in links:
         by_child.setdefault(link.child_id, []).append(link)
@@ -245,7 +249,7 @@ def gedcom(job, full: bool = False) -> str:
             key, {"parents": {lk.parent_id for lk in plinks}, "children": [], "union": None}
         )
         fam["children"].append((child_id, {lk.kind for lk in plinks}))
-    for union in Union.objects.filter(review_status=ReviewStatus.ACCEPTED):
+    for union in unions:
         partners = {p for p in (union.partner_a_id, union.partner_b_id) if p in ids}
         if not partners:
             continue

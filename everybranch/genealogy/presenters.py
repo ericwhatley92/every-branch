@@ -233,7 +233,9 @@ def person_profile(viewer: Viewer, person: Person) -> ProfileView | None:
     if level < Level.MINIMAL:
         return None
     privileged = is_privileged_for(viewer, person, circle_ids)
-    rel = relatives_of(person)
+    from everybranch.policy.people import RelationshipFilter
+
+    rel = relatives_of(person, RelationshipFilter(viewer))
 
     everyone = {person.pk: person}
     for link in rel.parents:

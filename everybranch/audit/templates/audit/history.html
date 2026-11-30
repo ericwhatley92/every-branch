@@ -40,9 +40,9 @@
     </ol>
     {% if page.has_other_pages %}
       <nav class="pagination" aria-label="Audit history pages">
-        {% if page.has_previous %}<a href="?category={{ selected }}&amp;page={{ page.previous_page_number }}">Newer</a>{% endif %}
+        {% if page.has_previous %}<a data-scroll-top href="?category={{ selected }}&amp;page={{ page.previous_page_number }}">Newer</a>{% endif %}
         <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-        {% if page.has_next %}<a href="?category={{ selected }}&amp;page={{ page.next_page_number }}">Older</a>{% endif %}
+        {% if page.has_next %}<a data-scroll-top href="?category={{ selected }}&amp;page={{ page.next_page_number }}">Older</a>{% endif %}
       </nav>
     {% endif %}
   {% else %}

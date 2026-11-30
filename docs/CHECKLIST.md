@@ -124,12 +124,36 @@ Printing runs in a separate worker (`manage.py run_worker`, Compose `worker` ser
 - [x] Family tree drawn top-to-bottom: ancestors above the focal person, descendants below
 - [x] Tree navigation without page reloads: selecting a person opens a side panel; re-centring, view and generation changes swap the tree in place with browser history; drag to pan, buttons / Ctrl+wheel to zoom; opens at a readable size around the focal person
 - [x] Fill gaps from the tree: "+ Add a parent" boxes for missing parents (contributors only, people they fully see), "+ Parent / Child / Partner" in the panel, quick-add dialog with duplicate check, own pending suggestions shown as "waiting for review" boxes, "approve now" for family historians — still through the review workflow (tested, incl. e2e)
+- [x] Mouse-wheel zoom on the tree diagram
+- [x] In-place editor in the tree's person panel: birth and death date/place suggested as reviewed corrections (or new details), "approve now" for historians; links to add other events, names, sources, stories, photos and recipes about that person (tested)
+- [x] Branch management in the Editor's Desk for family historians: create (descendants / ancestors / hand-picked), edit, remove; audited; "Edit this branch" on branch pages (tested)
+
+## Bug hunt (2026-11-29)
+- [x] Restricted parent-child links and partnerships hidden in the tree, sibling/step-parent inference, published pages, printouts and shared GEDCOM files (were only hidden on life pages)
+- [x] Contribution pages no longer show restricted facts or contact details; contact type offered only to privileged members
+- [x] Publishing refuses a request whose record changed since it was reviewed (previously published the stale snapshot)
+- [x] Malformed ids in query strings/forms give 404 instead of a server error; `next` redirects restricted to this site
+- [x] Account unlinking audited; unknown roles and malformed circle actions refused
+- [x] Approve/reject/revert re-read the change under a lock (no double decisions); reverting an added source removes it
+- [x] Tree: "continue" arrows inside the SVG work; list view shows gaps/pending properly; quick-add "approve now" is atomic
+- [ ] Reverting a correction after a later correction was accepted should warn (staleness check) — follow-up
 
 ## Slice 7 — Hardening
-- [ ] Accessibility audit (WCAG 2.2 AA targets)
-- [ ] Security review: headers/CSP, rate limits, upload fuzzing, authz matrix complete
-- [ ] `large` / `stress` datasets + performance budgets
-- [ ] Production deployment guide
+- [x] Automated accessibility audit over public, member, editorial, life-page and tree pages (lang, titles, one h1, skip link, labels, accessible names, alt text, unique ids) — docs/accessibility.md
+- [ ] Manual accessibility pass with a screen reader and keyboard (checklist in docs/accessibility.md; needs a person)
+- [x] Authorization matrix: every URL walked — anonymous visitors sent to sign in, members refused the Editor's Desk, bogus ids never 500; unclassified new URLs fail the test
+- [x] Security review written up (docs/security.md): CSP/headers, no-store caching, lockouts, upload validation (existing fuzz cases), sanitised rich text, sandboxed PDFs, production guards; HSTS preload opt-in
+- [x] `large` (~2,000) and `stress` (~10,000) generated fictional datasets; query-count and time budgets tested on a generated family
+- [x] Production Docker image (`--target production`): non-root, no dev deps or tests, static collected, gunicorn; `check --deploy` clean
+- [x] Production deployment guide (docs/deployment.md, incl. container-only option)
+- [ ] External penetration test before real family data (needs a third party)
+
+## Slice 8 — Help & internal wiki (requested by owner 2026-11-29)
+- [ ] In-app help pages for members: how to add a relative, correct a date, share a story or photo, read the tree, invite family
+- [ ] "Who can do what": roles (member, family historian, family editor, administrator), stewards and circles, generated from the capability map so it never drifts from the code
+- [ ] Editor's Desk guides: reviewing contributions, publishing, moderation, managing members, circles and branches
+- [ ] Editable wiki pages for the family's own conventions (Markdown, sanitised, audited history), visible to members only
+- [ ] Contextual "Help" links from each page to the relevant guide
 
 ## Backlog (deferred, intentionally)
 - [-] Relationship calculator

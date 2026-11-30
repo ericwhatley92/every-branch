@@ -4,10 +4,12 @@ from django.core.cache import cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from everybranch.accounts.models import User
 from everybranch.accounts.services import grant_role, revoke_role
+from everybranch.core.ids import is_uuid, safe_next, uuid_or_404, uuids
 from everybranch.genealogy.models import AccountLink, Circle, CircleMembership, Person
 from everybranch.genealogy.presenters import person_ref
 from everybranch.genealogy.views import filtered_people
@@ -196,14 +198,18 @@ def admin_requests(request):
 @require_cap(Cap.MANAGE_MEMBERS)
 def admin_request_detail(request, pk):
     req = get_object_or_404(AccessRequest, pk=pk)
-    if request.method == "POST":
-        action = request.POST.get("action")
+    viewer = viewer_for(request)
+    posted = request.method == "POST"
+    action = request.POST.get("action") if posted else None
+    choosing = posted and action not in ("approve", "decline", "ask")
+    if posted and not choosing:
         try:
             if action == "approve":
-                roles = request.POST.getlist("roles") or [Role.MEMBER]
-                circles = Circle.objects.filter(pk__in=request.POST.getlist("circles"))
+                roles = [r for r in request.POST.getlist("roles") if r in Role.values]
+                roles = roles or [Role.MEMBER]
+                circles = Circle.objects.filter(pk__in=uuids(request.POST.getlist("circles")))
                 person = None
-                if pid := request.POST.get("person"):
+                if (pid := request.POST.get("person")) and is_uuid(pid):
                     person = Person.objects.filter(pk=pid).first()
                 services.approve_request(
                     req, request.user, roles=roles, circles=list(circles), person=person
@@ -218,9 +224,21 @@ def admin_request_detail(request, pk):
         except services.MembershipError as exc:
             messages.error(request, str(exc))
         return redirect("membership:admin_request", req.pk)
+    # Choosing someone ("Find", "This is them", "Not them") re-shows the form, keeping the
+    # roles and circles already ticked.
+    chosen = None
+    if choosing:
+        pid = request.POST.get("choose_person") or (
+            "" if action == "clear_person" else request.POST.get("person")
+        )
+        if pid and is_uuid(pid):
+            person = Person.objects.filter(pk=pid).first()
+            if person and access_level(viewer, person) >= Level.BASIC:
+                chosen = person_ref(person, access_level(viewer, person))
     matches = []
-    if q := request.GET.get("find"):
-        rows = filtered_people(viewer_for(request), {"q": q})[:10]
+    q = (request.POST.get("find") or "").strip() if choosing else ""
+    if q:
+        rows = filtered_people(viewer, {"q": q})[:10]
         matches = [person_ref(p, Level(p.disclosure)) for p in rows]
     return render(
         request,
@@ -230,7 +248,10 @@ def admin_request_detail(request, pk):
             "roles": Role.choices,
             "circles": Circle.objects.all(),
             "matches": matches,
-            "chosen_person": request.GET.get("person"),
+            "find": q,
+            "chosen_person": chosen,
+            "chosen_roles": request.POST.getlist("roles") if choosing else [Role.MEMBER],
+            "chosen_circles": request.POST.getlist("circles") if choosing else [],
         },
     )
 
@@ -280,6 +301,8 @@ def admin_member_detail(request, pk):
         action = request.POST.get("action", "")
         try:
             if action.startswith("grant:"):
+                if action.split(":", 1)[1] not in Role.values:
+                    raise services.MembershipError("Unknown role.")
                 grant_role(
                     member,
                     action.split(":", 1)[1],
@@ -303,10 +326,13 @@ def admin_member_detail(request, pk):
             elif action == "username":
                 services.reassign_username(member, request.POST.get("username", ""), request.user)
             elif action == "unlink":
-                AccountLink.objects.filter(user=member).delete()
+                services.unlink_account(member, request.user, request.POST.get("reason", ""))
             elif action.startswith("circle:"):
-                _, circle_id, op = action.split(":")
-                circle = get_object_or_404(Circle, pk=circle_id)
+                parts = action.split(":")
+                if len(parts) != 3 or parts[2] not in ("member", "steward", "remove"):
+                    raise services.MembershipError("Unknown circle action.")
+                _, circle_id, op = parts
+                circle = get_object_or_404(Circle, pk=uuid_or_404(circle_id))
                 services.set_circle_membership(
                     circle,
                     member,
@@ -352,7 +378,7 @@ def approve_pending(request, pk):
     member = get_object_or_404(User, pk=pk, status=User.Status.PENDING)
     services.approve_account(member, request.user)
     messages.success(request, f"{member.display_name} can now sign in.")
-    return redirect(request.POST.get("next") or "membership:circles")
+    return redirect(safe_next(request, reverse("membership:circles")))
 
 
 @require_cap(Cap.CONTRIBUTE)
@@ -385,18 +411,31 @@ def circles(request):
 
 @require_cap(Cap.MANAGE_MEMBERS)
 def circle_edit(request, pk=None):
+    """One form: "Find", "Add" and "Remove" re-show the page keeping what was typed; only
+    "Save circle" saves."""
     circle = get_object_or_404(Circle, pk=pk) if pk else Circle()
-    form = CircleForm(request.POST or None, instance=circle)
-    anchors = list(circle.anchors.all()) if pk else []
-    if request.method == "POST":
-        anchor_ids = request.POST.getlist("anchors")
-        anchors = list(Person.objects.filter(pk__in=anchor_ids))
-        if form.is_valid():
-            services.save_circle(form.save(commit=False), request.user, anchors)
-            messages.success(request, "Circle saved; coverage updated.")
-            return redirect("membership:circles")
+    posted = request.method == "POST"
+    saving = posted and request.POST.get("action") == "save"
+    form = CircleForm(request.POST if posted else None, instance=circle)
+    if posted:
+        anchors = list(Person.objects.filter(pk__in=uuids(request.POST.getlist("anchors"))))
+        if (add := request.POST.get("add_anchor")) and is_uuid(add):
+            person = Person.objects.filter(pk=add).first()
+            if person and person not in anchors:
+                anchors.append(person)
+        if remove := request.POST.get("remove_anchor"):
+            anchors = [a for a in anchors if str(a.pk) != remove]
+    else:
+        anchors = list(circle.anchors.all()) if pk else []
+    if saving and form.is_valid():
+        services.save_circle(form.save(commit=False), request.user, anchors)
+        messages.success(request, "Circle saved; coverage updated.")
+        return redirect("membership:circles")
+    if posted and not saving:
+        form.errors.clear()  # still choosing people: don't nag about unfinished fields
     matches = []
-    if q := request.GET.get("find"):
+    q = (request.POST.get("find") or "").strip() if posted else ""
+    if q:
         rows = filtered_people(viewer_for(request), {"q": q})[:10]
         matches = [person_ref(p, Level(p.disclosure)) for p in rows]
     return render(
@@ -405,9 +444,10 @@ def circle_edit(request, pk=None):
         {
             "form": form,
             "circle": circle,
-            "anchors": anchors,
+            "editing": pk is not None,
+            "anchors": [person_ref(a, Level.FULL) for a in anchors],
             "matches": matches,
-            "extra_anchor": request.GET.get("add"),
+            "find": q,
         },
     )
 

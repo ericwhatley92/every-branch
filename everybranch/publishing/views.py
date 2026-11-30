@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
+from everybranch.core.ids import safe_next, uuid_or_404
 from everybranch.genealogy.models import Person
 from everybranch.genealogy.presenters import person_ref
 from everybranch.genealogy.views import filtered_people
@@ -111,7 +112,7 @@ def article_links(request, pk):
         raise PermissionDenied
     viewer = viewer_for(request)
     if pid := request.POST.get("person"):
-        person = get_object_or_404(Person, pk=pid)
+        person = get_object_or_404(Person, pk=uuid_or_404(pid))
         if access_level(viewer, person) < Level.MINIMAL:
             raise Http404
         if request.POST.get("remove"):
@@ -119,7 +120,9 @@ def article_links(request, pk):
         else:
             article.people.add(person)
     if mid := request.POST.get("image"):
-        article.featured_image = get_object_or_404(visible_items(viewer, MediaItem), pk=mid)
+        article.featured_image = get_object_or_404(
+            visible_items(viewer, MediaItem), pk=uuid_or_404(mid)
+        )
         article.save(update_fields=["featured_image"])
     return redirect("publishing:article", article.pk)
 
@@ -150,7 +153,7 @@ def request_publish(request, kind, target_id):
         )
     except services.PublishError as exc:
         messages.error(request, f"It can't be published: {exc}")
-    return redirect(request.POST.get("next") or "home:dashboard")
+    return redirect(safe_next(request, reverse("home:dashboard")))
 
 
 # --- publisher's desk ---------------------------------------------------------------------

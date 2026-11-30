@@ -1,0 +1,68 @@
+{% extends "layouts/editorial.html" %}
+{% block title %}{% if editing %}Edit {{ branch.name }}{% else %}New branch{% endif %}{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'genealogy:branch_manage' %}">Branches</a></p>
+  <h1>{% if editing %}Edit {{ branch.name }}{% else %}New branch{% endif %}</h1>
+  <form method="post" novalidate class="stack contribution-form">
+    {% csrf_token %}
+    {# Pressing Enter runs a search rather than whichever button happens to come first. #}
+    <button type="submit" name="action" value="find" class="visually-hidden" tabindex="-1" aria-hidden="true">Find</button>
+    {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form.visible_fields %}
+      {% if field.field.widget.input_type == "checkbox" %}<label class="check">{{ field }} {{ field.label }}</label>
+      {% else %}{% include "partials/form_field.html" %}{% endif %}
+    {% endfor %}
+
+    <fieldset class="evidence-fields">
+      <legend>Who is in it?</legend>
+      <p class="field__help">For “descendants” or “ancestors”, choose the person the branch starts from. For a hand-picked group, add each person.</p>
+      {% if anchor %}
+        <p>Starts from <strong>{{ anchor.name }}</strong> <span class="muted">{{ anchor.life }}</span></p>
+        <input type="hidden" name="anchor" value="{{ anchor.id }}">
+      {% else %}
+        <p class="muted">No starting person chosen yet.</p>
+      {% endif %}
+      {% if curated %}
+        <p class="field__label">Hand-picked people</p>
+        <ul class="dash-list">
+          {% for p in curated %}
+            <li><input type="hidden" name="people" value="{{ p.id }}">{{ p.name }} <span class="muted">{{ p.life }}</span>
+              <button type="submit" class="button button--quiet" name="remove_person" value="{{ p.id }}">Remove<span class="visually-hidden"> {{ p.name }}</span></button></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      <label for="branch-find">Find a person</label>
+      <div class="search-form__row">
+        <input type="search" id="branch-find" name="find" value="{{ find }}">
+        <button type="submit" class="button button--quiet" name="action" value="find">Find</button>
+      </div>
+      {% if find %}
+        {% if matches %}
+          <ul class="dash-list">
+            {% for ref in matches %}
+              <li>{{ ref.name }} <span class="muted">{{ ref.life }}</span>
+                <button type="submit" class="button button--quiet" name="set_anchor" value="{{ ref.id }}">Start from them<span class="visually-hidden"> ({{ ref.name }})</span></button>
+                <button type="submit" class="button button--quiet" name="add_person" value="{{ ref.id }}">Add to hand-picked<span class="visually-hidden"> ({{ ref.name }})</span></button>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">No one matches “{{ find }}”.</p>
+        {% endif %}
+      {% endif %}
+    </fieldset>
+
+    <div class="button-row">
+      <button type="submit" class="button button--primary" name="action" value="save">Save branch</button>
+      <a class="button" href="{% url 'genealogy:branch_manage' %}">Cancel</a>
+    </div>
+  </form>
+  {% if editing %}
+    <form method="post" action="{% url 'genealogy:branch_delete' branch.pk %}" class="panel">
+      {% csrf_token %}
+      <h2>Remove this branch</h2>
+      <p>Removing a branch only removes this way of browsing. Nobody in the tree is changed.</p>
+      <button type="submit" class="button button--danger">Remove “{{ branch.name }}”</button>
+    </form>
+  {% endif %}
+{% endblock %}

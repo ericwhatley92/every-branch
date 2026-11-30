@@ -6,7 +6,8 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from everybranch.genealogy.models import Fact, Person, ReviewStatus
+from everybranch.core.ids import uuid_or_404
+from everybranch.genealogy.models import Fact, FactType, Person, ReviewStatus
 from everybranch.genealogy.presenters import person_ref
 from everybranch.genealogy.views import filtered_people
 from everybranch.policy import Cap, has_cap, require_cap
@@ -124,7 +125,9 @@ def suggest_fact(request, pk):
     privileged = _privileged(request, person)
     fact = None
     if fid := request.GET.get("fact") or request.POST.get("fact_id"):
-        fact = get_object_or_404(Fact, pk=fid, person=person, review_status=ReviewStatus.ACCEPTED)
+        fact = get_object_or_404(
+            Fact, pk=uuid_or_404(fid), person=person, review_status=ReviewStatus.ACCEPTED
+        )
         if not fact_visible(viewer, fact, Level.FULL, privileged):
             raise Http404
     form = FactForm(
@@ -203,6 +206,128 @@ def add_relative(request, pk):
 
 
 QUICK_ADD_REASON = "Added from the family tree"
+QUICK_EDIT_REASON = "Suggested from the family tree"
+QUICK_EDIT_EVENTS = (("birth", FactType.BIRTH), ("death", FactType.DEATH))
+
+
+def _preferred_fact(viewer, person, fact_type, privileged):
+    fact = (
+        Fact.objects.filter(
+            person=person,
+            fact_type=fact_type,
+            is_preferred=True,
+            review_status=ReviewStatus.ACCEPTED,
+        )
+        .select_related("place")
+        .first()
+    )
+    if fact and fact_visible(viewer, fact, Level.FULL, privileged):
+        return fact
+    return None
+
+
+@require_cap(Cap.CONTRIBUTE)
+def quick_edit(request, pk):
+    """The family tree's in-place editor for a person's basics (birth and death).
+
+    GET: the current values and links to the fuller forms. POST: one contribution with a
+    correction (or a new detail) for each field that changed — reviewed like any other.
+    """
+    from django.http import JsonResponse
+    from django.urls import reverse
+
+    person, viewer = _contributable_person(request, pk)
+    privileged = _privileged(request, person)
+    facts = {key: _preferred_fact(viewer, person, ft, privileged) for key, ft in QUICK_EDIT_EVENTS}
+
+    if request.method == "GET":
+
+        def current(fact):
+            if fact is None:
+                return {"date": "", "place": ""}
+            return {
+                "date": fact.date.display() if fact.date.is_known else "",
+                "place": str(fact.place) if fact.place else "",
+            }
+
+        def url(name, query=""):
+            return reverse(name, args=[person.pk]) + query
+
+        def scrapbook(section):
+            return reverse(f"scrapbook:{section}_add") + f"?person={person.pk}"
+
+        return JsonResponse(
+            {
+                "name": person_ref(person, Level.FULL).name,
+                "living": person.privacy_tier != "historical",
+                **{key: current(fact) for key, fact in facts.items()},
+                "links": [
+                    {"label": "Add another life event", "url": url("contributions:suggest_fact")},
+                    {"label": "Add another name", "url": url("contributions:add_name")},
+                    {"label": "Add a source", "url": url("contributions:add_source")},
+                    {"label": "Share a memory or story", "url": scrapbook("stories")},
+                    {"label": "Add a photo or document", "url": scrapbook("album")},
+                    {"label": "Add a recipe", "url": scrapbook("kitchen")},
+                ],
+            }
+        )
+
+    changes, errors = [], []
+    reason = (request.POST.get("reason") or "").strip() or QUICK_EDIT_REASON
+    for key, fact_type in QUICK_EDIT_EVENTS:
+        date = (request.POST.get(f"{key}_date") or "").strip()
+        place = (request.POST.get(f"{key}_place") or "").strip()
+        if request.POST.get(f"{key}_changed") != "1" or not (date or place):
+            continue
+        form = FactForm(
+            {"fact_type": fact_type, "date": date, "place": place, "reason": reason},
+            user_is_privileged=privileged,
+        )
+        if not form.is_valid():
+            label = "Born" if key == "birth" else "Died"
+            errors += [f"{label}: {e}" for errs in form.errors.values() for e in errs]
+            continue
+        if facts[key]:
+            changes.append(
+                {"op": Op.CORRECT_FACT, "target_fact": facts[key], "payload": form.payload()}
+            )
+        else:
+            changes.append({"op": Op.ADD_FACT, "target_person": person, "payload": form.payload()})
+    if errors:
+        return JsonResponse({"ok": False, "errors": errors}, status=400)
+    if not changes:
+        return JsonResponse({"ok": False, "errors": ["Nothing has changed."]}, status=400)
+    approve_now = bool(request.POST.get("approve_now")) and has_cap(
+        request.user, Cap.REVIEW_GENEALOGY
+    )
+    try:
+        with transaction.atomic():
+            changeset = services.create_changeset(
+                submitter=request.user,
+                title=f"Corrections to {person} from the family tree",
+                reason=reason,
+                subject=person,
+                changes=changes,
+            )
+            if approve_now:
+                for change in changeset.changes.order_by("sort_order"):
+                    services.approve(
+                        change, request.user, ops.Decision(), "Approved from the family tree"
+                    )
+    except ops.ChangeError as exc:
+        return JsonResponse({"ok": False, "errors": [str(exc)]}, status=400)
+    return JsonResponse(
+        {
+            "ok": True,
+            "approved": approve_now,
+            "message": (
+                f"Saved. {person}'s details are updated."
+                if approve_now
+                else "Thank you! A family historian will review your suggestion."
+            ),
+            "changeset": reverse("contributions:detail", args=[changeset.pk]),
+        }
+    )
 
 
 @require_POST
@@ -493,13 +618,19 @@ def _get_visible_changeset(request, pk) -> ChangeSet:
 def detail(request, pk):
     changeset = _get_visible_changeset(request, pk)
     is_reviewer = has_cap(request.user, Cap.REVIEW_GENEALOGY)
+    viewer = viewer_for(request)
+
+    def fact_ok(fact):
+        level = access_level(viewer, fact.person)
+        return fact_visible(viewer, fact, level, is_privileged_for(viewer, fact.person))
+
     items = []
     for change in changeset.changes.select_related("target_person", "target_fact"):
         items.append(
             {
                 "change": change,
                 "description": ops.describe(change),
-                "current": ops.current_value(change),
+                "current": ops.current_value(change, fact_ok),
                 "proposed": ops.proposed_value(change),
                 "issues": ops.validate(change) if change.status == ChangeStatus.PENDING else [],
                 "stale": ops.stale_reason(change) if change.status == ChangeStatus.PENDING else "",
@@ -551,7 +682,7 @@ def act(request, pk):
             messages.success(request, "Your question has been sent to the contributor.")
         elif action.startswith(("approve:", "reject:", "revert:")):
             verb, change_id = action.split(":", 1)
-            change = get_object_or_404(changeset.changes, pk=change_id)
+            change = get_object_or_404(changeset.changes, pk=uuid_or_404(change_id))
             form = ReviewForm(request.POST, prefix=str(change.pk))
             form.is_valid()
             data = form.cleaned_data if form.is_valid() else {}

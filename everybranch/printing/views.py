@@ -4,6 +4,7 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from everybranch.core.ids import is_uuid
 from everybranch.genealogy.models import Branch, Person
 from everybranch.genealogy.presenters import person_ref
 from everybranch.genealogy.views import filtered_people
@@ -50,7 +51,7 @@ def print_center(request):
     viewer = viewer_for(request)
     person = None
     if pid := request.GET.get("person") or request.POST.get("person_id"):
-        candidate = Person.objects.filter(pk=pid).first()
+        candidate = Person.objects.filter(pk=pid).first() if is_uuid(pid) else None
         if candidate and access_level(viewer, candidate) >= Level.BASIC:
             person = candidate
     if request.method == "POST":
@@ -106,6 +107,9 @@ def print_center(request):
             if p.disclosure >= Level.BASIC
         ]
     jobs = PrintJob.objects.filter(requested_by=request.user).exclude(kind=JobKind.ARCHIVE)[:30]
+    pending = any(j.status in ("queued", "running") for j in jobs)
+    if request.GET.get("partial") == "jobs":  # polled by print-status.js
+        return render(request, "printing/_jobs.html", {"jobs": jobs, "pending": pending})
     return render(
         request,
         "printing/center.html",
@@ -147,8 +151,12 @@ def archive(request):
     )[:50]
     return render(
         request,
-        "printing/archive.html",
-        {"jobs": jobs, "pending": any(j.status in ("queued", "running") for j in jobs)},
+        "printing/_jobs.html" if request.GET.get("partial") == "jobs" else "printing/archive.html",
+        {
+            "jobs": jobs,
+            "pending": any(j.status in ("queued", "running") for j in jobs),
+            "show_requester": True,
+        },
     )
 
 

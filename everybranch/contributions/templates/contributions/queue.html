@@ -29,9 +29,9 @@
     </div>
     {% if page.has_other_pages %}
       <nav class="pagination" aria-label="Queue pages">
-        {% if page.has_previous %}<a href="?status={{ status }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
+        {% if page.has_previous %}<a data-scroll-top href="?status={{ status }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}
         <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
-        {% if page.has_next %}<a href="?status={{ status }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}
+        {% if page.has_next %}<a data-scroll-top href="?status={{ status }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}
       </nav>
     {% endif %}
   {% else %}

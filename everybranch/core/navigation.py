@@ -93,6 +93,12 @@ EDITORIAL = [
         "Family Circles", "membership:circles", frozenset({Cap.MANAGE_MEMBERS}), group="People"
     ),
     NavEntry(
+        "Branches",
+        "genealogy:branch_manage",
+        frozenset({Cap.REVIEW_GENEALOGY}),
+        group="Records",
+    ),
+    NavEntry(
         "Audit History",
         "audit:history",
         frozenset({Cap.VIEW_FULL_AUDIT, Cap.VIEW_GENEALOGY_AUDIT}),

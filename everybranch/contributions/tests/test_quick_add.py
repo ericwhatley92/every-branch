@@ -48,6 +48,16 @@ def test_contributor_adds_a_parent_and_sees_it_pending_in_the_tree(signed_in, fa
     assert "tree-node--pending" in page and "Testa Quayleford" in page
 
 
+def test_married_surname_is_kept_with_the_suggestion(signed_in, family, person):
+    client = signed_in("contributor@example.test")
+    client.post(
+        quick_add(person("Harold Whitlow").pk), {**NEW_PARENT, "married_surname": "Fernhollow"}
+    )
+    change = ProposedChange.objects.get(payload__given="Testa")
+    assert change.payload["surname"] == "Quayleford"
+    assert change.payload["married_surname"] == "Fernhollow"
+
+
 def test_other_members_do_not_see_someone_elses_pending_box(signed_in, family, person):
     harold = person("Harold Whitlow")
     signed_in("contributor@example.test").post(quick_add(harold.pk), NEW_PARENT)

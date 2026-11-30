@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.http import HttpResponse
 
 CONTENT_SECURITY_POLICY = "; ".join(
     [
@@ -14,6 +15,32 @@ CONTENT_SECURITY_POLICY = "; ".join(
         "frame-ancestors 'none'",
     ]
 )
+
+
+SWAP_HEADER = "HTTP_X_EVERYBRANCH_SWAP"
+
+
+class SamePageUpdateMiddleware:
+    """Support for same-page updates (ADR-0006, static/js/page-swap.js).
+
+    A background request can't see a redirect before the browser follows it, and following it
+    in the background would use up the one-time "Saved." messages. So for those requests a
+    redirect is reported instead: 204 with ``X-EveryBranch-Location``. The script then either
+    updates the current page in place or navigates there normally.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if request.META.get(SWAP_HEADER) == "1" and response.status_code in (301, 302, 303, 307):
+            location = response.headers.get("Location", "")
+            reported = HttpResponse(status=204)
+            reported.headers["X-EveryBranch-Location"] = location
+            reported.cookies = response.cookies  # e.g. a new session after signing in
+            return reported
+        return response
 
 
 class SecurityHeadersMiddleware:

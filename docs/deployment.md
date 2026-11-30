@@ -97,7 +97,7 @@ fly secrets set DJANGO_SETTINGS_MODULE=config.settings.production SECRET_KEY=…
 app = "everybranch-worker"
 [build]
   dockerfile = "Dockerfile"
-  build-target = "base"
+  build-target = "production"   # slim, non-root image with gunicorn (see Dockerfile)
 [deploy]
   release_command = "python manage.py migrate --noinput"
 [processes]
@@ -107,6 +107,21 @@ app = "everybranch-worker"
 ```
 
 Run **one** worker to start; it's safe to add more (jobs are claimed with `SKIP LOCKED`). The worker also refreshes privacy tiers daily, as people turn 18 or pass 100 years since birth.
+
+### Alternative: run everything in containers
+
+If you'd rather not use Vercel, the same `production` image runs the website too
+(`gunicorn` is its default command) on Fly.io, Render, Railway or any VPS:
+
+```bash
+docker build --target production -t everybranch .
+docker run --env-file .env.production -p 8000:8000 everybranch            # web
+docker run --env-file .env.production everybranch python manage.py run_worker  # worker
+docker run --env-file .env.production everybranch python manage.py migrate --noinput
+```
+
+The image runs as an unprivileged user, contains no development tools or test code, and has
+its static files collected at build time (served by WhiteNoise).
 
 ## 7. Known limits on Vercel and how they're handled
 

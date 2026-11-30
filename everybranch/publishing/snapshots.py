@@ -268,7 +268,10 @@ def person(obj: Person) -> Draft:
                     "that label."
                 )
     timeline.sort(key=lambda t: t["sort"])
-    rel = relatives_of(obj)
+    from everybranch.policy.people import RelationshipFilter
+
+    # Public pages never show restricted relationships (nor siblings inferred through them).
+    rel = relatives_of(obj, RelationshipFilter(None))
 
     def refs(people):
         return [r for r in (public_person(p) for p in people) if r]

@@ -16,5 +16,4 @@
     <input type="text" id="invite-link" value="{{ link }}" readonly aria-label="Invitation link">
   </div>
   <p class="notice-inline">For security, we don't keep a copy of this link. If it gets lost, create a new one from <a href="{% url 'membership:invite' %}">your invitations</a>. The old one will stop working.</p>
-  <script src="{% static 'js/copy.js' %}" defer></script>
 {% endblock %}

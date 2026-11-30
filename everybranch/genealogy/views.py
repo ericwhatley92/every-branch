@@ -232,7 +232,11 @@ def branch_list(request):
         if branch.anchor:
             anchor = person_ref(branch.anchor, _level_of(viewer, branch.anchor))
         items.append({"branch": branch, "count": count, "anchor": anchor})
-    return render(request, "genealogy/branches.html", {"items": items})
+    return render(
+        request,
+        "genealogy/branches.html",
+        {"items": items, "can_manage": has_cap(request.user, Cap.REVIEW_GENEALOGY)},
+    )
 
 
 def _level_of(viewer, person):
@@ -257,5 +261,6 @@ def branch_detail(request, slug):
             "page": page,
             "rows": _directory_rows(viewer, page.object_list),
             "anchor": anchor,
+            "can_manage": has_cap(request.user, Cap.REVIEW_GENEALOGY),
         },
     )

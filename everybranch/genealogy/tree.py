@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from everybranch.policy.people import Level, Viewer, access_levels
+from everybranch.policy.people import Level, RelationshipFilter, Viewer, access_levels
 
 from . import graph
 from .models import UNCERTAIN, ParentKind, Person, Sex
@@ -117,6 +117,7 @@ def _bfs(viewer, root, generations, certain_only, direction, editable):
     root_node = Node("n0", person_ref(root, levels[root.pk]), 0)
     root_node.can_edit = editable and levels[root.pk] == Level.FULL
     nodes = [root_node]
+    visible = RelationshipFilter(viewer)
     first_seen = {root.pk: root_node.key}
     frontier: list[tuple[Node, Person]] = [(root_node, root)]
     truncated = False
@@ -130,15 +131,18 @@ def _bfs(viewer, root, generations, certain_only, direction, editable):
         if not expandable:
             break
         ids = [p.pk for _, p in expandable]
+        # Restricted relationships the viewer may not see are left out, and don't count
+        # towards "missing parent" gaps either (a gap mustn't hint at a hidden parent's absence).
         if direction == "ancestors":
             links = graph.parent_links(ids, certain_only).select_related("parent")
-            pairs = [(lk.child_id, lk.parent, lk) for lk in links]
+            pairs = [(lk.child_id, lk.parent, lk) for lk in links if visible.link(lk)]
             all_counts: dict = {}
             for lk in graph.parent_links(ids):
-                all_counts[lk.child_id] = all_counts.get(lk.child_id, 0) + 1
+                if visible.link(lk):
+                    all_counts[lk.child_id] = all_counts.get(lk.child_id, 0) + 1
         else:
             links = graph.child_links(ids, certain_only).select_related("child")
-            pairs = [(lk.parent_id, lk.child, lk) for lk in links]
+            pairs = [(lk.parent_id, lk.child, lk) for lk in links if visible.link(lk)]
         if gen > generations:
             has_more = {owner for owner, _, _ in pairs}
             for node, person in expandable:
@@ -207,7 +211,10 @@ def _bfs(viewer, root, generations, certain_only, direction, editable):
 def _attach_partners(viewer: Viewer, nodes: list[Node]) -> None:
     ids = [n.ref.id for n in nodes if n.ref and n.ref.id and n.duplicate_of is None]
     partners: dict = {}
+    visible = RelationshipFilter(viewer)
     for union in graph.unions_of(ids):
+        if not visible.union(union):
+            continue
         for me, other in ((union.partner_a, union.partner_b), (union.partner_b, union.partner_a)):
             if me and other and str(me.pk) in ids:
                 partners.setdefault(str(me.pk), []).append(other)
