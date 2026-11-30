@@ -29,6 +29,23 @@ def uuids(values) -> list:
     return [v for v in values if is_uuid(v)]
 
 
+def client_ip(request) -> str:
+    """The visitor's address. Behind a proxy (Vercel, a load balancer) REMOTE_ADDR is the
+    proxy's, so with TRUSTED_PROXY_COUNT = n we take the n-th address from the right of
+    X-Forwarded-For — the one our own proxy saw. Addresses further left can be forged."""
+    from django.conf import settings
+
+    count = getattr(settings, "TRUSTED_PROXY_COUNT", 0)
+    forwarded = [
+        part.strip()
+        for part in request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")
+        if part.strip()
+    ]
+    if count and len(forwarded) >= count:
+        return forwarded[-count]
+    return request.META.get("REMOTE_ADDR", "unknown")
+
+
 def safe_next(request, fallback: str) -> str:
     """A ``next`` target only if it stays on this site; otherwise the fallback."""
     target = request.POST.get("next") or request.GET.get("next") or ""

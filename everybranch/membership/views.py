@@ -31,7 +31,9 @@ REQUESTS_PER_HOUR = 5
 
 
 def _client_ip(request) -> str:
-    return request.META.get("REMOTE_ADDR", "unknown")
+    from everybranch.core.ids import client_ip
+
+    return client_ip(request)
 
 
 # --- public ------------------------------------------------------------------------------------

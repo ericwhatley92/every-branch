@@ -46,6 +46,7 @@ Set these in **both** Vercel (Project → Settings → Environment Variables) an
 | `STORAGE_ACCESS_KEY_ID` / `STORAGE_SECRET_ACCESS_KEY` | from R2/S3 | a key limited to this bucket |
 | `STORAGE_REGION` | `auto` (R2) / `us-east-1` | |
 | `REDIS_URL` | `rediss://default:…@…upstash.io:6379` | shared cache |
+| `TRUSTED_PROXY_COUNT` | `1` (Vercel; default) | proxies in front of the app, so rate limits see the visitor's real address |
 | `EMAIL_HOST` / `EMAIL_PORT` / `EMAIL_HOST_USER` / `EMAIL_HOST_PASSWORD` | `smtp.resend.com` / `587` / `resend` / API key | |
 | `DEFAULT_FROM_EMAIL` | `EveryBranch <hello@everybranch.com>` | verify the domain with the email provider (SPF/DKIM) |
 | `MAX_UPLOAD_MB` | `4` on **Vercel** | Vercel limits request bodies to ~4.5 MB (see §7) |

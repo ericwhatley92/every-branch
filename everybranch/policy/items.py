@@ -67,7 +67,12 @@ def visible_items(viewer: Viewer, model) -> QuerySet:
     hidden = hidden_people(viewer)
     about_hidden = Q(pk__in=[])
     for path in paths:
-        about_hidden |= Q(pk__in=model.objects.filter(**{f"{path}__in": hidden}).values("pk"))
+        about = {f"{path}__in": hidden}
+        if path.startswith("person_tags"):
+            # Only confirmed tags count: anyone may *suggest* a tag, and a suggestion mustn't
+            # be able to hide someone else's photo from the family.
+            about["person_tags__status"] = "confirmed"
+        about_hidden |= Q(pk__in=model.objects.filter(**about).values("pk"))
     return qs.filter(own | (allowed & Q(moderation=Moderation.VISIBLE) & ~about_hidden))
 
 

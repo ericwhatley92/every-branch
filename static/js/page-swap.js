@@ -81,14 +81,44 @@
   // Fetch a page and show it: in place when it's this page, otherwise as a normal navigation.
   // The server reports redirects (204 + X-EveryBranch-Location) rather than following them,
   // so the work of a POST is never repeated and one-time messages are shown where they belong.
+  var TIMEOUT_MS = 30000;
+  var shownUrl = location.pathname + location.search;  // what <main> currently shows
+
+  function showError(text) {
+    // Keep everything the person typed; just say what happened, at the top of the page.
+    var m = main();
+    var old = m.querySelector(".messages--swap");
+    if (old) old.remove();
+    var box = document.createElement("div");
+    box.className = "messages messages--swap";
+    box.setAttribute("role", "alert");
+    var p = document.createElement("p");
+    p.className = "message message--error";
+    p.textContent = text;
+    box.appendChild(p);
+    m.insertBefore(box, m.firstChild);
+  }
+
+  function failed(init, url, text) {
+    if (init.method === "GET") location.assign(url.href);  // nothing to lose: load it normally
+    else showError(text);
+  }
+
   function go(url, init, opts) {
     if (busy) return;
     busy = true;
     document.documentElement.classList.add("is-updating");
     init.credentials = "same-origin";
     init.headers = { "X-Requested-With": "fetch", "X-EveryBranch-Swap": "1" };
+    var controller = window.AbortController ? new AbortController() : null;
+    var timer = null;
+    if (controller) {
+      init.signal = controller.signal;
+      timer = setTimeout(function () { controller.abort(); }, TIMEOUT_MS);
+    }
     fetch(url.href, init)
       .then(function (response) {
+        clearTimeout(timer);
         var redirect = response.headers.get("X-EveryBranch-Location");
         if (redirect !== null) {
           var target = new URL(redirect || location.href, url.href);
@@ -103,41 +133,63 @@
         var type = response.headers.get("Content-Type") || "";
         var finalUrl = new URL(response.url || url.href);
         if (type.indexOf("text/html") !== 0 || !samePage(finalUrl)) {
-          // A download or something unexpected: let the browser load it normally.
-          if (init.method === "GET") location.assign(finalUrl.href);
-          else location.reload();
+          // A download or something unexpected (e.g. "file too large" from a proxy).
+          finish();
+          if (response.status === 413) failed(init, finalUrl, "That file is too large to upload here.");
+          else failed(init, finalUrl, "Something went wrong (" + response.status + "). Nothing you typed has been lost — please try again.");
           return;
         }
         return response.text().then(function (html) {
           var push = opts.push && init.method === "GET" && finalUrl.href !== location.href;
-          if (!swap(html, finalUrl.href, { push: push, scrollTop: opts.scrollTop })) {
-            if (init.method === "GET") location.assign(finalUrl.href);
-            else location.reload();
-          }
+          var ok = swap(html, finalUrl.href, { push: push, scrollTop: opts.scrollTop });
           finish();
+          if (ok) shownUrl = location.pathname + location.search;
+          else failed(init, finalUrl, "Something went wrong (" + response.status + "). Nothing you typed has been lost — please try again.");
         });
       })
       .catch(function () {
+        clearTimeout(timer);
         finish();
-        // Network trouble: fall back to an ordinary page load for GETs.
-        if (init.method === "GET") location.assign(url.href);
+        failed(init, url, "We couldn't reach the archive. Check your connection — nothing you typed has been lost.");
       });
   }
+
+  // Browsers before 2023 ignore the submitter in new FormData(form, submitter), or don't
+  // report evt.submitter at all, so remember the last button clicked and add it by hand.
+  var submitterSupported = (function () {
+    try {
+      var f = document.createElement("form");
+      var b = document.createElement("button");
+      b.name = "probe";
+      b.value = "1";
+      f.appendChild(b);
+      return new FormData(f, b).get("probe") === "1";
+    } catch (e) { return false; }
+  })();
+  var lastClicked = null;
+  document.addEventListener("click", function (evt) {
+    var b = evt.target.closest && evt.target.closest("button, input[type=submit], input[type=image]");
+    lastClicked = b && b.form ? b : null;
+  }, true);
 
   document.addEventListener("submit", function (evt) {
     var form = evt.target;
     if (evt.defaultPrevented || disabled() || form.hasAttribute("data-full-reload")) return;
     if (form.target && form.target !== "_self") return;
-    var submitter = evt.submitter;
+    var submitter = evt.submitter || (lastClicked && lastClicked.form === form ? lastClicked : null);
+    lastClicked = null;
     var method = ((submitter && submitter.getAttribute("formmethod")) || form.method || "get").toUpperCase();
     var action = new URL((submitter && submitter.getAttribute("formaction")) || form.getAttribute("action") || location.href, location.href);
     if (!samePage(action)) return;
+    evt.preventDefault();
+    if (busy) return;  // one update at a time (also stops double submits)
     var data;
-    try { data = new FormData(form, submitter || undefined); } catch (e) {
+    if (submitterSupported && submitter) {
+      data = new FormData(form, submitter);
+    } else {
       data = new FormData(form);
       if (submitter && submitter.name) data.append(submitter.name, submitter.value);
     }
-    evt.preventDefault();
     if (method === "GET") {
       var url = new URL(action.href);
       url.search = new URLSearchParams(data).toString();
@@ -160,8 +212,11 @@
     go(url, { method: "GET" }, { push: true, scrollTop: a.hasAttribute("data-scroll-top") });
   });
 
-  window.addEventListener("popstate", function (evt) {
-    if (!evt.state || !evt.state.swapped || disabled()) return;
+  window.addEventListener("popstate", function () {
+    if (disabled()) return;
+    // Entries from in-page links (#main) have no state; only refetch when the page itself
+    // (path + query) differs from what's on screen, not when just the #fragment changed.
+    if (location.pathname + location.search === shownUrl) return;
     go(new URL(location.href), { method: "GET" }, { push: false, scrollTop: false });
   });
   history.replaceState({ swapped: true }, "", location.href);

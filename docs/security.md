@@ -28,6 +28,16 @@ What protects the family archive, and how each part is checked. Privacy *rules* 
 - Run `make test` and `make e2e`; run `python manage.py check --deploy` with production settings
   before a release.
 
+## Known limitations
+
+- **PDF metadata.** Photos are re-encoded without metadata, but uploaded PDFs are served as
+  uploaded (sandboxed, never inline scripts), so a PDF's author/creator fields reach members
+  who can see it. Members are told to check scans before uploading; stripping PDF metadata
+  at upload is on the backlog.
+- **Proxy addresses.** Rate limits and sign-in lockouts use the visitor's address from
+  `X-Forwarded-For`, trusting `TRUSTED_PROXY_COUNT` proxies (1 on Vercel). Set it to match
+  your hosting, or addresses can be forged (too high) or everyone shares one limit (too low).
+
 ## Not done yet (tracked in docs/CHECKLIST.md)
 
 - Two-factor sign-in for administrators.

@@ -138,6 +138,17 @@ Printing runs in a separate worker (`manage.py run_worker`, Compose `worker` ser
 - [x] Tree: "continue" arrows inside the SVG work; list view shows gaps/pending properly; quick-add "approve now" is atomic
 - [ ] Reverting a correction after a later correction was accepted should warn (staleness check) — follow-up
 
+## Bug hunt 2 (2026-11-29)
+- [x] Branch membership and family books ignore restricted relationships (graph walks take `shown_only`)
+- [x] Only an item's owner (or a moderator) can link people to stories/recipes/mysteries; suggested photo tags no longer hide a photo — only confirmed ones count
+- [x] Directory "sort by birth" orders by full date / year / not at all, matching what each row may show
+- [x] Access requests lock and refuse a second decision (no "declined" email after approval)
+- [x] Same-page updates: works with older browsers' submit buttons; failed saves keep what was typed and show an error; 30 s timeout; Back after an in-page link
+- [x] Wiki page titled "New" opens; over-long usernames refused; stale "running" print jobs requeued after 30 min
+- [x] Rate limits use the visitor's real address behind a proxy (`TRUSTED_PROXY_COUNT`; also for login lockouts)
+- [x] Help links to Editor's Desk guides hidden from members who can't read them
+- [ ] Strip metadata from uploaded PDFs (documented as a known limitation in docs/security.md)
+
 ## Slice 7 — Hardening
 - [x] Automated accessibility audit over public, member, editorial, life-page and tree pages (lang, titles, one h1, skip link, labels, accessible names, alt text, unique ids) — docs/accessibility.md
 - [ ] Manual accessibility pass with a screen reader and keyboard (checklist in docs/accessibility.md; needs a person)

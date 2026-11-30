@@ -121,8 +121,13 @@ def wiki_page(request, slug):
     )
 
 
+RESERVED_SLUGS = {"new"}  # /family/help/wiki/new/ is the "new page" form
+
+
 def _unique_slug(title: str) -> str:
     base = slugify(title)[:70] or "page"
+    if base in RESERVED_SLUGS:
+        base = f"{base}-page"
     slug, n = base, 2
     while WikiPage.objects.filter(slug=slug).exists():
         slug, n = f"{base}-{n}", n + 1

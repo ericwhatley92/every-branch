@@ -16,5 +16,9 @@
   {% else %}
     <p class="muted">No relatives linked yet.</p>
   {% endif %}
-  {% include "scrapbook/_people_picker.html" with heading="Link a relative" action="add" %}
+  {% if can_edit %}
+    {% include "scrapbook/_people_picker.html" with heading="Link a relative" action="add" %}
+  {% else %}
+    <p class="muted small">Know who else this is about? Leave a comment and whoever added it can link them.</p>
+  {% endif %}
 </section>

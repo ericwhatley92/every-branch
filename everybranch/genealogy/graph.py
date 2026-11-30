@@ -9,7 +9,7 @@ from collections.abc import Iterable
 from django.db import connection
 from django.db.models import Q
 
-from .models import UNCERTAIN, ParentChild, ReviewStatus, Union
+from .models import UNCERTAIN, ParentChild, ReviewStatus, Union, Visibility
 
 ACCEPTED = ReviewStatus.ACCEPTED
 DEFAULT_MAX_DEPTH = 200  # safety bound for "unlimited" traversals
@@ -46,18 +46,29 @@ def _walk(start_ids, step, max_depth):
     return seen - set(start_ids)
 
 
-def descendant_ids(start_ids: Iterable, max_depth: int | None = None) -> set:
+def _shown(qs, shown_only: bool):
+    """``shown_only``: leave out restricted relationships. Used wherever the result is shown
+    or printed for others (branch membership, books), so a hidden link can't be inferred from
+    who appears. Integrity checks keep seeing every link."""
+    return qs.exclude(visibility=Visibility.RESTRICTED) if shown_only else qs
+
+
+def descendant_ids(
+    start_ids: Iterable, max_depth: int | None = None, shown_only: bool = False
+) -> set:
     return _walk(
         set(start_ids),
-        lambda ids: child_links(ids).values_list("child_id", flat=True),
+        lambda ids: _shown(child_links(ids), shown_only).values_list("child_id", flat=True),
         max_depth,
     )
 
 
-def ancestor_ids(start_ids: Iterable, max_depth: int | None = None) -> set:
+def ancestor_ids(
+    start_ids: Iterable, max_depth: int | None = None, shown_only: bool = False
+) -> set:
     return _walk(
         set(start_ids),
-        lambda ids: parent_links(ids).values_list("parent_id", flat=True),
+        lambda ids: _shown(parent_links(ids), shown_only).values_list("parent_id", flat=True),
         max_depth,
     )
 
@@ -71,10 +82,10 @@ def unions_of(person_ids: Iterable):
     )
 
 
-def partner_ids(person_ids: Iterable) -> set:
+def partner_ids(person_ids: Iterable, shown_only: bool = False) -> set:
     ids = set(person_ids)
     found = set()
-    for union in unions_of(ids):
+    for union in _shown(unions_of(ids), shown_only):
         for pid in (union.partner_a_id, union.partner_b_id):
             if pid and pid not in ids:
                 found.add(pid)

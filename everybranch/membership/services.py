@@ -80,8 +80,7 @@ def approve_request(
     req: AccessRequest, admin, *, roles=(Role.MEMBER,), circles=(), person=None
 ) -> tuple[Invitation, str]:
     _require_admin(admin)
-    if req.status in (AccessRequest.Status.APPROVED, AccessRequest.Status.DECLINED):
-        raise MembershipError("This request has already been decided.")
+    req = _open_request(req)
     if User.objects.filter(email=req.email).exists():
         raise MembershipError("Someone with that email address already has an account.")
     invitation, token = create_invitation(
@@ -101,9 +100,19 @@ def approve_request(
     return invitation, token
 
 
+def _open_request(req: AccessRequest) -> AccessRequest:
+    """The request as it is now, locked; refuses one that was already approved or declined
+    (e.g. two administrators acting at once, or a double click)."""
+    req = AccessRequest.objects.select_for_update().get(pk=req.pk)
+    if req.status in (AccessRequest.Status.APPROVED, AccessRequest.Status.DECLINED):
+        raise MembershipError("This request has already been decided.")
+    return req
+
+
 @transaction.atomic
 def decline_request(req: AccessRequest, admin, note: str = "") -> None:
     _require_admin(admin)
+    req = _open_request(req)
     req.status = AccessRequest.Status.DECLINED
     req.admin_notes = note
     req.decided_by = admin
@@ -128,6 +137,7 @@ def decline_request(req: AccessRequest, admin, note: str = "") -> None:
 @transaction.atomic
 def ask_requester(req: AccessRequest, admin, question: str) -> None:
     _require_admin(admin)
+    req = _open_request(req)
     req.status = AccessRequest.Status.NEEDS_INFO
     req.admin_notes = (req.admin_notes + "\n\n" if req.admin_notes else "") + f"Asked: {question}"
     req.save()
@@ -350,6 +360,9 @@ USERNAME_RE = re.compile(r"^[a-z0-9]+(\.[a-z0-9]+)*$")
 def reassign_username(user: User, new: str, admin) -> None:
     _require_admin(admin)
     new = new.strip().lower()
+    limit = User._meta.get_field("username").max_length
+    if len(new) > limit:
+        raise ValidationError(f"Usernames can be at most {limit} characters.")
     if not USERNAME_RE.match(new):
         raise ValidationError("Use lower-case letters and numbers separated by dots.")
     if User.objects.filter(username=new).exclude(pk=user.pk).exists():

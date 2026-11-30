@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import traceback
+from datetime import timedelta
 
 from django.core.files.base import ContentFile
 from django.db import transaction
@@ -54,9 +55,24 @@ def render(job: PrintJob) -> tuple[bytes, str, dict]:
     return pdf, "application/pdf", {"pages": pages, "people_count": people}
 
 
+STALE_AFTER = timedelta(minutes=30)
+
+
+def requeue_stale() -> int:
+    """Jobs left "running" by a worker that crashed or was stopped go back in the queue (or
+    fail after MAX_ATTEMPTS), so they can't block someone's prints forever."""
+    cutoff = timezone.now() - STALE_AFTER
+    stale = PrintJob.objects.filter(status=PrintJob.Status.RUNNING, started_at__lt=cutoff)
+    failed = stale.filter(attempts__gte=MAX_ATTEMPTS).update(
+        status=PrintJob.Status.FAILED, error="The print worker stopped while preparing this."
+    )
+    return failed + stale.update(status=PrintJob.Status.QUEUED)
+
+
 def process(job: PrintJob) -> PrintJob:
     try:
         data, content_type, extra = render(job)
+        job.file.save(job.filename, ContentFile(data), save=False)
     except Exception as exc:  # noqa: BLE001 — record any failure on the job for the user
         log.exception("Print job %s failed", job.pk)
         job.status = (
@@ -71,7 +87,6 @@ def process(job: PrintJob) -> PrintJob:
     for key, value in extra.items():
         setattr(job, key, value)
     job.finished_at = timezone.now()
-    job.file.save(job.filename, ContentFile(data), save=False)
     job.status = PrintJob.Status.DONE
     job.save()
     if job.kind in (JobKind.ARCHIVE, JobKind.GEDCOM, JobKind.BOOK):
@@ -87,6 +102,7 @@ def process(job: PrintJob) -> PrintJob:
 
 
 def run_once() -> bool:
+    requeue_stale()
     job = claim_next()
     if job is None:
         return False

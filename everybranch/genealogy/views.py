@@ -1,5 +1,6 @@
 from django.core.paginator import Paginator
-from django.db.models import Case, CharField, F, Q, When
+from django.db.models import Case, CharField, DateField, F, Q, Value, When
+from django.db.models.functions import TruncYear
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 
@@ -69,9 +70,18 @@ def filtered_people(viewer, params, base=None):
         default=F("sort_name"),
         output_field=CharField(),
     )
+    # Likewise, sort by birth only as precisely as each row may show it: the full date for full
+    # access, the year for "basic", and not at all for first-name-only rows — otherwise a row's
+    # position between its neighbours would give away a date the viewer can't see.
+    birth_key = Case(
+        When(disclosure=int(Level.FULL), then=F("birth_sort_lo")),
+        When(disclosure=int(Level.BASIC), then=TruncYear("birth_sort_lo")),
+        default=Value(None),
+        output_field=DateField(),
+    )
     if params.get("sort") == "born":
-        return qs.order_by(F("birth_sort_lo").asc(nulls_last=True), sort_key)
-    return qs.order_by(sort_key, "birth_sort_lo")
+        return qs.order_by(birth_key.asc(nulls_last=True), sort_key, "pk")
+    return qs.order_by(sort_key, birth_key.asc(nulls_last=True), "pk")
 
 
 @require_cap(Cap.VIEW_ARCHIVE)

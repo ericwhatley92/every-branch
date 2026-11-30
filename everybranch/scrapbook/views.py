@@ -304,6 +304,10 @@ def link_person(request, section, pk):
             raise PermissionDenied
         item.people.remove(person)
     else:
+        # Linking people changes who can see an item (children outside their circle hide it),
+        # so only the person who added it, or a moderator, may do it. Others can comment.
+        if not can_edit(request.user, item):
+            raise PermissionDenied
         item.people.add(person)
     return redirect(f"scrapbook:{section}_detail", item.pk)
 

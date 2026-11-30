@@ -182,10 +182,10 @@ def book_people(scope: PrintScope, params: dict) -> tuple[list[Person], Person |
         ids = {root.pk}
         direction = params.get("direction", "ancestors")
         if direction in ("ancestors", "both"):
-            ids |= graph.ancestor_ids({root.pk}, generations)
+            ids |= graph.ancestor_ids({root.pk}, generations, shown_only=True)
         if direction in ("descendants", "both"):
-            desc = graph.descendant_ids({root.pk}, generations)
-            ids |= desc | graph.partner_ids(desc | {root.pk})
+            desc = graph.descendant_ids({root.pk}, generations, shown_only=True)
+            ids |= desc | graph.partner_ids(desc | {root.pk}, shown_only=True)
         subtitle = {
             "ancestors": f"The ancestors of {scope.card(root)['name']}",
             "descendants": f"The descendants of {scope.card(root)['name']}",
