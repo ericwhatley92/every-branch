@@ -9,7 +9,7 @@
   --ink-soft: #5a5046;
   --rule: #dccfb8;
   --forest: #2f5d3a;
-  --forest-deep: #234a2c;
+  --forest-deep: #194e28; /* the logo green */
   --forest-tint: #e4ede3;
   --gold: #8a6a1f;
   --gold-tint: #f6ecd2;
@@ -253,3 +253,4 @@ th { font-family: var(--serif); background: var(--paper-deep); }
   * { transition: none !important; animation: none !important; }
 }
 .site-footer__credit { font-size: 0.9rem; margin-bottom: 0; }
+.brand__mark { flex: none; display: block; }
