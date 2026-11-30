@@ -176,7 +176,9 @@ def tree(request):
     if pid := request.GET.get("person"):
         focal = Person.objects.filter(pk=pid).first() if _is_uuid(pid) else None
         if focal is not None and focal.merged_into_id:
-            focal = focal.merged_into
+            from .merge import resolve
+
+            focal = resolve(focal)
     elif viewer.person_id:
         focal = Person.objects.filter(pk=viewer.person_id).first()
     if focal is not None:
@@ -259,7 +261,9 @@ def _pick(viewer, params, key):
     pid = params.get(key)
     if not pid or not _is_uuid(pid):
         return None
-    candidate = Person.objects.filter(pk=pid).first()
+    from .merge import resolve
+
+    candidate = resolve(Person.objects.filter(pk=pid).first())
     if candidate is None or _level_of(viewer, candidate) < Level.MINIMAL:
         return None
     return candidate

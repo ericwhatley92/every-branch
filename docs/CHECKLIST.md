@@ -138,6 +138,15 @@ Printing runs in a separate worker (`manage.py run_worker`, Compose `worker` ser
 - [x] Tree: "continue" arrows inside the SVG work; list view shows gaps/pending properly; quick-add "approve now" is atomic
 - [ ] Reverting a correction after a later correction was accepted should warn (staleness check) — follow-up
 
+## Final bug hunt (2026-11-30)
+- [x] Relationship calculator never walks through people shown as "Private", and "half-" only counts parents the viewer can see
+- [x] Former spouses called "former husband/wife"; unmarried partners "partner"
+- [x] GEDCOM: repeated events (two occupations, residences) import instead of failing; links pass the same integrity checks as any new relationship; only accepted records count as existing; people not shown in the preview are always added as new; imports locked against double-submit; only touched people refreshed
+- [x] Merge: shared partnerships not doubled; undo restores only what merge changed; earlier merges into the duplicate follow to the survivor; clashing rows (a photo tagged with both) kept in the merge record and restored on undo; merged ids resolved wherever a person is picked
+- [x] Tree: lifting one finger after a pinch keeps panning
+- [ ] Mouse wheel over the tree zooms (as requested) and so can't scroll the page there — revisit if it gets in the way
+- [ ] Duplicate suggestions scan each surname group pairwise; fine for family-sized archives, move to a background job beyond ~10k people
+
 ## Mobile polish (2026-11-29)
 - [x] Header folds into a Menu button on phones (one row instead of a third of the screen)
 - [x] Tree on phones: options summarised in one line, readable starting zoom, pinch-to-zoom, wrapping legend, finger-sized buttons, compact bottom-sheet panel

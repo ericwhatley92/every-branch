@@ -1,6 +1,7 @@
 """Editor's Desk → Import GEDCOM (family historians)."""
 
 from django.contrib import messages
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -95,25 +96,24 @@ def import_detail(request, pk):
 @require_POST
 @require_cap(Cap.REVIEW_GENEALOGY)
 def import_run(request, pk):
-    imp = get_object_or_404(GedcomImport, pk=pk, status=GedcomImport.Status.PREVIEW)
-    people, _ = gi.from_data(imp.data)
-    viewer = viewer_for(request)
-    decisions = {}
-    unseen = []  # people on preview pages the historian didn't open: use the suggestion
-    for xref, p in people.items():
-        choice = request.POST.get(f"d:{xref}")
-        if choice is None:
-            unseen.append(gi.summary_line(p))
-            continue
-        if choice not in ("new", "skip") and not is_uuid(choice):
-            choice = "new"
-        decisions[xref] = choice
-    for row in _suggestions(viewer, unseen):
-        decisions[row["xref"]] = row["suggested"]
-    imp.decisions = decisions
-    imp.created = gi.run_import(imp, request.user, decisions)
-    imp.status = GedcomImport.Status.IMPORTED
-    imp.save(update_fields=["decisions", "created", "status"])
+    with transaction.atomic():
+        # Locked, and re-checked: a double click or two historians can't import it twice.
+        imp = get_object_or_404(
+            GedcomImport.objects.select_for_update(), pk=pk, status=GedcomImport.Status.PREVIEW
+        )
+        people, _ = gi.from_data(imp.data)
+        decisions = {}
+        for xref in people:
+            # Only people the historian actually saw can be matched; anyone not on the
+            # submitted page is added as new (never silently attached to an existing record).
+            choice = request.POST.get(f"d:{xref}", "new")
+            if choice not in ("new", "skip") and not is_uuid(choice):
+                choice = "new"
+            decisions[xref] = choice
+        imp.decisions = decisions
+        imp.created = gi.run_import(imp, request.user, decisions)
+        imp.status = GedcomImport.Status.IMPORTED
+        imp.save(update_fields=["decisions", "created", "status"])
     n = len(imp.created["people"])
     messages.success(
         request,
@@ -126,9 +126,12 @@ def import_run(request, pk):
 @require_POST
 @require_cap(Cap.REVIEW_GENEALOGY)
 def import_undo(request, pk):
-    imp = get_object_or_404(GedcomImport, pk=pk, status=GedcomImport.Status.IMPORTED)
-    gi.undo_import(imp, request.user)
-    imp.status = GedcomImport.Status.UNDONE
-    imp.save(update_fields=["status"])
+    with transaction.atomic():
+        imp = get_object_or_404(
+            GedcomImport.objects.select_for_update(), pk=pk, status=GedcomImport.Status.IMPORTED
+        )
+        gi.undo_import(imp, request.user)
+        imp.status = GedcomImport.Status.UNDONE
+        imp.save(update_fields=["status"])
     messages.success(request, "The import was undone. Its records are retracted and hidden.")
     return redirect("genealogy:import_detail", imp.pk)

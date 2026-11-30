@@ -487,7 +487,15 @@
     ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) {
       svg.addEventListener(t, function (evt) {
         delete pointers[evt.pointerId];
-        if (Object.keys(pointers).length < 2) pinch = null;
+        var left = Object.keys(pointers);
+        if (pinch && left.length === 1) {
+          // Lifting one finger after a pinch: keep panning with the other.
+          var p = pointers[left[0]];
+          pinch = null;
+          drag = { x: p.x, y: p.y, vx: view.x, vy: view.y, id: Number(left[0]) };
+          return;
+        }
+        if (left.length < 2) pinch = null;
         drag = null;
         svg.classList.remove("is-dragging");
       });

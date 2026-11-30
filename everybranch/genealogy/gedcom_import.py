@@ -24,6 +24,7 @@ from everybranch.core.fuzzydate import FuzzyDate, FuzzyDateError
 from everybranch.core.models import set_fuzzy
 from everybranch.evidence.models import Citation, Source, SourceType
 
+from . import integrity
 from .models import (
     Confidence,
     Fact,
@@ -285,7 +286,7 @@ def _place(cache: dict, text: str):
 @transaction.atomic
 def run_import(imp, user, decisions: dict[str, str]) -> dict:
     """``decisions``: xref → "new" | "skip" | <existing person uuid>. Returns created ids."""
-    from .services import recompute_coverage, refresh_all
+    from .services import recompute_coverage, refresh_person
 
     people, families = from_data(imp.data)
     source = Source.objects.create(
@@ -316,15 +317,11 @@ def run_import(imp, user, decisions: dict[str, str]) -> dict:
             value=(ev.get("value") or "")[:300],
             confidence=Confidence.UNVERIFIED,
             place=_place(places, ev.get("place", "")),
+            # One preferred fact per person (or partnership) and type — a second residence or
+            # occupation in the file is kept as an additional, non-preferred fact.
             is_preferred=not Fact.objects.filter(
-                person=person,
-                union=union,
-                fact_type=ev["type"],
-                is_preferred=True,
-                review_status=ReviewStatus.ACCEPTED,
-            ).exists()
-            if ev["type"] in SINGULAR
-            else True,
+                person=person, union=union, fact_type=ev["type"], is_preferred=True
+            ).exists(),
         )
         set_fuzzy(fact, fuzzy(ev.get("date", "")))
         fact.save()
@@ -337,6 +334,10 @@ def run_import(imp, user, decisions: dict[str, str]) -> dict:
             continue
         if choice != "new":
             existing = Person.objects.filter(pk=choice).first()
+            if existing is not None:
+                from .merge import resolve
+
+                existing = resolve(existing)  # a merged duplicate → the record it became
             if existing:
                 persons[xref] = existing  # matched: add only what's new about them
                 continue
@@ -380,8 +381,10 @@ def run_import(imp, user, decisions: dict[str, str]) -> dict:
     for fam in families.values():
         a, b = persons.get(fam.husband), persons.get(fam.wife)
         union = None
-        if a and b:
-            union = Union.objects.filter(partner_a__in=[a, b], partner_b__in=[a, b]).first()
+        if a and b and a.pk != b.pk:
+            union = Union.objects.filter(
+                partner_a__in=[a, b], partner_b__in=[a, b], review_status=ReviewStatus.ACCEPTED
+            ).first()
             if union is None:
                 union = Union.objects.create(
                     partner_a=a,
@@ -407,14 +410,25 @@ def run_import(imp, user, decisions: dict[str, str]) -> dict:
             for parent in (a, b):
                 if parent is None or parent.pk == child.pk:
                     continue
-                if ParentChild.objects.filter(parent=parent, child=child).exists():
+                if ParentChild.objects.filter(
+                    parent=parent, child=child, review_status=ReviewStatus.ACCEPTED
+                ).exists():
+                    continue
+                # Same checks as any other new relationship: no loops, no third birth parent,
+                # plausible ages. A link that fails is left out and counted.
+                if integrity.errors(integrity.check_parent_child(parent, child, kind)):
+                    created.setdefault("skipped_links", 0)
+                    created["skipped_links"] += 1
                     continue
                 link = ParentChild.objects.create(
                     parent=parent, child=child, kind=kind, confidence=Confidence.UNVERIFIED
                 )
                 cite(parent_child=link)
                 created["links"].append(str(link.pk))
-    refresh_all()
+    # Refresh only the people this import touched, not the whole archive.
+    created["touched"] = sorted({str(p.pk) for p in persons.values()})
+    for person in Person.objects.filter(pk__in=created["touched"]):
+        refresh_person(person)
     recompute_coverage()
     record(
         actor=user,
@@ -430,7 +444,7 @@ def run_import(imp, user, decisions: dict[str, str]) -> dict:
 
 @transaction.atomic
 def undo_import(imp, user) -> None:
-    from .services import recompute_coverage, refresh_all
+    from .services import recompute_coverage, refresh_person
 
     c = imp.created or {}
     Fact.objects.filter(pk__in=c.get("facts", [])).update(
@@ -442,7 +456,9 @@ def undo_import(imp, user) -> None:
     Union.objects.filter(pk__in=c.get("unions", [])).update(review_status=ReviewStatus.RETRACTED)
     # People stay (something may point at them by now) but are hidden from members.
     Person.objects.filter(pk__in=c.get("people", [])).update(visibility=Visibility.RESTRICTED)
-    refresh_all()
+    touched = c.get("touched") or c.get("people", [])
+    for person in Person.objects.filter(pk__in=touched):
+        refresh_person(person)
     recompute_coverage()
     record(
         actor=user,

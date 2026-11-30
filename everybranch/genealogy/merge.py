@@ -17,6 +17,7 @@ from collections import defaultdict
 
 from django.apps import apps
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from everybranch.audit.models import Category
@@ -68,6 +69,15 @@ MAX_YEARS_APART = 3
 
 class MergeError(Exception):
     pass
+
+
+def resolve(person: Person | None) -> Person | None:
+    """A merged duplicate → the record it was merged into (following any chain)."""
+    seen = set()
+    while person is not None and person.merged_into_id and person.pk not in seen:
+        seen.add(person.pk)
+        person = person.merged_into
+    return person
 
 
 def _norm(text: str) -> str:
@@ -185,15 +195,26 @@ def merge(survivor: Person, dup: Person, user, reason: str = "") -> PersonMerge:
         "visibility": dup.visibility,
     }
 
+    moves["removed"] = []  # rows that clashed with the survivor's: saved, removed, restorable
+
+    def remove_row(model, pk):
+        row = model.objects.get(pk=pk)
+        data = {f.attname: f.value_to_string(row) for f in model._meta.concrete_fields}
+        moves["removed"].append([model._meta.label, data])
+        row.delete()
+
     def move_fk(model, field, qs):
         moved = []
         for pk in qs.values_list("pk", flat=True):
             try:
-                with transaction.atomic():  # savepoint: a uniqueness clash skips just this row
+                with transaction.atomic():  # savepoint: a uniqueness clash affects just this row
                     model.objects.filter(pk=pk).update(**{field: survivor})
                 moved.append(str(pk))
             except IntegrityError:
-                continue  # e.g. both were already in the same circle's manual list
+                # e.g. both were already in the same circle's manual list: the survivor's row
+                # stands; the duplicate's is kept in the merge record (restored on undo) rather
+                # than left on the hidden record, where it could still hide or include things.
+                remove_row(model, pk)
         if moved:
             moves["fk"].append([model._meta.label, field, moved])
 
@@ -225,16 +246,39 @@ def merge(survivor: Person, dup: Person, user, reason: str = "") -> PersonMerge:
                 moves["retracted"].append(str(link.pk))
         move_fk(ParentChild, field, ParentChild.objects.filter(**{field: dup}))
 
-    # Partnerships: a "union" between the two records themselves is retracted.
-    for union in Union.objects.filter(partner_a__in=[dup, survivor], partner_b__in=[dup, survivor]):
-        union.review_status = ReviewStatus.RETRACTED
-        union.save(update_fields=["review_status"])
-        moves["retracted_unions"].append(str(union.pk))
+    # Partnerships: one between the two records themselves, or with someone the survivor is
+    # already recorded as partnered with, is retracted rather than doubled. Only accepted
+    # ones are touched, so undo can't promote a pending or retracted union.
+    survivor_partners = set()
+    for union in Union.objects.filter(
+        Q(partner_a=survivor) | Q(partner_b=survivor), review_status=ReviewStatus.ACCEPTED
+    ):
+        survivor_partners.add(
+            union.partner_b_id if union.partner_a_id == survivor.pk else union.partner_a_id
+        )
+    for union in Union.objects.filter(
+        Q(partner_a=dup) | Q(partner_b=dup), review_status=ReviewStatus.ACCEPTED
+    ):
+        other = union.partner_b_id if union.partner_a_id == dup.pk else union.partner_a_id
+        if other == survivor.pk or other in survivor_partners:
+            union.review_status = ReviewStatus.RETRACTED
+            union.save(update_fields=["review_status"])
+            moves["retracted_unions"].append(str(union.pk))
     own = moves["retracted_unions"]
     move_fk(Union, "partner_a", Union.objects.filter(partner_a=dup).exclude(pk__in=own))
     move_fk(Union, "partner_b", Union.objects.filter(partner_b=dup).exclude(pk__in=own))
 
     move_fk(AccountLink, "person", AccountLink.objects.filter(person=dup))
+
+    # Records merged into the duplicate earlier now point straight at the survivor.
+    move_fk(Person, "merged_into", Person.objects.filter(merged_into=dup))
+
+    # A photo tagged with both people keeps one tag (the survivor's).
+    from everybranch.scrapbook.models import PersonTag
+
+    for tag in PersonTag.objects.filter(person=dup):
+        if PersonTag.objects.filter(media_id=tag.media_id, person=survivor).exists():
+            remove_row(PersonTag, tag.pk)
 
     # Everything else that points at a person: photos, stories, recipes, branches, circles…
     for model, field, many in _relations():
@@ -286,6 +330,14 @@ def undo(merge_record: PersonMerge, user) -> None:
         manager.add(dup)
     for label, field, pks in reversed(m.get("fk", [])):
         apps.get_model(label).objects.filter(pk__in=pks).update(**{field: dup})
+    for label, data in m.get("removed", []):
+        model = apps.get_model(label)
+        values = {}
+        for f in model._meta.concrete_fields:
+            if f.attname in data:
+                raw = data[f.attname]
+                values[f.attname] = None if raw in ("", "None") and f.null else f.to_python(raw)
+        model.objects.create(**values)
     ParentChild.objects.filter(pk__in=m.get("retracted", [])).update(
         review_status=ReviewStatus.ACCEPTED
     )

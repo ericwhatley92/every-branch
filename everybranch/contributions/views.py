@@ -29,7 +29,9 @@ from .models import OPEN_STATUSES, ChangeSet, ChangeSetStatus, ChangeStatus, Op
 def _contributable_person(request, pk):
     """Contributions are only possible about people the member can fully see."""
     viewer = viewer_for(request)
-    person = get_object_or_404(Person, pk=pk)
+    from everybranch.genealogy.merge import resolve
+
+    person = resolve(get_object_or_404(Person, pk=pk))  # a merged duplicate: its survivor
     if access_level(viewer, person) < Level.FULL:
         raise Http404
     return person, viewer

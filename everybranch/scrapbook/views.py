@@ -287,7 +287,9 @@ def link_person(request, section, pk):
     s = _section(section)
     item = _item(request, s, pk)
     viewer = viewer_for(request)
-    person = get_object_or_404(Person, pk=uuid_or_404(request.POST.get("person")))
+    from everybranch.genealogy.merge import resolve
+
+    person = resolve(get_object_or_404(Person, pk=uuid_or_404(request.POST.get("person"))))
     if access_levels(viewer, [person])[person.pk] < Level.MINIMAL:
         raise Http404
     action = request.POST.get("action", "add")

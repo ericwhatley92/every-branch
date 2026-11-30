@@ -106,7 +106,22 @@ class _Walker:
         unknown = [p for p in people if p.pk not in self._levels]
         if unknown:
             self._levels.update(access_levels(self.viewer, unknown))
-        return [p for p in people if self._levels[p.pk] >= Level.PLACEHOLDER]
+        # Like the tree, never walk *through* someone shown only as "Private": their family
+        # (and so how two people connect through them) must stay hidden.
+        return [p for p in people if self._levels[p.pk] >= Level.MINIMAL]
+
+    def other_parents(self, child_id, exclude_id) -> set:
+        """Visible blood/adoptive parents of ``child_id`` other than ``exclude_id``."""
+        links = [
+            lk
+            for lk in accepted_links()
+            .filter(child_id=child_id)
+            .exclude(parent_id=exclude_id)
+            .exclude(kind__in=[ParentKind.STEP, ParentKind.FOSTER, ParentKind.GUARDIAN])
+            .select_related("parent")
+            if self.visible.link(lk)
+        ]
+        return {p.pk for p in self._seeable([lk.parent for lk in links])}
 
     def ancestors(self, start: Person) -> tuple[dict, dict]:
         """{person_id: generations up}, {person_id: (child_id, link_kind)} for path-finding."""
@@ -135,14 +150,28 @@ class _Walker:
             frontier = nxt
         return depth, via
 
-    def spouses(self, person: Person) -> list[Person]:
+    def spouses(self, person: Person) -> list[tuple[Person, object]]:
+        """(partner, union) for each visible partnership."""
         found = []
         for union in unions_of([person.pk]):
             if self.visible.union(union):
                 other = union.partner_of(person.pk)
                 if other is not None:
-                    found.append(other)
-        return self._seeable(found)
+                    found.append((other, union))
+        seeable = {p.pk for p in self._seeable([o for o, _ in found])}
+        return [(o, u) for o, u in found if o.pk in seeable]
+
+
+ENDED = {"divorced", "separated", "annulled", "ended"}
+
+
+def spouse_word(person: Person, union) -> str:
+    """husband / wife / partner, "former …" once the partnership ended (not by death)."""
+    if union.kind == "marriage":
+        word = _sexed(person, "husband", "wife", "spouse")
+    else:
+        word = "partner"
+    return f"former {word}" if union.status in ENDED else word
 
 
 def _path(via: dict, start_id, ancestor_id) -> tuple[list, bool]:
@@ -174,16 +203,8 @@ def _blood(walker: _Walker, a: Person, b: Person) -> Relationship | None:
     half = False
     if up and down and len(nearest) == 1:
         below_a, below_b = path_a[-2], path_b[-2]
-        others = {
-            child: set(
-                accepted_links()
-                .filter(child_id=child)
-                .exclude(parent_id=best)
-                .exclude(kind__in=[ParentKind.STEP, ParentKind.FOSTER, ParentKind.GUARDIAN])
-                .values_list("parent_id", flat=True)
-            )
-            for child in (below_a, below_b)
-        }
+        # Only parents the viewer may see count, so "half-" can't hint at a hidden parent.
+        others = {child: walker.other_parents(child, best) for child in (below_a, below_b)}
         half = (
             bool(others[below_a])
             and bool(others[below_b])
@@ -198,10 +219,6 @@ def _blood(walker: _Walker, a: Person, b: Person) -> Relationship | None:
     )
 
 
-def _possessive(person: Person, word: str) -> str:
-    return f"{_sexed(person, 'husband', 'wife', 'partner')}'s {word}"
-
-
 def relationship(viewer: Viewer, a: Person, b: Person) -> Relationship | None:
     """What ``b`` is to ``a``, or None if they aren't connected (within MAX_GENERATIONS)."""
     walker = _Walker(viewer)
@@ -209,9 +226,9 @@ def relationship(viewer: Viewer, a: Person, b: Person) -> Relationship | None:
     if found:
         return found
     # One marriage away.
-    for spouse in walker.spouses(a):
+    for spouse, union in walker.spouses(a):
         if spouse.pk == b.pk:
-            return Relationship(_sexed(b, "husband", "wife", "partner"), [a], [b], via=spouse)
+            return Relationship(spouse_word(b, union), [a], [b], via=spouse)
         through = _blood(walker, spouse, b)
         if through is None:
             continue
@@ -223,10 +240,12 @@ def relationship(viewer: Viewer, a: Person, b: Person) -> Relationship | None:
         elif up == 0 and down == 1:
             word = _sexed(b, "stepson", "stepdaughter", "stepchild")
         else:
-            word = f"{_possessive(spouse, through.word)}"
+            word = f"{spouse_word(spouse, union)}'s {through.word}"
+        if union.status in ENDED and not word.startswith("former"):
+            word = f"{word} (through a former marriage)"
         through.word, through.via = word, spouse
         return through
-    for spouse in walker.spouses(b):
+    for spouse, union in walker.spouses(b):
         through = _blood(walker, a, spouse)
         if through is None:
             continue
@@ -238,7 +257,9 @@ def relationship(viewer: Viewer, a: Person, b: Person) -> Relationship | None:
         elif up == 1 and down == 0:
             word = _sexed(b, "stepfather", "stepmother", "step-parent")
         else:  # "the husband of {owner} second cousin"
-            word = f"the {_sexed(b, 'husband', 'wife', 'partner')} of {{owner}} {through.word}"
+            word = f"the {spouse_word(b, union)} of {{owner}} {through.word}"
+        if union.status in ENDED and "former" not in word:
+            word = f"{word} (through a former marriage)"
         through.word, through.via = word, spouse
         return through
     return None

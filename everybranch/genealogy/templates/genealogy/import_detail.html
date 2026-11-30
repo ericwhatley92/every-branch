@@ -8,7 +8,7 @@
   {% if imp.status == "preview" %}
     <form method="post" action="{% url 'genealogy:import_run' imp.pk %}" class="stack" data-full-reload>
       {% csrf_token %}
-      <p>For each person, choose whether to <strong>add them as new</strong>, <strong>match</strong> them to someone already in the archive (only new details are added to that person), or <strong>skip</strong> them. Likely matches are chosen for you — please check them.{% if pages > 1 %} People on pages you don't open use the suggested choice.{% endif %}</p>
+      <p>For each person, choose whether to <strong>add them as new</strong>, <strong>match</strong> them to someone already in the archive (only new details are added to that person), or <strong>skip</strong> them. Likely matches are chosen for you — please check them.{% if pages > 1 %} Only people on this page can be matched; anyone on other pages is added as new, so for very large files import in parts.{% endif %}</p>
       <div class="table-wrap">
         <table class="data-table import-table">
           <caption class="visually-hidden">People in the file</caption>
