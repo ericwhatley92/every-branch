@@ -12,6 +12,6 @@
     </select>
     <button type="submit">Switch</button>
   </form>
-  <a href="{% url 'devtools:inbox' %}">Inbox ({{ dev_toolbar.inbox_count }})</a>
+  <a href="{% url 'devtools:inbox' %}" title="Every email the app has sent, to anyone. Development only; not a personal inbox.">All sent emails ({{ dev_toolbar.inbox_count }})</a>
   <a href="{% url 'devtools:index' %}">Dev tools</a>
 </aside>

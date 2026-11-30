@@ -11,10 +11,10 @@
           <li><a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
         {% endfor %}
         {% if nav.member %}
-          <li><a href="{{ nav.member.0.url }}">Our Family</a></li>
+          <li><a href="{{ nav.member.0.url }}" class="area-link"{% if request.path|slice:":8" == "/family/" %} aria-current="page"{% endif %}>Our Family</a></li>
         {% endif %}
         {% if nav.editorial %}
-          <li><a href="{{ nav.editorial.0.url }}">Editor's Desk</a></li>
+          <li><a href="{{ nav.editorial.0.url }}" class="area-link"{% if request.path|slice:":11" == "/editorial/" %} aria-current="page"{% endif %}>Editor's Desk</a></li>
         {% endif %}
       </ul>
     </nav>

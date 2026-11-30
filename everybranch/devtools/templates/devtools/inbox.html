@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Local inbox{% endblock %}
+{% block title %}All sent emails{% endblock %}
 {% block content %}
   <p class="eyebrow">Development tools</p>
-  <h1>Local inbox</h1>
-  <p class="lede">Every email EveryBranch would have sent. Nothing leaves this computer.</p>
+  <h1>All sent emails (development)</h1>
+  <p class="lede">Every email EveryBranch would have sent, to anyone. It is a shared development tool, not a personal inbox. It never exists in production, and nothing leaves this computer.</p>
   {% if emails %}
     <div class="table-wrap">
       <table>

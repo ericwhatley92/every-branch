@@ -75,7 +75,7 @@
 .legend-line { display: inline-block; width: 2rem; border-top: 3px solid var(--forest); }
 .legend-line--uncertain { border-top: 3px dashed var(--gold); }
 .tree-svg { display: block; font-family: var(--sans); }
-.tree-svg--interactive { width: 100%; height: 70vh; min-height: 24rem; touch-action: none; cursor: grab; }
+.tree-svg--interactive { width: 100%; height: 60vh; touch-action: none; cursor: grab; user-select: none; }
 .tree-edge { fill: none; stroke: var(--forest); stroke-width: 2.5; }
 .tree-edge--uncertain { stroke: var(--gold); stroke-dasharray: 7 6; }
 .tree-edge--nonbio { stroke-dasharray: 2 5; stroke-linecap: round; }
@@ -87,6 +87,55 @@
 .tree-node__name { font-size: 15px; font-weight: 700; fill: var(--ink); }
 .tree-node__life { font-size: 13px; fill: var(--ink-soft); }
 .tree-node__more { font-size: 26px; font-weight: 700; fill: var(--forest); }
+.tree-svg--interactive.is-dragging { cursor: grabbing; }
+.tree-node a { cursor: pointer; }
+.tree-node a:focus { outline: none; }
+.tree-node a:focus-visible rect { stroke: var(--focus); stroke-width: 4; }
+.tree-node.is-selected rect { stroke: var(--focus); stroke-width: 4; }
+.tree-edge--ghost { stroke: #b9ad97; stroke-dasharray: 5 6; stroke-width: 2; }
+.tree-node--gap rect { fill: transparent; stroke: #a99a80; stroke-dasharray: 6 5; }
+.tree-node--gap a:hover rect, .tree-node--gap a:focus-visible rect { fill: var(--forest-tint); stroke: var(--forest); stroke-dasharray: none; }
+.tree-node__gap { font-size: 15px; font-weight: 700; fill: var(--forest); }
+.tree-node--pending rect { fill: var(--gold-tint); stroke: var(--gold); stroke-dasharray: 6 4; }
+.tree-node--pending .tree-node__life { fill: var(--gold); font-style: italic; }
+.legend-gap { display: inline-grid; place-items: center; width: 1.4rem; height: 1.2rem; border: 2px dashed #a99a80; border-radius: 4px; color: var(--forest); font-weight: 700; line-height: 1; }
+.tree-hint { margin: 0; padding: 0.4rem 0.75rem; background: var(--forest-tint); font-size: 0.95rem; }
+.tree-viewport > .muted { padding: 0 0.75rem; }
+.tree-section [aria-busy="true"], #tree-section[aria-busy="true"] { opacity: 0.6; transition: opacity 0.2s; }
+
+/* Tree page with the selected-person panel beside the diagram. */
+.tree-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+.tree-page.has-panel { grid-template-columns: minmax(0, 1fr) 17rem; }
+.tree-flash { grid-column: 1 / -1; margin: 0; }
+.tree-panel { position: sticky; top: 1rem; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); padding: 1rem 1.1rem; box-shadow: 0 6px 18px rgba(42, 37, 31, 0.08); }
+.tree-panel[hidden] { display: none; }
+.tree-panel h2 { margin: 0.1rem 2rem 0.2rem 0; font-size: 1.35rem; }
+.tree-panel__close { position: absolute; top: 0.4rem; right: 0.5rem; border: 0; background: none; font-size: 1.6rem; line-height: 1; cursor: pointer; color: var(--ink-soft); padding: 0.25rem 0.5rem; }
+.tree-panel__actions { display: grid; gap: 0.5rem; margin: 0.75rem 0; }
+.tree-panel__actions .button { text-align: center; }
+.tree-panel__edit { border-top: 1px solid var(--rule); padding-top: 0.75rem; }
+.tree-panel__edit[hidden] { display: none; }
+.tree-panel__heading { font-weight: 700; margin: 0 0 0.4rem; }
+.tree-panel .button-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+/* Below wide-desktop widths the panel floats over the tree instead of squeezing it. */
+@media (max-width: 80rem) {
+  .tree-page.has-panel { grid-template-columns: minmax(0, 1fr); }
+  .tree-panel { position: fixed; right: 1rem; bottom: 3.5rem; top: auto; width: 18rem; z-index: 20; max-height: 70vh; overflow: auto; }
+}
+@media (max-width: 40rem) {
+  .tree-panel { left: 0.75rem; right: 0.75rem; width: auto; bottom: 0.75rem; }
+}
+
+/* Quick-add dialog */
+.quick-add { border: 1px solid var(--rule); border-radius: var(--radius); padding: 1.25rem 1.5rem; max-width: 36rem; width: calc(100% - 2rem); background: var(--card); color: var(--ink); }
+.quick-add::backdrop { background: rgba(42, 37, 31, 0.45); }
+.quick-add h2 { margin-top: 0; }
+.quick-add__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.75rem 1rem; }
+.quick-add .field input, .quick-add .field select { width: 100%; }
+.quick-add .form-errors { color: var(--danger); background: var(--danger-tint); padding: 0.5rem 0.75rem; border-radius: var(--radius); }
+.quick-add .form-errors p { margin: 0; }
+.small { font-size: 0.9rem; }
+
 .tree-list, .tree-list ul { list-style: none; padding-left: 1.5rem; border-left: 2px solid var(--rule); }
 .tree-list li { margin: 0.4rem 0; }
 .family-view { display: flex; flex-direction: column; gap: 1rem; }

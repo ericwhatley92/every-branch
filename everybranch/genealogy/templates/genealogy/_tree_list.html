@@ -1,6 +1,12 @@
 <li>
-  {% include "genealogy/_ref.html" with ref=node.ref %}{% if node.edge_label %} <span class="muted">({{ node.edge_label }})</span>{% endif %}{% if node.edge_uncertain %} <span class="badge badge--uncertain">Unverified</span>{% endif %}{% if node.duplicate_of %} <span class="muted">— appears more than once in this tree</span>{% endif %}{% if node.has_more %} <a href="?person={{ node.ref.id }}&amp;view={{ tree.view }}&amp;format=list">Continue from here</a>{% endif %}
+  {% if node.kind == "gap" %}
+    <a class="tree-list__gap" href="{% url 'contributions:add_relative' node.for_person %}">+ Add a parent of {{ node.for_name }}</a>
+  {% elif node.kind == "pending" %}
+    <a href="{{ node.link }}">{{ node.label }}</a> <span class="badge badge--uncertain">Waiting for review</span>
+  {% else %}
+  {% include "genealogy/_ref.html" with ref=node.ref %}{% if node.edge_label %} <span class="muted">({{ node.edge_label }})</span>{% endif %}{% if node.edge_uncertain %} <span class="badge badge--uncertain">Unverified</span>{% endif %}{% if node.duplicate_of %} <span class="muted">— appears more than once in this tree</span>{% endif %}{% if node.has_more %} <a data-tree-link href="?person={{ node.ref.id }}&amp;view={{ tree.view }}&amp;format=list">Continue from here</a>{% endif %}
   {% if node.partners %}<span class="muted"> · partner: {% for p in node.partners %}{{ p.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}
+  {% endif %}
   {% if node.children %}
     <ul>{% for node in node.children %}{% include "genealogy/_tree_list.html" %}{% endfor %}</ul>
   {% endif %}

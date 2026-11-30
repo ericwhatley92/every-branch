@@ -1,0 +1,30 @@
+/* Member and editorial areas: grouped sidebar navigation. */
+.has-sidebar .page { max-width: 84rem; display: grid; grid-template-columns: 14.5rem minmax(0, 1fr); gap: 2.25rem; align-items: start; }
+.has-sidebar main { min-width: 0; }
+
+.side-nav { position: sticky; top: 1rem; margin-top: 1.5rem; }
+.side-nav__toggle { display: none; }
+.side-nav nav { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); padding: 0.75rem 0.5rem; }
+.side-nav__group + .side-nav__group { margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid var(--rule); }
+.side-nav__heading { margin: 0 0 0.2rem 0.6rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
+.side-nav ul { list-style: none; margin: 0; padding: 0; }
+.side-nav a { display: block; padding: 0.4rem 0.6rem; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.side-nav a:hover { background: var(--paper-deep); }
+.side-nav a[aria-current="page"] { background: var(--forest-tint); color: var(--forest-deep); font-weight: 700; box-shadow: inset 3px 0 0 var(--forest); }
+.side-nav__switch { margin: 0.75rem 0.6rem 0.2rem; font-size: 0.9rem; }
+.area-editorial .side-nav nav { border-top: 3px solid var(--gold); }
+.area-member .side-nav nav { border-top: 3px solid var(--forest); }
+
+@media (max-width: 56rem) {
+  .has-sidebar .page { display: block; }
+  .side-nav { position: static; margin: 1rem 0 0; }
+  .side-nav__toggle { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; font-weight: 700; padding: 0.7rem 1rem; background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); min-height: 2.75rem; }
+  .side-nav__toggle::-webkit-details-marker { display: none; }
+  .side-nav__toggle::after { content: "▾"; color: var(--forest); }
+  .side-nav[open] .side-nav__toggle { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  .side-nav[open] .side-nav__toggle::after { content: "▴"; }
+  .side-nav nav { border-top-left-radius: 0; border-top-right-radius: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.4rem 1rem; }
+  .side-nav__group + .side-nav__group { margin-top: 0; padding-top: 0; border-top: none; }
+}
+
+@media print { .side-nav { display: none; } .has-sidebar .page { display: block; } }

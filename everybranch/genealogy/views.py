@@ -173,18 +173,25 @@ def tree(request):
     generations = _int(request.GET.get("generations"), 4)
     certain_only = request.GET.get("certain_only") == "1"
     as_list = request.GET.get("format") == "list"
+    editable = has_cap(request.user, Cap.CONTRIBUTE)
     tree_data = None
     if focal is not None and view != "family":
-        tree_data = build_tree(viewer, focal, view, generations, certain_only)
+        tree_data = build_tree(viewer, focal, view, generations, certain_only, editable=editable)
     search_results = []
     if q := (request.GET.get("q") or "").strip():
         qs = filtered_people(viewer, {"q": q})[:20]
         search_results = _directory_rows(viewer, qs)
     allowed = ANCESTOR_GENERATIONS if view == "ancestors" else DESCENDANT_GENERATIONS
+    # ?partial=1: just the tree section, swapped in place by tree.js (no page reload).
+    template = (
+        "genealogy/_tree_section.html" if request.GET.get("partial") else "genealogy/tree.html"
+    )
     return render(
         request,
-        "genealogy/tree.html",
+        template,
         {
+            "editable": editable,
+            "is_reviewer": has_cap(request.user, Cap.REVIEW_GENEALOGY),
             "focal": profile,
             "view": view,
             "views": [

@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -199,6 +200,102 @@ def add_relative(request, pk):
         f"Add a parent, child or partner of {person}. You don't need to know everything.",
         duplicates=[person_ref(p, levels[p.pk]) for p in duplicates],
     )
+
+
+QUICK_ADD_REASON = "Added from the family tree"
+
+
+@require_POST
+@require_cap(Cap.CONTRIBUTE)
+def quick_add(request, pk):
+    """The family tree's inline “add a relative” form. Same rules as add_relative, JSON reply.
+
+    The suggestion still goes through review; a family historian may tick "approve now".
+    """
+    from django.http import JsonResponse
+
+    person, viewer = _contributable_person(request, pk)
+    data = request.POST.copy()
+    if not (data.get("reason") or "").strip():
+        data["reason"] = QUICK_ADD_REASON
+    form = RelativeForm(data, user_is_privileged=_privileged(request, person))
+    if not form.is_valid():
+        errors = [str(e) for errs in form.errors.values() for e in errs]
+        return JsonResponse({"ok": False, "errors": errors}, status=400)
+    d = form.cleaned_data
+    if not (d.get("given") or d.get("surname")):
+        return JsonResponse(
+            {"ok": False, "errors": ["Give at least a first name or surname."]}, status=400
+        )
+    if not d.get("confirm_new"):
+        duplicates = possible_duplicates(
+            viewer, d.get("given", ""), d.get("surname", ""), d.get("born", "")
+        )
+        if duplicates:
+            levels = access_levels(viewer, duplicates)
+            refs = [person_ref(p, levels[p.pk]) for p in duplicates]
+            return JsonResponse(
+                {
+                    "ok": False,
+                    "duplicates": [
+                        {
+                            "name": r.name,
+                            "life": r.life,
+                            "url": r.url,
+                            # Connecting needs full access to both people (see connect()).
+                            "connect": f"{_connect_url(person)}?other={r.id}"
+                            if r.level == Level.FULL and r.id
+                            else "",
+                        }
+                        for r in refs
+                    ],
+                }
+            )
+    name = " ".join(x for x in (d.get("given"), d.get("surname")) if x)
+    approve_now = bool(request.POST.get("approve_now")) and has_cap(
+        request.user, Cap.REVIEW_GENEALOGY
+    )
+    try:
+        # One transaction: if "approve now" fails (e.g. a third biological parent), nothing
+        # is left behind half-done and the reviewer can correct and retry.
+        with transaction.atomic():
+            changeset = services.create_changeset(
+                submitter=request.user,
+                title=f"Add {name} as {d['relationship']} of {person}",
+                reason=d["reason"],
+                subject=person,
+                changes=[{"op": Op.ADD_PERSON, "target_person": person, "payload": form.payload()}],
+            )
+            if approve_now:
+                services.approve(
+                    changeset.changes.get(),
+                    request.user,
+                    ops.Decision(),
+                    "Approved from the family tree",
+                )
+        approved = approve_now
+    except ops.ChangeError as exc:
+        return JsonResponse({"ok": False, "errors": [str(exc)]}, status=400)
+    from django.urls import reverse
+
+    return JsonResponse(
+        {
+            "ok": True,
+            "approved": approved,
+            "message": (
+                f"{name} has been added to the tree."
+                if approved
+                else f"Thank you! {name} is waiting for review by a family historian."
+            ),
+            "changeset": reverse("contributions:detail", args=[changeset.pk]),
+        }
+    )
+
+
+def _connect_url(person):
+    from django.urls import reverse
+
+    return reverse("contributions:connect", args=[person.pk])
 
 
 @require_cap(Cap.CONTRIBUTE)

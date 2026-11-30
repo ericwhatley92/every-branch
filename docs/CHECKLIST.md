@@ -118,6 +118,13 @@ Printing runs in a separate worker (`manage.py run_worker`, Compose `worker` ser
 - [-] Tiled poster charts (future, per SPEC §35)
 - [ ] Restore procedure exercised end-to-end against a production-like stack (slice 7)
 
+## Owner feedback after slice 6 (2026-11-29)
+- [x] Dev "inbox" relabelled "All sent emails" (dev-only global outbox viewer, not a per-user inbox)
+- [x] Grouped side navigation for Our Family / Editor's Desk (Explore · Scrapbook · Contribute · You), only the current page highlighted, collapses on small screens
+- [x] Family tree drawn top-to-bottom: ancestors above the focal person, descendants below
+- [x] Tree navigation without page reloads: selecting a person opens a side panel; re-centring, view and generation changes swap the tree in place with browser history; drag to pan, buttons / Ctrl+wheel to zoom; opens at a readable size around the focal person
+- [x] Fill gaps from the tree: "+ Add a parent" boxes for missing parents (contributors only, people they fully see), "+ Parent / Child / Partner" in the panel, quick-add dialog with duplicate check, own pending suggestions shown as "waiting for review" boxes, "approve now" for family historians — still through the review workflow (tested, incl. e2e)
+
 ## Slice 7 — Hardening
 - [ ] Accessibility audit (WCAG 2.2 AA targets)
 - [ ] Security review: headers/CSP, rate limits, upload fuzzing, authz matrix complete

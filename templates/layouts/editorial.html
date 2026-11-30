@@ -1,11 +1,6 @@
 {% extends "base.html" %}
-{% block body_class %}area-editorial{% endblock %}
+{% block body_class %}area-editorial has-sidebar{% endblock %}
 {% block area_nav %}
-  <nav class="area-nav area-nav--editorial" aria-label="Editorial area">
-    <ul>
-      {% for item in nav.editorial %}
-        <li><a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
-      {% endfor %}
-    </ul>
-  </nav>
+  {% if nav.member %}{% url 'home:dashboard' as family_url %}{% endif %}
+  {% include "partials/side_nav.html" with title="Editor's Desk" groups=nav.editorial_groups switch_url=family_url switch_label="← Back to the family area" %}
 {% endblock %}

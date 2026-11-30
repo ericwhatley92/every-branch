@@ -1,5 +1,7 @@
 """SPEC §47 "Family Tree": find a relative, read their life page, explore the tree."""
 
+import re
+
 import pytest
 from playwright.sync_api import Page, expect
 
@@ -12,7 +14,7 @@ pytestmark = pytest.mark.e2e
 
 def test_member_finds_a_relative_and_explores_the_tree(page: Page, seeded_site):
     sign_in(page, seeded_site, "relative@example.test", DEV_PASSWORD)
-    page.get_by_role("link", name="People Directory").first.click()
+    page.get_by_role("link", name="People", exact=True).first.click()
     page.get_by_label("Name").fill("margaret")
     page.get_by_role("button", name="Search").click()
     page.get_by_role("link", name="Margaret Brennan").click()
@@ -30,6 +32,33 @@ def test_member_finds_a_relative_and_explores_the_tree(page: Page, seeded_site):
 
     page.get_by_role("link", name="Show this tree as a list").click()
     expect(page.locator(".tree-list")).to_contain_text("Dorothy Whitlow")
+
+
+def test_tree_selects_people_in_place_and_fills_a_gap(page: Page, seeded_site):
+    sign_in(page, seeded_site, "contributor@example.test", DEV_PASSWORD)
+    page.goto(f"{seeded_site}/family/tree/?q=harold")
+    page.get_by_role("link", name="Harold Whitlow").first.click()
+    expect(page.locator("svg.tree-svg")).to_be_visible()
+    page.locator("#generations").select_option("8")
+    expect(page).to_have_url(re.compile("generations=8"))
+
+    # Selecting a box opens the panel; the page does not reload.
+    page.evaluate("window.__marker = 1")
+    page.locator("a[data-person]").nth(1).click()
+    panel = page.locator("[data-tree-panel]")
+    expect(panel).to_be_visible()
+    assert page.evaluate("window.__marker") == 1
+
+    # Fill a missing parent from a gap box.
+    page.locator("a[data-gap]").first.click()
+    dialog = page.locator("dialog[data-quick-add]")
+    expect(dialog).to_be_visible()
+    dialog.get_by_label("First name").fill("Testa")
+    dialog.get_by_label("Surname at birth").fill("Quayleford")
+    dialog.get_by_role("button", name="Add to the tree").click()
+    expect(dialog).to_be_hidden()
+    expect(page.locator(".tree-node--pending")).to_contain_text("Testa Quayleford")
+    assert page.evaluate("window.__marker") == 1
 
 
 def test_children_outside_the_circle_stay_private(page: Page, seeded_site):
