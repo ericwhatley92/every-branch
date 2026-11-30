@@ -1,5 +1,11 @@
 <footer class="site-footer">
   <p class="site-footer__tagline">Every branch belongs. Every life has a story.</p>
-  <p><a href="{% url 'home:about' %}">About EveryBranch</a></p>
+  <nav aria-label="About this site">
+    <ul class="site-footer__links">
+      <li><a href="{% url 'home:about' %}">About EveryBranch</a></li>
+      <li><a href="{% url 'home:privacy' %}">Privacy</a></li>
+      <li><a href="{% url 'home:accessibility' %}">Accessibility</a></li>
+    </ul>
+  </nav>
   <p class="site-footer__credit">Powered by <a href="https://patronuscyber.com" rel="noopener">Patronus Cyber</a></p>
 </footer>

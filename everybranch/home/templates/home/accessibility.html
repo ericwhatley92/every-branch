@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Accessibility{% endblock %}
+{% block body_class %}area-public{% endblock %}
+{% block content %}
+  <article class="prose">
+    <h1>Accessibility</h1>
+    <p class="lede">This archive is for every generation, including relatives who use a screen reader, magnification, voice control or only a keyboard. This page says what we aim for, what already works, what we know isn't right yet, and how to tell us about a problem.</p>
+    <p class="policy-updated">Last updated {{ updated }}.</p>
+
+    <h2>Our goal</h2>
+    <p>We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA. The site is <strong>partly</strong> there: automated checks run on every change, but a full check by people using assistive technology hasn't been done yet.</p>
+
+    <h2>What you can expect</h2>
+    <ul>
+      <li><strong>Large, clear text:</strong> an 18-pixel base size in a typeface designed for low vision, with text and background colours that meet the AA contrast standard.</li>
+      <li><strong>Zoom and text size:</strong> you can enlarge pages with your browser's zoom.</li>
+      <li><strong>Keyboard use:</strong> everything can be reached with the keyboard, with a visible outline showing where you are, and a "Skip to main content" link at the top of every page.</li>
+      <li><strong>Screen readers:</strong> every page has a title, one main heading, labelled form fields and buttons, and descriptions on images. Decorative images are skipped.</li>
+      <li><strong>The family tree:</strong> people in the tree are real links with descriptions, and there is a <strong>list view</strong> of the same family for anyone who prefers reading.</li>
+      <li><strong>Not by colour alone:</strong> uncertain relationships are drawn dashed <em>and</em> labelled "unverified".</li>
+      <li><strong>No JavaScript needed:</strong> pages work without it; scripts only add conveniences such as zooming the tree or updating a page in place.</li>
+      <li><strong>Phones and tablets:</strong> the menu folds into a button on small screens, and nothing depends on hovering.</li>
+    </ul>
+
+    <h2>Known problems</h2>
+    <ul>
+      <li>Over the family tree diagram, the mouse wheel zooms the tree instead of scrolling the page. Scroll with the wheel beside the tree, with the keyboard, or use the list view.</li>
+      <li>The tree diagram may need sideways scrolling at high zoom; the list view doesn't.</li>
+      <li>Some PDF documents uploaded by members are scans without readable text. Ask the member who added one, or an administrator, for a transcription.</li>
+      <li>Printed books and charts haven't yet been checked with screen readers.</li>
+    </ul>
+
+    <h2>How we check</h2>
+    <p>Every change is tested automatically on public pages, family pages, the Editor's Desk, life pages and all three tree views: titles, headings, skip links, labels for every control, names for every link and button, image descriptions and no repeated element IDs. Before each release, a person is meant to go through the main tasks with only a keyboard, with screen readers, at 200% and 400% zoom, and with reduced motion and high-contrast settings.</p>
+
+    <h2>Tell us about a problem</h2>
+    <p>If something is hard to use, or you need information in a different format (large print, a plain text version, a transcription of a photo or document), please tell a family administrator. If you don't know who they are, ask the relative who invited you or told you about the archive. Say which page you were on and what happened, and we'll do our best to fix it or get you what you need another way.</p>
+  </article>
+{% endblock %}

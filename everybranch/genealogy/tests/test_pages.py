@@ -23,7 +23,10 @@ def as_user(client, user):
 
 
 def text(response) -> str:
-    return response.content.decode()
+    """The page's main content: the header and footer (with its "Privacy" link) left out."""
+    html = response.content.decode()
+    start, end = html.find("<main"), html.rfind("</main>")
+    return html[start:end] if start != -1 and end != -1 else html
 
 
 # --- access ---------------------------------------------------------------------------

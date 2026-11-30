@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Privacy{% endblock %}
+{% block body_class %}area-public{% endblock %}
+{% block content %}
+  <article class="prose">
+    <h1>Privacy</h1>
+    <p class="lede">This EveryBranch archive is private to the family. This page explains, in plain language, what it keeps about you and your relatives, who can see it, and how to have something corrected or removed.</p>
+    <p class="policy-updated">Last updated {{ updated }}.</p>
+
+    <h2>Who looks after this archive</h2>
+    <p>The archive is run by the family's administrators: relatives the family has trusted to welcome members and look after the records. They decide who can join and what each member may do. If you have a question about your information, ask one of them. If you don't know who they are, ask the relative who invited you or told you about the archive.</p>
+
+    <h2>What the public can see</h2>
+    <p>Most of the archive is visible only to signed-in family members. The public pages (Our History, Stories, the Family Kitchen and Photos) show only material a publisher has reviewed and approved for the public. They show a copy frozen at the moment of approval, so later private edits never appear publicly on their own.</p>
+    <ul>
+      <li>Living relatives are not named on public pages.</li>
+      <li>Approving a fact for the family archive and approving it for the public are two separate decisions.</li>
+      <li>When something is unpublished, the site stops showing it straight away. Copies that someone already downloaded, or that a search engine stored, are outside the archive's control.</li>
+    </ul>
+
+    <h2>What the archive keeps about family history</h2>
+    <p>Names, dates, places, relationships, stories, photos, recipes, documents and the sources behind them, added by members and checked by reviewers before they become part of the family record.</p>
+    <ul>
+      <li><strong>Living relatives are private by default.</strong> So is anyone whose living status isn't known.</li>
+      <li><strong>Sensitive details have extra protection:</strong> exact birth dates of living people, contact details, home addresses, information about children and sensitive documents. Only members with the right role see them.</li>
+      <li><strong>Records can be restricted.</strong> A restricted person appears to most members only as "Private", and links through them are hidden too.</li>
+      <li><strong>Being related doesn't unlock anything.</strong> Being someone's relative doesn't give you access to their private information.</li>
+    </ul>
+
+    <h2>What the archive keeps about members</h2>
+    <ul>
+      <li><strong>Your account:</strong> your email address, the name you go by, your roles, and the family-tree person your account is linked to, if any. Your password is stored only as a one-way scrambled form (it can't be read back, even by administrators).</li>
+      <li><strong>What you contribute:</strong> your suggestions, stories, photos and comments, with your name and the date. Reviewers see who suggested each change.</li>
+      <li><strong>A history of changes:</strong> the archive keeps a permanent record of who changed what and when, so mistakes can be traced and undone. Entries in it can't be edited or deleted.</li>
+      <li><strong>Sign-in records:</strong> the time, the internet address and the browser of sign-ins and failed sign-in attempts. These protect accounts from people guessing passwords.</li>
+      <li><strong>Requests to join:</strong> if you ask to join, the name, email address and the family details you give, so administrators can decide. Your internet address is used briefly to stop the form being flooded.</li>
+    </ul>
+
+    <h2>Photos and files</h2>
+    <p>When a photo is uploaded, the archive saves a fresh copy without its hidden camera details, including the location where it was taken. Files are stored under random names and are only handed out after checking that the person asking may see them.</p>
+    <p>PDFs are stored exactly as uploaded, so any author or program details inside them can be seen by the members who can see the file. Check a scanned document before you upload it.</p>
+
+    <h2>Cookies and tracking</h2>
+    <p>The archive sets two cookies, both needed for it to work: one keeps you signed in (for up to two weeks), and one protects forms against forgery. There is no advertising, no analytics and no tracking, and pages load nothing from other companies' websites.</p>
+
+    <h2>Emails</h2>
+    <p>The archive sends emails only for invitations, password resets and archive business such as replies to your requests. It doesn't sell or share email addresses, and printed books and data exports never include them.</p>
+
+    <h2>Who else handles the data</h2>
+    <p>The archive runs on hosting, database, file-storage and email services that store or deliver its data for the family. They don't use it for anything else. Nothing is sold, and nothing is shared for marketing.</p>
+
+    <h2>Printing and exports</h2>
+    <p>Members with permission can print family books and charts or export the family tree. The same privacy rules apply: restricted details are never printed, and exports leave out email addresses and passwords. Once a copy is downloaded, it is in the hands of the member who downloaded it.</p>
+
+    <h2>Correcting or removing information</h2>
+    <ul>
+      <li>Members can suggest a correction on a person's page, or use <strong>Report a problem</strong> on a story, photo or recipe.</li>
+      <li>You can change your name and email address on your account page.</li>
+      <li>To have information about you or a living relative hidden or removed, to close your account, or to see what the archive holds about you, ask an administrator. If you aren't a member, ask the relative who told you about the archive.</li>
+      <li>Closing an account stops it being used. The permanent history of changes still names who made each change, so the family record stays trustworthy.</li>
+    </ul>
+
+    <h2>Changes to this page</h2>
+    <p>If this page changes, the date at the top changes with it.</p>
+  </article>
+{% endblock %}

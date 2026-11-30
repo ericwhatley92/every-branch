@@ -12,6 +12,8 @@ from django.urls import URLPattern, URLResolver, get_resolver, reverse
 
 PUBLIC_PREFIXES = (
     "/about/",
+    "/privacy/",
+    "/accessibility/",
     "/history/",
     "/stories/",
     "/kitchen/",

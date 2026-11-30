@@ -28,6 +28,18 @@ def about(request):
     return render(request, "home/about.html")
 
 
+# Shown on both policy pages; change it whenever either page's wording changes.
+POLICIES_UPDATED = "30 November 2026"
+
+
+def privacy(request):
+    return render(request, "home/privacy.html", {"updated": POLICIES_UPDATED})
+
+
+def accessibility(request):
+    return render(request, "home/accessibility.html", {"updated": POLICIES_UPDATED})
+
+
 @require_cap(Cap.VIEW_ARCHIVE)
 def dashboard(request):
     """ "Recently Added to Our Book" — only what this member may see (SPEC §28)."""

@@ -167,6 +167,8 @@ Printing runs in a separate worker (`manage.py run_worker`, Compose `worker` ser
 ## Slice 7 — Hardening
 - [x] Automated accessibility audit over public, member, editorial, life-page and tree pages (lang, titles, one h1, skip link, labels, accessible names, alt text, unique ids) — docs/accessibility.md
 - [ ] Manual accessibility pass with a screen reader and keyboard (checklist in docs/accessibility.md; needs a person)
+- [x] Public privacy policy (`/privacy/`) and accessibility statement (`/accessibility/`), linked from every footer; plain language (tested)
+- [ ] Owner review of the privacy and accessibility pages before real family records go in (they describe the software's behaviour, not legal advice); sign-in records have no automatic expiry yet
 - [x] Authorization matrix: every URL walked — anonymous visitors sent to sign in, members refused the Editor's Desk, bogus ids never 500; unclassified new URLs fail the test
 - [x] Security review written up (docs/security.md): CSP/headers, no-store caching, lockouts, upload validation (existing fuzz cases), sanitised rich text, sandboxed PDFs, production guards; HSTS preload opt-in
 - [x] `large` (~2,000) and `stress` (~10,000) generated fictional datasets; query-count and time budgets tested on a generated family

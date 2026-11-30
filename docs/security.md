@@ -17,6 +17,10 @@ What protects the family archive, and how each part is checked. Privacy *rules* 
 | Production guards | Refuses to start with a weak `SECRET_KEY`, dev tools installed, or demo accounts | `test_project.py`, `devtools` tests |
 | Container | `production` image: non-root user, no dev dependencies, no tests or seed tooling needed at runtime | `docker build --target production` |
 
+The public privacy policy (`/privacy/`, `everybranch/home/templates/home/privacy.html`) describes
+these protections in plain language. If a change alters what is stored, logged, shared or
+shown publicly, update that page and `POLICIES_UPDATED` in `everybranch/home/views.py`.
+
 ## Reviewing a change
 
 - New page? Add it under `/family/` or `/editorial/` (or deliberately to the public list in

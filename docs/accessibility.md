@@ -3,6 +3,10 @@
 EveryBranch is for every generation, including relatives using screen readers, magnification,
 or only a keyboard. This page records what's automated and what still needs a person.
 
+The public accessibility statement is `everybranch/home/templates/home/accessibility.html`
+(`/accessibility/`). Update its "Known problems" list and `POLICIES_UPDATED` in
+`everybranch/home/views.py` whenever this page changes.
+
 ## Automated (`everybranch/core/tests/test_accessibility.py`)
 
 Run against public, member and Editor's Desk pages, the life page and all three tree views:
