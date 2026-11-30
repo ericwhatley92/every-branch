@@ -1,0 +1,30 @@
+{% extends "layouts/editorial.html" %}
+{% block title %}Import GEDCOM{% endblock %}
+{% block content %}
+  <p class="eyebrow">Editor's Desk</p>
+  <h1>Import a GEDCOM file</h1>
+  <p class="lede">Bring in a family tree from another genealogy program. You'll see everyone in the file first, and choose who is new and who is already in our archive. Nothing is added until you confirm.</p>
+  <form method="post" enctype="multipart/form-data" class="panel stack" data-full-reload>
+    {% csrf_token %}
+    <div class="field">
+      <label for="gedcom-file">GEDCOM file (.ged, up to 10 MB)</label>
+      <input type="file" id="gedcom-file" name="file" accept=".ged,.gedcom,text/plain" required>
+    </div>
+    <button type="submit" class="button button--primary">Read the file</button>
+    <p class="field__help">Everything imported is marked <em>unverified</em> and cited to the file, so it's never mistaken for checked fact. Living people keep the usual privacy. An import can be undone.</p>
+  </form>
+
+  <h2>Previous imports</h2>
+  {% if imports %}
+    <table class="data-table">
+      <caption class="visually-hidden">Previous imports</caption>
+      <thead><tr><th scope="col">File</th><th scope="col">People</th><th scope="col">By</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {% for imp in imports %}
+          <tr><td><a href="{% url 'genealogy:import_detail' imp.pk %}">{{ imp.filename }}</a><br><span class="muted small">{{ imp.created_at|date:"N j, Y" }}</span></td>
+            <td>{{ imp.people_count }}</td><td>{{ imp.uploaded_by.display_name|default:"—" }}</td><td>{{ imp.get_status_display }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}<p class="muted">None yet.</p>{% endif %}
+{% endblock %}

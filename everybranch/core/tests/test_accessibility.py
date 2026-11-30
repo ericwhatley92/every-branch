@@ -158,6 +158,7 @@ EDITORIAL = [
     "publishing:desk",
     "genealogy:branch_manage",
     "genealogy:branch_new",
+    "genealogy:imports",
 ]
 
 

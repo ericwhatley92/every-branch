@@ -1,0 +1,56 @@
+{% extends "layouts/editorial.html" %}
+{% block title %}Import: {{ imp.filename }}{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'genealogy:imports' %}">Import GEDCOM</a></p>
+  <h1>{{ imp.filename }}</h1>
+  <p>{{ imp.people_count }} {{ imp.people_count|pluralize:"person,people" }} and {{ imp.family_count }} famil{{ imp.family_count|pluralize:"y,ies" }} · <span class="status">{{ imp.get_status_display }}</span></p>
+
+  {% if imp.status == "preview" %}
+    <form method="post" action="{% url 'genealogy:import_run' imp.pk %}" class="stack" data-full-reload>
+      {% csrf_token %}
+      <p>For each person, choose whether to <strong>add them as new</strong>, <strong>match</strong> them to someone already in the archive (only new details are added to that person), or <strong>skip</strong> them. Likely matches are chosen for you — please check them.{% if pages > 1 %} People on pages you don't open use the suggested choice.{% endif %}</p>
+      <div class="table-wrap">
+        <table class="data-table import-table">
+          <caption class="visually-hidden">People in the file</caption>
+          <thead><tr><th scope="col">In the file</th><th scope="col">What to do</th></tr></thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <th scope="row"><strong>{{ row.name }}</strong>{% if row.born or row.died %}<br><span class="muted small">{% if row.born %}born {{ row.born }}{% endif %}{% if row.born and row.died %} · {% endif %}{% if row.died %}died {{ row.died }}{% endif %}</span>{% endif %}</th>
+                <td>
+                  <label class="visually-hidden" for="d-{{ forloop.counter }}">What to do with {{ row.name }}</label>
+                  <select id="d-{{ forloop.counter }}" name="d:{{ row.xref }}">
+                    <option value="new"{% if row.suggested == "new" %} selected{% endif %}>Add as new</option>
+                    {% for m in row.matches %}{% if m.id %}<option value="{{ m.id }}"{% if row.suggested == m.id %} selected{% endif %}>Same as {{ m.name }}{% if m.life %} ({{ m.life }}){% endif %}</option>{% endif %}{% endfor %}
+                    <option value="skip">Skip</option>
+                  </select>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if pages > 1 %}
+        <nav class="pagination" aria-label="Import pages">
+          {% if page > 1 %}<a data-scroll-top href="?page={{ page|add:-1 }}">Previous</a>{% endif %}
+          <span>Page {{ page }} of {{ pages }}</span>
+          {% if page < pages %}<a data-scroll-top href="?page={{ page|add:1 }}">Next</a>{% endif %}
+        </nav>
+      {% endif %}
+      <button type="submit" class="button button--primary">Import</button>
+    </form>
+  {% elif imp.status == "imported" %}
+    <p class="notice">Imported {{ imp.created.people|length }} new {{ imp.created.people|length|pluralize:"person,people" }}, {{ imp.created.facts|length }} details and {{ imp.created.links|length }} parent–child links, all marked unverified.</p>
+    {% if created_people %}
+      <ul class="dash-list">{% for p in created_people %}<li><a href="{% url 'genealogy:person' p.pk %}">{{ p.display_name }}</a></li>{% endfor %}</ul>
+    {% endif %}
+    <form method="post" action="{% url 'genealogy:import_undo' imp.pk %}" class="panel" data-full-reload>
+      {% csrf_token %}
+      <h2>Undo this import</h2>
+      <p>Retracts every detail and relationship it added and hides the people it created. Nothing is deleted, and the history is kept.</p>
+      <button type="submit" class="button button--danger">Undo the import</button>
+    </form>
+  {% else %}
+    <p class="notice">This import was undone. Its records are retracted and hidden.</p>
+  {% endif %}
+{% endblock %}

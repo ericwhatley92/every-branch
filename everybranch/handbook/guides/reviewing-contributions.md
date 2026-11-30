@@ -24,6 +24,17 @@ current value before approving.
 In the [family tree](/family/tree/) you can tick **Approve now** when adding a relative or
 correcting details yourself. It goes through the same checks and is recorded the same way.
 
+## Importing a GEDCOM file
+
+**[Import GEDCOM](/editorial/import/)** brings in a tree from another genealogy program. Upload
+the `.ged` file and you'll see everyone in it, with likely matches to people already in the
+archive chosen for you. For each person pick **Add as new**, **Same as …** (only new details are
+added to the existing person) or **Skip**, then **Import**.
+
+Imported details and relationships are marked *unverified* and cite the file as their source.
+Living people get the usual privacy. If something went wrong, **Undo the import** retracts
+everything it added and hides the people it created.
+
 ## Good practice
 
 - Prefer "about 1890" to an invented exact date. Never default to 1 January.

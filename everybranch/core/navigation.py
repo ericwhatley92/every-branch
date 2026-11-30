@@ -101,6 +101,12 @@ EDITORIAL = [
         group="Records",
     ),
     NavEntry(
+        "Import GEDCOM",
+        "genealogy:imports",
+        frozenset({Cap.REVIEW_GENEALOGY}),
+        group="Records",
+    ),
+    NavEntry(
         "Audit History",
         "audit:history",
         frozenset({Cap.VIEW_FULL_AUDIT, Cap.VIEW_GENEALOGY_AUDIT}),

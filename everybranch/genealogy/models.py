@@ -518,3 +518,31 @@ class Branch(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+
+class GedcomImport(models.Model):
+    """An uploaded GEDCOM file: previewed, imported, or undone (see gedcom_import.py)."""
+
+    class Status(models.TextChoices):
+        PREVIEW = "preview", "Waiting for decisions"
+        IMPORTED = "imported", "Imported"
+        UNDONE = "undone", "Undone"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    filename = models.CharField(max_length=255)
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PREVIEW)
+    data = models.JSONField(default=dict)  # parsed people and families
+    decisions = models.JSONField(default=dict)  # xref -> new | skip | existing person id
+    created = models.JSONField(default=dict)  # ids of everything the import created
+    people_count = models.PositiveIntegerField(default=0)
+    family_count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return self.filename
