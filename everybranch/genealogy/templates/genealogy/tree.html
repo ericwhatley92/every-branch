@@ -24,6 +24,7 @@
         <a class="button button--primary" data-action="centre" href="#">Centre the tree here</a>
         <a class="button" data-action="family" href="#">Immediate family</a>
         <a class="button button--quiet" data-action="profile" href="#">Open life page</a>
+        <a class="button button--quiet" data-action="related" data-base="{% url 'genealogy:relationship' %}" href="{% url 'genealogy:relationship' %}">How are we related?</a>
       </div>
       {% if editable %}
         <div class="tree-panel__edit" data-edit-actions>

@@ -38,6 +38,7 @@ MEMBER = [
     NavEntry("Dashboard", "home:dashboard", ARCHIVE, group="Explore"),
     NavEntry("Family Tree", "genealogy:tree", ARCHIVE, group="Explore"),
     NavEntry("People", "genealogy:directory", ARCHIVE, group="Explore"),
+    NavEntry("How Are We Related?", "genealogy:relationship", ARCHIVE, group="Explore"),
     NavEntry("Branches", "genealogy:branches", ARCHIVE, group="Explore"),
     NavEntry("Photos & Documents", "scrapbook:album_list", ARCHIVE, group="Scrapbook"),
     NavEntry("Memories & Stories", "scrapbook:stories_list", ARCHIVE, group="Scrapbook"),

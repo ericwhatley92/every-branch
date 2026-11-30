@@ -135,6 +135,7 @@ MEMBER = [
     "home:dashboard",
     "genealogy:directory",
     "genealogy:tree",
+    "genealogy:relationship",
     "genealogy:branches",
     "scrapbook:album_list",
     "scrapbook:stories_list",

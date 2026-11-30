@@ -33,3 +33,11 @@ see their **immediate family**, open their **life page**, or add to the tree (se
 - A grey **Private** box is a relative whose details you can't see.
 
 Prefer reading to diagrams? **Show as a list** gives the same tree as an indented list.
+
+## How are we related?
+
+Life pages tell you how you're related to that person ("Harold Whitlow is your grandfather").
+**[How Are We Related?](/family/how-are-we-related/)** works it out for any two people —
+"second cousin once removed", "great-aunt", "half-brother", in-laws and step-family — and shows
+the line connecting them through their nearest shared ancestor. In the tree, select someone and
+choose **How are we related?**.

@@ -104,6 +104,8 @@
     });
     panel.querySelector("[data-action=family]").href = treeLink({ person: id, view: "family" });
     panel.querySelector("[data-action=profile]").href = a.getAttribute("data-url");
+    var related = panel.querySelector("[data-action=related]");
+    if (related) related.href = related.getAttribute("data-base") + "?b=" + encodeURIComponent(id);
     var edit = panel.querySelector("[data-edit-actions]");
     if (edit) {
       edit.hidden = a.getAttribute("data-edit") !== "1";

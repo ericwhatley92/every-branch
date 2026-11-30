@@ -173,7 +173,7 @@ Verified 2026-11-29: `make test` 681+ passed (parallel, ~1.5 min) · lint clean.
 - [x] Contextual "Help: …" links on 15 key pages (`{% help_link %}` refuses unknown guide names)
 
 ## Backlog (deferred, intentionally)
-- [-] Relationship calculator
+- [x] Relationship calculator (How Are We Related?, life pages, tree panel): blood relations to any degree, half-relations, adoption noted, spouse, in-laws and step-family, path shown; follows only relationships the viewer may see
 - [-] GEDCOM import
 - [-] Duplicate merge workflow
 - [-] Tiled poster charts

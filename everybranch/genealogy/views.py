@@ -7,6 +7,7 @@ from django.shortcuts import get_object_or_404, render
 from everybranch.policy import Cap, has_cap, require_cap
 from everybranch.policy.people import (
     Level,
+    access_levels,
     annotate_level,
     level_conditions,
     search_condition,
@@ -132,6 +133,7 @@ def person_detail(request, pk):
             "can_contribute": can_contribute,
             "scrapbook": _scrapbook_for(viewer, person),
             "can_claim": profile.level >= Level.BASIC and _can_claim(request, person),
+            "related": _relationship_to_viewer(viewer, person),
         },
     )
 
@@ -229,6 +231,93 @@ def _is_uuid(value: str) -> bool:
         return True
     except ValueError:
         return False
+
+
+def _relationship_to_viewer(viewer, person):
+    """ "Harold Whitlow is your great-grandfather." for a member linked to their life page."""
+    from .relationship import relationship, sentence
+
+    if not viewer.person_id or str(viewer.person_id) == str(person.pk):
+        return None
+    me = Person.objects.filter(pk=viewer.person_id).first()
+    if me is None:
+        return None
+    rel = relationship(viewer, me, person)
+    if rel is None:
+        return None
+    return sentence(
+        rel, "you", person_ref(person, _level_of(viewer, person)).name, a_is_viewer=True
+    )
+
+
+def _pick(viewer, params, key):
+    """A person chosen by id (?a=…) if the viewer may see them at all."""
+    pid = params.get(key)
+    if not pid or not _is_uuid(pid):
+        return None
+    candidate = Person.objects.filter(pk=pid).first()
+    if candidate is None or _level_of(viewer, candidate) < Level.MINIMAL:
+        return None
+    return candidate
+
+
+@require_cap(Cap.VIEW_ARCHIVE)
+def relationship_view(request):
+    """How are two people related? Defaults to "me" for a member linked to a life page."""
+    from .relationship import relationship, sentence
+
+    viewer = viewer_for(request)
+    params = request.GET
+    a = _pick(viewer, params, "a")
+    if a is None and viewer.person_id and not params.get("a"):
+        a = Person.objects.filter(pk=viewer.person_id).first()
+    b = _pick(viewer, params, "b")
+    result = text = None
+    refs = {}
+    if a and b:
+        result = relationship(viewer, a, b)
+        people = {a.pk: a, b.pk: b}
+        if result:
+            people.update({p.pk: p for p in [*result.up, *result.down]})
+        levels = access_levels(viewer, people.values())
+        refs = {pk: person_ref(p, levels[pk]) for pk, p in people.items()}
+        is_me = str(a.pk) == str(viewer.person_id)
+        if result:
+            text = sentence(result, refs[a.pk].name, refs[b.pk].name, a_is_viewer=is_me)
+    searches = {}
+    for side in ("a", "b"):
+        q = (params.get(f"find_{side}") or "").strip()
+        searches[side] = {
+            "q": q,
+            "results": _directory_rows(viewer, filtered_people(viewer, {"q": q})[:10]) if q else [],
+        }
+
+    def chain(people):
+        return [refs[p.pk] for p in people] if result else []
+
+    def ref(person):
+        if person is None:
+            return None
+        return refs.get(person.pk) or person_ref(person, _level_of(viewer, person))
+
+    return render(
+        request,
+        "genealogy/relationship.html",
+        {
+            "a": ref(a),
+            "b": ref(b),
+            "a_id": str(a.pk) if a else "",
+            "b_id": str(b.pk) if b else "",
+            "result": result,
+            "text": text,
+            "up": chain(result.up) if result else [],
+            "down": chain(result.down) if result else [],
+            "via": person_ref(result.via, _level_of(viewer, result.via))
+            if result and result.via
+            else None,
+            "searches": searches,
+        },
+    )
 
 
 @require_cap(Cap.VIEW_ARCHIVE)

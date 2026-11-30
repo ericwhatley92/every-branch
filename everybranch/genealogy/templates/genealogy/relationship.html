@@ -1,0 +1,58 @@
+{% extends "layouts/member.html" %}
+{% block title %}How are we related?{% endblock %}
+{% block content %}
+  <p class="eyebrow">Family Tree</p>
+  <h1>How are we related?</h1>
+  <p class="lede">Choose two people to see how they're related and the line that connects them.</p>
+
+  <div class="relationship-pickers">
+    <section class="panel" aria-labelledby="pick-a">
+      <h2 id="pick-a">First person</h2>
+      {% if a %}<p><strong>{{ a.name }}</strong> <span class="muted">{{ a.life }}</span></p>{% else %}<p class="muted">Not chosen yet.</p>{% endif %}
+      <form method="get" class="search-form__row">
+        {% if b_id %}<input type="hidden" name="b" value="{{ b_id }}">{% endif %}
+        <label for="find-a" class="visually-hidden">Find the first person</label>
+        <input type="search" id="find-a" name="find_a" value="{{ searches.a.q }}" placeholder="Find someone">
+        <button type="submit" class="button button--quiet">Find</button>
+      </form>
+      {% if searches.a.q %}
+        <ul class="dash-list">{% for row in searches.a.results %}{% if row.ref.id %}<li><a href="?a={{ row.ref.id }}{% if b_id %}&amp;b={{ b_id }}{% endif %}">{{ row.ref.name }}</a> <span class="muted">{{ row.ref.life }}</span></li>{% endif %}{% empty %}<li class="muted">No one matches.</li>{% endfor %}</ul>
+      {% endif %}
+    </section>
+    <section class="panel" aria-labelledby="pick-b">
+      <h2 id="pick-b">Second person</h2>
+      {% if b %}<p><strong>{{ b.name }}</strong> <span class="muted">{{ b.life }}</span></p>{% else %}<p class="muted">Not chosen yet.</p>{% endif %}
+      <form method="get" class="search-form__row">
+        {% if a_id %}<input type="hidden" name="a" value="{{ a_id }}">{% endif %}
+        <label for="find-b" class="visually-hidden">Find the second person</label>
+        <input type="search" id="find-b" name="find_b" value="{{ searches.b.q }}" placeholder="Find someone">
+        <button type="submit" class="button button--quiet">Find</button>
+      </form>
+      {% if searches.b.q %}
+        <ul class="dash-list">{% for row in searches.b.results %}{% if row.ref.id %}<li><a href="?b={{ row.ref.id }}{% if a_id %}&amp;a={{ a_id }}{% endif %}">{{ row.ref.name }}</a> <span class="muted">{{ row.ref.life }}</span></li>{% endif %}{% empty %}<li class="muted">No one matches.</li>{% endfor %}</ul>
+      {% endif %}
+    </section>
+  </div>
+
+  {% if a and b %}
+    <section class="panel relationship-result" aria-live="polite" aria-labelledby="result-heading">
+      <h2 id="result-heading">{% if text %}{{ text }}{% else %}We can't find a connection between them yet.{% endif %}</h2>
+      {% if result %}
+        {% if via %}<p class="muted">Through {{ via.name }}, by marriage.</p>{% endif %}
+        {% if up|length > 1 or down|length > 1 %}
+          <div class="relationship-lines">
+            {% if up|length > 1 %}<ol class="relationship-line" aria-label="From {{ up.0.name }} up to the common ancestor">
+              {% for ref in up %}<li>{% include "genealogy/_ref.html" with ref=ref %}</li>{% endfor %}
+            </ol>{% endif %}
+            {% if down|length > 1 %}<ol class="relationship-line" aria-label="From {{ down.0.name }} up to the common ancestor">
+              {% for ref in down %}<li>{% include "genealogy/_ref.html" with ref=ref %}</li>{% endfor %}
+            </ol>{% endif %}
+          </div>
+          {% with ancestor=up|last %}<p class="muted small">Each line goes up one generation at a time to the nearest ancestor they share: {{ ancestor.name }}.</p>{% endwith %}
+        {% endif %}
+      {% else %}
+        <p class="muted">They may be related further back than the archive records, or through someone you can't see. Adding parents in the <a href="{% url 'genealogy:tree' %}">family tree</a> may connect them.</p>
+      {% endif %}
+    </section>
+  {% endif %}
+{% endblock %}
