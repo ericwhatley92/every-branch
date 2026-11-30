@@ -10,8 +10,8 @@ from seed.datasets import ACCOUNTS, DEV_PASSWORD
 
 
 @pytest.fixture
-def seeded(db):
-    call_command("seed", dataset="minimal", verbosity=0)
+def seeded(family):
+    """The minimal dataset (loaded once per test worker; see conftest.py)."""
 
 
 def test_minimal_seed_creates_the_documented_accounts(seeded):
@@ -40,7 +40,8 @@ def test_seed_refuses_to_overwrite_existing_data(seeded):
 
 @pytest.mark.django_db(transaction=True)
 def test_seed_reset_restores_the_original_state():
-    call_command("seed", dataset="minimal", verbosity=0)
+    if not User.objects.exists():
+        call_command("seed", dataset="minimal", verbosity=0)
     User.objects.filter(email="relative@example.test").update(display_name="Changed")
     call_command("seed", dataset="minimal", reset=True, yes=True, verbosity=0)
     assert User.objects.get(email="relative@example.test").display_name == "Casey Hale"

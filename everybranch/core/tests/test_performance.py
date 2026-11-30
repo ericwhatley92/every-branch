@@ -18,10 +18,18 @@ pytestmark = pytest.mark.slow
 
 
 @pytest.fixture
-def big_family(db):
-    from seed.datasets import ACCOUNTS, _create_accounts, _load_family
+def big_family(family):
+    """The minimal family plus 400 generated fictional relatives (rolled back after the test)."""
+    from everybranch.genealogy.services import recompute_coverage, refresh_all
+    from seed.builder import Builder
+    from seed.family_generated import generate
 
-    _load_family(_create_accounts(ACCOUNTS), generated=400)
+    builder = Builder()
+    builder.people["owen_b"] = Person.objects.get(display_name="Owen Brennan")
+    builder.people["mary_d"] = Person.objects.get(display_name="Mary Doyle")
+    generate(builder, 400)
+    refresh_all()
+    recompute_coverage()
     assert Person.objects.count() > 400
 
 

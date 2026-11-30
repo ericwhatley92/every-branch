@@ -25,11 +25,16 @@ logs: ## Follow web app logs
 seed: ## Load a demo dataset into an empty database (DATASET=empty|minimal)
 	$(RUN) sh -c "python manage.py migrate --noinput && python manage.py seed --dataset $(DATASET)"
 
-reset: ## DESTRUCTIVE: wipe all data and reload a demo dataset (DATASET=empty|minimal)
+reset: ## DESTRUCTIVE: wipe all data and reload a demo dataset (DATASET=empty|minimal|large|stress)
 	$(RUN) sh -c "python manage.py migrate --noinput && python manage.py seed --dataset $(DATASET) --reset --yes"
 
-test: ## Run unit and integration tests (ARGS="-k name" to filter)
-	$(RUN) pytest $(ARGS)
+WORKERS ?= auto
+
+test: ## Run unit and integration tests in parallel (ARGS="-k name" to filter, WORKERS=1 for serial)
+	$(RUN) pytest -n $(WORKERS) $(ARGS)
+
+test-fast: ## Everything except the slow performance budgets
+	$(RUN) pytest -n $(WORKERS) -m "not e2e and not slow" $(ARGS)
 
 e2e: ## Run browser end-to-end tests with Playwright
 	$(COMPOSE) build e2e

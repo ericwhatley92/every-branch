@@ -10,10 +10,54 @@ PASSWORD = "Correct-horse-battery-9"
 _counter = itertools.count(1)
 
 
+SEED_DATASET = "minimal"
+SEED_MARKER_EMAIL = "admin@example.test"
+
+
+@pytest.fixture(scope="session")
+def session_media(tmp_path_factory):
+    """One upload folder per test worker (never the real archive's files). Seeded photos live
+    here, so every test can read them; uploads get unique names, so tests don't collide."""
+    return str(tmp_path_factory.mktemp("media"))
+
+
 @pytest.fixture(autouse=True)
-def isolated_media(settings, tmp_path):
-    """Every test gets its own upload folder; tests never touch real archive files."""
-    settings.MEDIA_ROOT = str(tmp_path / "media")
+def isolated_media(settings, session_media):
+    settings.MEDIA_ROOT = session_media
+
+
+def _is_e2e_run(config) -> bool:
+    return "e2e" in (config.option.markexpr or "") and "not e2e" not in config.option.markexpr
+
+
+def _seed_if_empty():
+    if not User.objects.filter(email=SEED_MARKER_EMAIL).exists():
+        call_command("seed", dataset=SEED_DATASET, verbosity=0)
+
+
+@pytest.fixture(scope="session")
+def django_db_setup(django_db_setup, django_db_blocker, session_media, request):
+    """Speed: load the fictional family ONCE per test worker, committed, instead of once per
+    test. Each test still runs in a transaction that is rolled back, so every test starts from
+    exactly the same seeded state. (Browser tests seed their own live site instead.)"""
+    if _is_e2e_run(request.config):
+        return
+    from django.conf import settings as django_settings
+
+    django_settings.MEDIA_ROOT = session_media
+    with django_db_blocker.unblock():
+        _seed_if_empty()
+
+
+@pytest.fixture(autouse=True)
+def _reseed_after_transactional_tests(request, django_db_blocker):
+    """Tests that need real commits (django_db(transaction=True)) empty the database when they
+    finish; put the seeded family back for the tests that follow on this worker."""
+    yield
+    marker = request.node.get_closest_marker("django_db")
+    if marker and marker.kwargs.get("transaction") and not _is_e2e_run(request.config):
+        with django_db_blocker.unblock():
+            _seed_if_empty()
 
 
 @pytest.fixture
@@ -66,7 +110,9 @@ from everybranch.policy.people import Viewer  # noqa: E402
 
 @pytest.fixture
 def family(db):
-    call_command("seed", dataset="minimal", verbosity=0)
+    """The fictional demonstration family. Already loaded once per worker (see
+    django_db_setup); seeded here only if a previous test emptied the database."""
+    _seed_if_empty()
 
 
 @pytest.fixture

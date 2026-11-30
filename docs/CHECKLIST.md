@@ -148,6 +148,11 @@ Printing runs in a separate worker (`manage.py run_worker`, Compose `worker` ser
 - [x] Production deployment guide (docs/deployment.md, incl. container-only option)
 - [ ] External penetration test before real family data (needs a third party)
 
+## Faster test suite (2026-11-29)
+- [x] The fictional family is seeded once per test worker (each test rolls back), not once per test; tests that commit for real restore it afterwards
+- [x] Tests run in parallel with pytest-xdist (`make test`; `WORKERS=1` for serial)
+- [x] Full suite: ~31 minutes → ~1.5 minutes (653 passed)
+
 ## Slice 8 — Help & internal wiki (requested by owner 2026-11-29)
 - [ ] In-app help pages for members: how to add a relative, correct a date, share a story or photo, read the tree, invite family
 - [ ] "Who can do what": roles (member, family historian, family editor, administrator), stewards and circles, generated from the capability map so it never drifts from the code
