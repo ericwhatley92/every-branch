@@ -5,29 +5,35 @@
       <img src="{% static 'img/everybranch-mark.svg' %}" alt="" width="36" height="36">
       <span class="brand__name">EveryBranch</span>
     </a>
-    <nav class="primary-nav" aria-label="Main">
-      <ul>
-        {% for item in nav.public %}
-          <li><a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
-        {% endfor %}
-        {% if nav.member %}
-          <li><a href="{{ nav.member.0.url }}" class="area-link"{% if request.path|slice:":8" == "/family/" %} aria-current="page"{% endif %}>Our Family</a></li>
-        {% endif %}
-        {% if nav.editorial %}
-          <li><a href="{{ nav.editorial.0.url }}" class="area-link"{% if request.path|slice:":11" == "/editorial/" %} aria-current="page"{% endif %}>Editor's Desk</a></li>
-        {% endif %}
-      </ul>
-    </nav>
-    <div class="session">
-      {% if user.is_authenticated %}
-        <span class="session__name">Signed in as {{ user.display_name }}</span>
-        <form method="post" action="{% url 'accounts:sign_out' %}">
-          {% csrf_token %}
-          <button type="submit" class="button button--quiet">Sign out</button>
-        </form>
-      {% else %}
-        <a class="button" href="{% url 'accounts:sign_in' %}">Sign in</a>
-      {% endif %}
-    </div>
+    {# On phones the links fold into a "Menu" button; on wider screens they're always shown. #}
+    <details class="site-menu" open data-collapse-narrow>
+      <summary class="site-menu__toggle">Menu</summary>
+      <div class="site-menu__body">
+        <nav class="primary-nav" aria-label="Main">
+          <ul>
+            {% for item in nav.public %}
+              <li><a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
+            {% endfor %}
+            {% if nav.member %}
+              <li><a href="{{ nav.member.0.url }}" class="area-link"{% if request.path|slice:":8" == "/family/" %} aria-current="page"{% endif %}>Our Family</a></li>
+            {% endif %}
+            {% if nav.editorial %}
+              <li><a href="{{ nav.editorial.0.url }}" class="area-link"{% if request.path|slice:":11" == "/editorial/" %} aria-current="page"{% endif %}>Editor's Desk</a></li>
+            {% endif %}
+          </ul>
+        </nav>
+        <div class="session">
+          {% if user.is_authenticated %}
+            <span class="session__name">Signed in as {{ user.display_name }}</span>
+            <form method="post" action="{% url 'accounts:sign_out' %}" data-full-reload>
+              {% csrf_token %}
+              <button type="submit" class="button button--quiet">Sign out</button>
+            </form>
+          {% else %}
+            <a class="button" href="{% url 'accounts:sign_in' %}">Sign in</a>
+          {% endif %}
+        </div>
+      </div>
+    </details>
   </div>
 </header>

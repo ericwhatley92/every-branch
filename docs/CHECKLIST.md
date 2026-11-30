@@ -138,6 +138,12 @@ Printing runs in a separate worker (`manage.py run_worker`, Compose `worker` ser
 - [x] Tree: "continue" arrows inside the SVG work; list view shows gaps/pending properly; quick-add "approve now" is atomic
 - [ ] Reverting a correction after a later correction was accepted should warn (staleness check) — follow-up
 
+## Mobile polish (2026-11-29)
+- [x] Header folds into a Menu button on phones (one row instead of a third of the screen)
+- [x] Tree on phones: options summarised in one line, readable starting zoom, pinch-to-zoom, wrapping legend, finger-sized buttons, compact bottom-sheet panel
+- [x] Take a photo: on phones and tablets the upload form offers the camera directly
+- [x] Sidebar and option panels fold on small screens and re-fold after in-place updates (tested at 375 px in the browser suite)
+
 ## Bug hunt 2 (2026-11-29)
 - [x] Branch membership and family books ignore restricted relationships (graph walks take `shown_only`)
 - [x] Only an item's owner (or a moderator) can link people to stories/recipes/mysteries; suggested photo tags no longer hide a photo — only confirmed ones count

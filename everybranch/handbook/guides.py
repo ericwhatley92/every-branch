@@ -44,7 +44,10 @@ def _parse(path: Path) -> Guide:
     for line in head.splitlines():
         if line.strip():
             key, _, value = line.partition(":")
-            meta[key.strip()] = value.strip()
+            value = value.strip()
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                value = value[1:-1]  # title: "Privacy: who sees what" (quoted for the colon)
+            meta[key.strip()] = value
     audience = meta.get("audience", "members")
     if audience not in AUDIENCES:
         raise ValueError(f"{path.name}: audience must be one of {AUDIENCES}")

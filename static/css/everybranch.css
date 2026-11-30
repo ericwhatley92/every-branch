@@ -80,6 +80,31 @@ main:focus { outline: none; }
   max-width: 72rem; margin: 0 auto; padding: 0.75rem 1.25rem;
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem;
 }
+/* The menu is a <details> that is open on wide screens (nav.js folds it away on phones). */
+.site-menu { flex: 1 1 auto; }
+.site-menu__toggle { display: none; }
+.site-menu__body { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; }
+@media (max-width: 56rem) {
+  .site-header__inner { flex-wrap: nowrap; justify-content: space-between; align-items: flex-start; }
+  .site-menu { flex: 0 1 auto; display: flex; flex-direction: column; align-items: flex-end; }
+  .site-menu__toggle {
+    display: inline-flex; align-items: center; gap: 0.4rem; list-style: none; cursor: pointer;
+    min-height: 2.75rem; padding: 0.4rem 0.9rem; border: 1px solid var(--rule);
+    border-radius: var(--radius); background: var(--card); font-weight: 600;
+  }
+  .site-menu__toggle::-webkit-details-marker { display: none; }
+  .site-menu__toggle::before { content: "☰"; color: var(--forest); }
+  .site-menu[open] .site-menu__toggle::before { content: "✕"; }
+  .site-menu[open] .site-menu__body {
+    position: absolute; left: 0; right: 0; top: 4.2rem; z-index: 30;
+    flex-direction: column; align-items: stretch; gap: 0.75rem;
+    background: var(--card); border-bottom: 1px solid var(--rule); padding: 0.75rem 1.25rem 1rem;
+    box-shadow: 0 8px 18px rgba(42, 37, 31, 0.12);
+  }
+  .site-menu .primary-nav ul { flex-direction: column; gap: 0; }
+  .site-menu .primary-nav a { display: block; padding: 0.7rem 0; border-bottom: 1px solid var(--rule); }
+  .site-header { position: relative; }
+}
 .brand { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; color: var(--ink); }
 .brand__name { font-family: var(--serif); font-size: 1.45rem; font-weight: 600; letter-spacing: 0.01em; }
 .primary-nav { flex: 1 1 auto; }

@@ -42,6 +42,7 @@
         if (h1) document.title = h1.textContent + " · Family Tree";
         closePanel();
         initSection();
+        document.dispatchEvent(new CustomEvent("everybranch:updated"));
         say(h1 ? "Showing " + h1.textContent : "Tree updated");
       })
       .catch(function () { window.location.href = target.href; });
@@ -378,7 +379,8 @@
     // for ancestors, the top for descendants) rather than shrunk to fit; short trees don't
     // leave a tall empty frame.
     var elW = Math.max(svg.clientWidth || root.clientWidth, 280);
-    var visibleW = Math.min(base.w, Math.max(elW * 1.25, 640));
+    // Phones: about two boxes across, still readable; wider screens show more of the tree.
+    var visibleW = Math.min(base.w, Math.max(elW * 1.25, elW < 600 ? 440 : 640));
     var px = elW / visibleW;  // screen pixels per tree unit
     var elH = Math.min(Math.max(base.h * px, 260), window.innerHeight * 0.72);
     svg.style.height = Math.round(elH) + "px";
@@ -439,14 +441,40 @@
       var p = toSvg(evt);
       zoom(evt.deltaY < 0 ? 0.9 : 1.1, p.x, p.y);
     }, { passive: false });
+    // One finger (or the mouse) drags; two fingers pinch to zoom around their midpoint.
     var drag = null;
     var moved = false;
+    var pointers = {};
+    var pinch = null;
+    function pinchState() {
+      var ids = Object.keys(pointers);
+      if (ids.length < 2) return null;
+      var a = pointers[ids[0]], b = pointers[ids[1]];
+      return { dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+               mid: toSvg({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }) };
+    }
     svg.addEventListener("pointerdown", function (evt) {
       if (evt.button !== 0) return;
+      pointers[evt.pointerId] = { x: evt.clientX, y: evt.clientY };
+      if (Object.keys(pointers).length === 2) {
+        pinch = pinchState();
+        drag = null;
+        moved = true;  // a pinch is never a tap
+        return;
+      }
       drag = { x: evt.clientX, y: evt.clientY, vx: view.x, vy: view.y, id: evt.pointerId };
       moved = false;
     });
     svg.addEventListener("pointermove", function (evt) {
+      if (pointers[evt.pointerId]) pointers[evt.pointerId] = { x: evt.clientX, y: evt.clientY };
+      if (pinch) {
+        var now = pinchState();
+        if (now) {
+          zoom(pinch.dist / now.dist, pinch.mid.x, pinch.mid.y);
+          pinch = pinchState();
+        }
+        return;
+      }
       if (!drag) return;
       var dx = evt.clientX - drag.x, dy = evt.clientY - drag.y;
       if (!moved && Math.abs(dx) + Math.abs(dy) < 5) return;  // a click, not a drag
@@ -456,8 +484,13 @@
       view.y = drag.vy - (dy / r.height) * view.h;
       apply();
     });
-    ["pointerup", "pointercancel"].forEach(function (t) {
-      svg.addEventListener(t, function () { drag = null; svg.classList.remove("is-dragging"); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) {
+      svg.addEventListener(t, function (evt) {
+        delete pointers[evt.pointerId];
+        if (Object.keys(pointers).length < 2) pinch = null;
+        drag = null;
+        svg.classList.remove("is-dragging");
+      });
     });
     // Swallow the click that ends a drag, so dragging over a box doesn't select it.
     svg.addEventListener("click", function (evt) {

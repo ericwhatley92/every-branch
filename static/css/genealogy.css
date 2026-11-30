@@ -181,3 +181,27 @@
 .merge-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; }
 .merge-compare h3 { font-size: 1rem; margin: 0.8rem 0 0.3rem; }
 .notice--warning { border-color: var(--gold); background: var(--gold-tint); }
+
+/* Tree options: a one-line summary on phones (nav.js folds it), always open on wide screens */
+.tree-options__summary { display: none; }
+@media (max-width: 56rem) {
+  .tree-options { border: 1px solid var(--rule); border-radius: var(--radius); background: var(--card); margin: 0.75rem 0; }
+  .tree-options__summary {
+    display: flex; justify-content: space-between; align-items: center; gap: 0.75rem;
+    min-height: 2.75rem; padding: 0.5rem 0.9rem; cursor: pointer; list-style: none;
+  }
+  .tree-options__summary::-webkit-details-marker { display: none; }
+  .tree-options__change { color: var(--forest); font-weight: 700; white-space: nowrap; }
+  .tree-options[open] .tree-options__change { visibility: hidden; }
+  .tree-options > form { padding: 0 0.9rem; }
+  .tree-legend { margin-left: 0; width: 100%; flex-wrap: wrap; font-size: 0.85rem; }
+  .tree-toolbar .button { min-width: 2.75rem; min-height: 2.75rem; }
+  .tree-svg--interactive { height: 62vh; }
+}
+@media (max-width: 40rem) {
+  .tree-panel { max-height: 52vh; padding: 0.75rem 0.9rem; border-radius: 14px 14px var(--radius) var(--radius); }
+  .tree-panel h2 { font-size: 1.15rem; }
+  .tree-panel__actions { grid-template-columns: 1fr 1fr; gap: 0.4rem; margin: 0.5rem 0; }
+  .tree-panel__actions .button { padding: 0.45rem 0.5rem; font-size: 0.9rem; }
+  .tree-panel__actions .button--primary { grid-column: 1 / -1; }
+}

@@ -3,6 +3,10 @@
 <h1>{% if focal %}{{ focal.ref.name }}'s family{% else %}Explore the family tree{% endif %}</h1>
   {% help_link "family-tree" %}
 
+<details class="tree-options" open data-collapse-narrow>
+<summary class="tree-options__summary">
+  Showing: {% if view == "family" %}immediate family{% else %}{{ view }}, {{ generations }} generation{{ generations|pluralize }}{% if certain_only %}, verified only{% endif %}{% endif %} <span class="tree-options__change">Change</span>
+</summary>
 <form method="get" class="tree-controls" data-tree-controls>
   {% if focal %}<input type="hidden" name="person" value="{{ focal.ref.id }}">{% endif %}
   <fieldset class="segmented">
@@ -32,6 +36,7 @@
     <button type="submit" class="button">Find</button>
   </div>
 </form>
+</details>
 {% if q %}
   {% if search_results %}
     <ul class="people-list people-list--compact">
@@ -116,6 +121,6 @@
       {% endfor %}
     </svg>
     {% if tree.truncated %}<p class="muted">This tree is very large, so only part of it is shown. Choose fewer generations, or centre on someone further along.</p>{% endif %}
-    <p class="muted">Select a person for options. Drag to move around; zoom with the buttons, or Ctrl + mouse wheel. Prefer reading? <a data-tree-link href="?person={{ focal.ref.id }}&amp;view={{ view }}&amp;generations={{ generations }}&amp;format=list">Show this tree as a list</a>.</p>
+    <p class="muted">Select a person for options. Drag to move around; zoom with the buttons, your mouse wheel, or by pinching on a touch screen. Prefer reading? <a data-tree-link href="?person={{ focal.ref.id }}&amp;view={{ view }}&amp;generations={{ generations }}&amp;format=list">Show this tree as a list</a>.</p>
   </section>
 {% endif %}

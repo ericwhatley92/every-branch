@@ -23,6 +23,10 @@
         </div>
       {% else %}
         {% include "partials/form_field.html" %}
+        {% if field.name == "upload" %}
+          {# Shown only on phones and tablets (nav.js): opens the camera instead of the files. #}
+          <button type="button" class="button camera-button" data-camera-for="{{ field.id_for_label }}" hidden>Take a photo</button>
+        {% endif %}
       {% endif %}
     {% endfor %}
     <div class="button-row">

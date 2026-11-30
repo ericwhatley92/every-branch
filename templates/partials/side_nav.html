@@ -1,5 +1,5 @@
 {% load static %}
-<details class="side-nav" open data-side-nav>
+<details class="side-nav" open data-side-nav data-collapse-narrow>
   <summary class="side-nav__toggle">{{ title }} menu</summary>
   <nav aria-label="{{ title }}">
     {% for group in groups %}
@@ -15,4 +15,3 @@
     {% if switch_url %}<p class="side-nav__switch"><a href="{{ switch_url }}">{{ switch_label }}</a></p>{% endif %}
   </nav>
 </details>
-<script src="{% static 'js/nav.js' %}" defer></script>
