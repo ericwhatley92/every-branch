@@ -1,7 +1,7 @@
 # EveryBranch developer commands. Run `make help` for a list.
 COMPOSE ?= $(shell docker compose version >/dev/null 2>&1 && echo "docker compose" || echo "docker-compose")
 RUN     := $(COMPOSE) run --rm web
-DATASET ?= minimal
+DATASET ?= standard
 ARGS    ?=
 
 .PHONY: help build up down logs seed reset test e2e lint fmt lock migrate migrations shell psql
@@ -22,10 +22,10 @@ down: ## Stop all containers (data is kept)
 logs: ## Follow web app logs
 	$(COMPOSE) logs -f web
 
-seed: ## Load a demo dataset into an empty database (DATASET=empty|minimal)
+seed: ## Load a demo dataset into an empty database (DATASET=empty|minimal|standard)
 	$(RUN) sh -c "python manage.py migrate --noinput && python manage.py seed --dataset $(DATASET)"
 
-reset: ## DESTRUCTIVE: wipe all data and reload a demo dataset (DATASET=empty|minimal|large|stress)
+reset: ## DESTRUCTIVE: wipe all data and reload a demo dataset (DATASET=empty|minimal|standard|large|stress)
 	$(RUN) sh -c "python manage.py migrate --noinput && python manage.py seed --dataset $(DATASET) --reset --yes"
 
 WORKERS ?= auto

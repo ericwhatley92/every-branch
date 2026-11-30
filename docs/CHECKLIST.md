@@ -47,7 +47,7 @@ Verified 2026-11-29: `make test` 68 passed · `make e2e` 4 passed · `make lint`
 - [x] Branches (descendants / ancestors / curated) + branch pages + directory filter
 - [x] Assigned usernames (`first.last`, numbered on collision; ADR-0005)
 - [x] `minimal` dataset: ~49-person fictional family covering the SPEC §40 edge cases, two circles, four branches, 13 sources
-- [~] `standard` dataset (150+ people, 7 generations, 8 branches): narrative writing task, scheduled alongside slice 3 content
+- [x] `standard` dataset (`make reset`, now the dev default): 151 people over 8 generations, 8 branches, 234 fictional sources, 56 photos/documents, 27 recipes, 31 stories/articles, 12 mysteries, 24 pending contributions; edge cases incl. a foundling, half-siblings, divorce, infant deaths, a disconnected census household and a distant-cousin marriage (tested)
 - [ ] Daily `refresh_tiers` scheduling (needs the background worker; function exists and is tested)
 
 ## Slice 2 — Genealogy collaboration

@@ -87,13 +87,17 @@ ACCOUNT_PEOPLE = {
 }
 
 
-def _load_family(users: dict, generated: int = 0) -> None:
+def _load_family(users: dict, generated: int = 0, standard: bool = False) -> None:
     from everybranch.genealogy.models import AccountLink
     from everybranch.genealogy.services import recompute_coverage, refresh_all
 
     from .family_minimal import build, build_circles_and_branches
 
     builder = build()
+    if standard:
+        from .family_standard import build as build_standard_family
+
+        build_standard_family(builder)
     if generated:
         from .family_generated import generate
 
@@ -129,6 +133,12 @@ def _load_family(users: dict, generated: int = 0) -> None:
 
     build_handbook(users)
 
+    if standard:
+        from .content_standard import build as build_standard_content
+
+        build_standard_content(builder, users)
+        refresh_all()
+
 
 def _create_accounts(accounts) -> dict:
     users = {}
@@ -156,6 +166,11 @@ def load_minimal() -> None:
     _load_family(users)
 
 
+def load_standard() -> None:
+    """Everyday development and demos: ~150 people, 7 generations, 8 branches (SPEC §39)."""
+    _load_family(_create_accounts(ACCOUNTS), standard=True)
+
+
 def load_large() -> None:
     """Minimal, plus about 2,000 generated fictional relatives (performance checks)."""
     _load_family(_create_accounts(ACCOUNTS), generated=2000)
@@ -169,6 +184,7 @@ def load_stress() -> None:
 DATASETS: dict[str, Callable[[], None]] = {
     "empty": load_empty,
     "minimal": load_minimal,
+    "standard": load_standard,
     "large": load_large,
     "stress": load_stress,
 }
