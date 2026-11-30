@@ -159,6 +159,7 @@ EDITORIAL = [
     "genealogy:branch_manage",
     "genealogy:branch_new",
     "genealogy:imports",
+    "genealogy:duplicates",
 ]
 
 

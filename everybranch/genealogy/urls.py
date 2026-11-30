@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import branch_admin, import_views, views
+from . import branch_admin, import_views, merge_views, views
 
 app_name = "genealogy"
 
@@ -20,4 +20,9 @@ urlpatterns = [
     path("editorial/import/<uuid:pk>/", import_views.import_detail, name="import_detail"),
     path("editorial/import/<uuid:pk>/run/", import_views.import_run, name="import_run"),
     path("editorial/import/<uuid:pk>/undo/", import_views.import_undo, name="import_undo"),
+    path("editorial/duplicates/", merge_views.duplicates, name="duplicates"),
+    path("editorial/duplicates/merge/", merge_views.compare, name="merge_compare"),
+    path("editorial/duplicates/merge/run/", merge_views.do_merge, name="merge_run"),
+    path("editorial/duplicates/different/", merge_views.dismiss, name="duplicate_dismiss"),
+    path("editorial/duplicates/undo/<uuid:pk>/", merge_views.undo_merge, name="merge_undo"),
 ]

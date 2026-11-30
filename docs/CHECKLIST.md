@@ -175,7 +175,7 @@ Verified 2026-11-29: `make test` 681+ passed (parallel, ~1.5 min) · lint clean.
 ## Backlog (deferred, intentionally)
 - [x] Relationship calculator (How Are We Related?, life pages, tree panel): blood relations to any degree, half-relations, adoption noted, spouse, in-laws and step-family, path shown; follows only relationships the viewer may see
 - [x] GEDCOM import (Editor's Desk, family historians): preview with suggested matches, per-person add/match/skip, imported as unverified and cited to the file, living privacy applied, audited, one-step undo (tested, incl. round trip of our own export)
-- [-] Duplicate merge workflow
+- [x] Duplicate merge workflow (Editor's Desk → Possible Duplicates): nickname-aware suggestions, side-by-side compare, merge moves every linked record (facts as alternative claims), refuses unsafe merges, old address redirects, "different people" remembered, exact undo, audited (tested)
 - [-] Tiled poster charts
 - [-] Cookbook generator
 - [-] Oral histories (audio/video)

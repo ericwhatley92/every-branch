@@ -187,7 +187,8 @@ def visible_people(viewer: Viewer, min_level: Level = Level.MINIMAL) -> QuerySet
     for level, cond in conds.items():
         if level >= min_level:
             q |= cond
-    return Person.objects.filter(q)
+    # A record merged into another (a duplicate) is never listed; its links redirect.
+    return Person.objects.filter(q, merged_into__isnull=True)
 
 
 def annotate_level(qs: QuerySet[Person], viewer: Viewer) -> QuerySet[Person]:

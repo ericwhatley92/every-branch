@@ -2,7 +2,7 @@ from django.core.paginator import Paginator
 from django.db.models import Case, CharField, DateField, F, Q, Value, When
 from django.db.models.functions import TruncYear
 from django.http import Http404
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 
 from everybranch.policy import Cap, has_cap, require_cap
 from everybranch.policy.people import (
@@ -120,6 +120,8 @@ def _querystring(params) -> str:
 def person_detail(request, pk):
     viewer = viewer_for(request)
     person = get_object_or_404(Person, pk=pk)
+    if person.merged_into_id:  # a duplicate merged into another record: go there instead
+        return redirect("genealogy:person", person.merged_into_id)
     profile = person_profile(viewer, person)
     if profile is None:
         raise Http404
@@ -173,6 +175,8 @@ def tree(request):
     focal = None
     if pid := request.GET.get("person"):
         focal = Person.objects.filter(pk=pid).first() if _is_uuid(pid) else None
+        if focal is not None and focal.merged_into_id:
+            focal = focal.merged_into
     elif viewer.person_id:
         focal = Person.objects.filter(pk=viewer.person_id).first()
     if focal is not None:

@@ -1,0 +1,44 @@
+{% extends "layouts/editorial.html" %}
+{% block title %}Possible duplicates{% endblock %}
+{% block content %}
+  <p class="eyebrow">Editor's Desk</p>
+  <h1>Possible duplicates</h1>
+  <p class="lede">People who may have been entered twice: the same surname, a matching first name or nickname (Maggie and Margaret), and birth years close together. Compare them, then merge or mark them as different people.</p>
+
+  {% if pairs %}
+    <ul class="duplicate-list">
+      {% for a, b in pairs %}
+        <li class="panel">
+          <div class="duplicate-pair">
+            <span>{% include "genealogy/_ref.html" with ref=a %}</span>
+            <span class="muted" aria-hidden="true">≈</span>
+            <span>{% include "genealogy/_ref.html" with ref=b %}</span>
+          </div>
+          <div class="button-row">
+            <a class="button" href="{% url 'genealogy:merge_compare' %}?a={{ a.id }}&amp;b={{ b.id }}">Compare</a>
+            <form method="post" action="{% url 'genealogy:duplicate_dismiss' %}">
+              {% csrf_token %}<input type="hidden" name="a" value="{{ a.id }}"><input type="hidden" name="b" value="{{ b.id }}">
+              <button type="submit" class="button button--quiet">Different people</button>
+            </form>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="notice">No likely duplicates right now.</p>
+  {% endif %}
+
+  {% if merges %}
+    <h2>Recent merges</h2>
+    <ul class="dash-list">
+      {% for m in merges %}
+        <li>{{ m.merged.display_name }} → <a href="{% url 'genealogy:person' m.survivor.pk %}">{{ m.survivor.display_name }}</a>
+          <span class="muted small">{{ m.created_at|date:"N j, Y" }}{% if m.merged_by %} by {{ m.merged_by.display_name }}{% endif %}{% if m.undone_at %} · undone{% endif %}</span>
+          {% if not m.undone_at %}
+            <form method="post" action="{% url 'genealogy:merge_undo' m.pk %}" class="inline-form">{% csrf_token %}<button type="submit" class="link-button">Undo</button></form>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

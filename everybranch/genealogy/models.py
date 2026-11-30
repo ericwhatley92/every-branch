@@ -116,6 +116,10 @@ class Person(Tracked, fuzzy_date_fields("birth"), fuzzy_date_fields("death")):
     birth_place = models.CharField(max_length=400, blank=True)
     death_place = models.CharField(max_length=400, blank=True)
     has_death_record = models.BooleanField(default=False)
+    # Set when this record was found to be a duplicate and merged into another (merge.py).
+    merged_into = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="merged_records"
+    )
     privacy_tier = models.CharField(
         max_length=14, choices=PrivacyTier.choices, default=PrivacyTier.LIVING_ADULT
     )
@@ -546,3 +550,44 @@ class GedcomImport(models.Model):
 
     def __str__(self) -> str:
         return self.filename
+
+
+class PersonMerge(models.Model):
+    """Two records found to be the same person, merged by a family historian. moves lists
+    everything that was moved or changed, so the merge can be undone exactly."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    survivor = models.ForeignKey(Person, on_delete=models.PROTECT, related_name="merges_kept")
+    merged = models.ForeignKey(Person, on_delete=models.PROTECT, related_name="merges_absorbed")
+    merged_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    reason = models.TextField(blank=True)
+    moves = models.JSONField(default=dict)
+    created_at = models.DateTimeField(default=timezone.now)
+    undone_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.merged} → {self.survivor}"
+
+
+class DuplicateDismissal(models.Model):
+    """A historian checked a suggested pair and they are different people."""
+
+    person_a = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="+")
+    person_b = models.ForeignKey(Person, on_delete=models.CASCADE, related_name="+")
+    dismissed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["person_a", "person_b"], name="dismissal_unique_pair")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.person_a} ≠ {self.person_b}"

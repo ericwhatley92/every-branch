@@ -72,6 +72,12 @@ EDITORIAL = [
     NavEntry(
         "Genealogy Review", "contributions:queue", frozenset({Cap.REVIEW_GENEALOGY}), group="Review"
     ),
+    NavEntry(
+        "Possible Duplicates",
+        "genealogy:duplicates",
+        frozenset({Cap.REVIEW_GENEALOGY}),
+        group="Review",
+    ),
     NavEntry("Publication Review", "publishing:desk", frozenset({Cap.PUBLISH}), group="Review"),
     NavEntry(
         "Content Moderation", "scrapbook:moderation", frozenset({Cap.MODERATE}), group="Review"

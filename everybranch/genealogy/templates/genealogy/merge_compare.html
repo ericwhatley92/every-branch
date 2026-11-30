@@ -1,0 +1,56 @@
+{% extends "layouts/editorial.html" %}
+{% block title %}Compare {{ a.ref.name }} and {{ b.ref.name }}{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'genealogy:duplicates' %}">Possible duplicates</a></p>
+  <h1>Are these the same person?</h1>
+
+  <div class="merge-compare">
+    {% for p in a, b %}
+      <section class="panel" aria-labelledby="who-{{ forloop.counter }}">
+        <h2 id="who-{{ forloop.counter }}"><a href="{{ p.ref.url }}">{{ p.ref.name }}</a></h2>
+        <p class="muted">{{ p.ref.life|default:"No dates recorded" }}{% if p.living_label %} · {{ p.living_label }}{% endif %}</p>
+        {% if p.other_names %}<p class="small">Also: {% for kind, name in p.other_names %}{{ name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+        <h3>Life events</h3>
+        <ul class="dash-list small">
+          {% for f in p.timeline %}<li>{{ f.label }}{% if f.date %}, {{ f.date }}{% endif %}{% if f.place %}, {{ f.place }}{% endif %}{% if f.value %} — {{ f.value }}{% endif %}{% if f.is_uncertain %} <span class="badge badge--uncertain">{{ f.confidence_label }}</span>{% endif %}</li>{% empty %}<li class="muted">None recorded</li>{% endfor %}
+        </ul>
+        <h3>Family</h3>
+        <ul class="dash-list small">
+          {% for r in p.parents %}<li>{{ r.role }}: {{ r.ref.name }}</li>{% endfor %}
+          {% for pt in p.partners %}{% if pt.ref %}<li>{{ pt.role }}: {{ pt.ref.name }}</li>{% endif %}{% for c in pt.children %}<li>{{ c.role }}: {{ c.ref.name }}</li>{% endfor %}{% endfor %}
+          {% for s in p.siblings %}<li>{{ s.role }}: {{ s.ref.name }}</li>{% endfor %}
+          {% if not p.parents and not p.partners and not p.siblings %}<li class="muted">None recorded</li>{% endif %}
+        </ul>
+      </section>
+    {% endfor %}
+  </div>
+
+  {% if problems %}
+    <div class="notice notice--warning" role="alert">
+      <p><strong>These can't be merged yet:</strong></p>
+      <ul>{% for p in problems %}<li>{{ p }}</li>{% endfor %}</ul>
+    </div>
+  {% else %}
+    <form method="post" action="{% url 'genealogy:merge_run' %}" class="panel stack" data-full-reload>
+      {% csrf_token %}
+      <input type="hidden" name="a" value="{{ a.ref.id }}"><input type="hidden" name="b" value="{{ b.ref.id }}">
+      <fieldset class="field">
+        <legend>Keep which record?</legend>
+        <label class="check"><input type="radio" name="keep" value="{{ a.ref.id }}"{% if keep == a.ref.id %} checked{% endif %}> {{ a.ref.name }} {% if a.ref.life %}({{ a.ref.life }}){% endif %}</label>
+        <label class="check"><input type="radio" name="keep" value="{{ b.ref.id }}"{% if keep == b.ref.id %} checked{% endif %}> {{ b.ref.name }} {% if b.ref.life %}({{ b.ref.life }}){% endif %}</label>
+        <p class="field__help">Everything about the other record — names, events, family, photos, stories, recipes — moves to the one you keep. Conflicting details are kept side by side as alternative claims; nothing is overwritten.</p>
+      </fieldset>
+      <div class="field"><label for="merge-reason">Why are they the same person?</label>
+        <input type="text" id="merge-reason" name="reason" placeholder="Same parents and birthplace; 'Maggie' is a nickname"></div>
+      <div class="button-row">
+        <button type="submit" class="button button--primary">Merge them</button>
+        <a class="button" href="{% url 'genealogy:duplicates' %}">Cancel</a>
+      </div>
+      <p class="muted small">You can undo a merge from Possible Duplicates. It's recorded in the audit history.</p>
+    </form>
+    <form method="post" action="{% url 'genealogy:duplicate_dismiss' %}">
+      {% csrf_token %}<input type="hidden" name="a" value="{{ a.ref.id }}"><input type="hidden" name="b" value="{{ b.ref.id }}">
+      <button type="submit" class="button button--quiet">They're different people</button>
+    </form>
+  {% endif %}
+{% endblock %}
