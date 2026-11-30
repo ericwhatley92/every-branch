@@ -23,6 +23,12 @@ ALLOWED_TAGS = {
     "hr",
     "code",
     "pre",
+    "table",
+    "thead",
+    "tbody",
+    "tr",
+    "th",
+    "td",
 }
 ALLOWED_ATTRIBUTES = {"a": {"href", "title"}}
 

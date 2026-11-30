@@ -1,5 +1,7 @@
+{% load help %}
 <p class="eyebrow">Family Tree</p>
 <h1>{% if focal %}{{ focal.ref.name }}'s family{% else %}Explore the family tree{% endif %}</h1>
+  {% help_link "family-tree" %}
 
 <form method="get" class="tree-controls" data-tree-controls>
   {% if focal %}<input type="hidden" name="person" value="{{ focal.ref.id }}">{% endif %}

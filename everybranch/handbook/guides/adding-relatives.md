@@ -1,0 +1,36 @@
+title: Adding a relative or correcting details
+audience: members
+summary: Filling gaps in the tree and fixing dates and places, right from the tree.
+order: 30
+---
+## Filling a gap
+
+Missing parents show in the tree as dashed **+ Add a parent** boxes. Click one, fill in what you
+know — a first name is enough — and choose **Add to the tree**. You can also select anyone and
+use **+ Parent**, **+ Child** or **+ Partner** in the panel.
+
+Give the **surname at birth** (a woman's maiden name), and the **married surname** if it changed.
+Both are searchable afterwards.
+
+If the person might already be in the archive, you'll be shown possible matches first. Choose
+**Yes, connect this person** if it's them, so we don't end up with two copies.
+
+## Correcting a date or place
+
+Select the person in the tree and open **Edit details**. Change the birth or death date or place
+and choose **Suggest these changes**. Dates can be as exact or as rough as you know:
+"12 March 1890", "March 1890", "1890", "about 1890", "before 1900", "between 1885 and 1890",
+or "the 1890s". Never guess a precise day — "about" is better.
+
+For anything else — another life event, another name, a source — use the links under
+**More to add**, or the **[Add to Our Book](/family/contribute/)** page.
+
+## What happens next
+
+Your suggestion appears straight away as a **waiting for review** box (only you and the family
+historians see it). A family historian checks it, may ask you a question, and then approves it.
+Follow progress in **[My Contributions](/family/contributions/)**. Nothing is ever overwritten:
+the earlier information is kept, and every decision is recorded.
+
+**How do you know?** is optional but very helpful: "Grandma told me", "It's on her headstone",
+"the 1910 census".

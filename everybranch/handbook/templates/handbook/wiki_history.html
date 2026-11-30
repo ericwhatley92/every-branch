@@ -1,0 +1,18 @@
+{% extends "layouts/member.html" %}
+{% block title %}History of {{ page.title }}{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{{ page.get_absolute_url }}">{{ page.title }}</a></p>
+  <h1>History of “{{ page.title }}”</h1>
+  <ol class="dash-list">
+    {% for rev in revisions %}
+      <li><a href="?version={{ rev.pk }}"{% if chosen and chosen.pk == rev.pk %} aria-current="true"{% endif %}>{{ rev.edited_at|date:"N j, Y, P" }}</a>
+        {% if rev.edited_by %}by {{ rev.edited_by.display_name }}{% endif %}{% if rev.note %} — <span class="muted">{{ rev.note }}</span>{% endif %}{% if forloop.first %} <span class="badge">current</span>{% endif %}</li>
+    {% endfor %}
+  </ol>
+  {% if chosen %}
+    <section class="panel" aria-labelledby="version-heading">
+      <h2 id="version-heading">{{ chosen.title }} <span class="muted small">as of {{ chosen.edited_at|date:"N j, Y, P" }}</span></h2>
+      <div class="prose">{{ chosen_html|safe }}</div>
+    </section>
+  {% endif %}
+{% endblock %}

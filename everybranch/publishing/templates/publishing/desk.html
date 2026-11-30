@@ -1,8 +1,10 @@
 {% extends "layouts/editorial.html" %}
+{% load help %}
 {% block title %}Publication Review Queue{% endblock %}
 {% block content %}
   <p class="eyebrow">Editorial</p>
   <h1>Publication Review Queue</h1>
+  {% help_link "publishing-and-moderation" %}
   <h2>Waiting for a decision</h2>
   <ul class="contribution-list">
     {% for r in requests %}

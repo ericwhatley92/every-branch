@@ -31,3 +31,17 @@ html.is-updating #main { opacity: 0.65; cursor: progress; transition: opacity 0.
 }
 
 @media print { .side-nav { display: none; } .has-sidebar .page { display: block; } }
+
+/* Help and guides (handbook) */
+.help-link { margin: -0.4rem 0 1rem; font-size: 0.95rem; }
+.help-link a::before { content: "? "; font-weight: 700; }
+.guide-list, .role-cards { list-style: none; padding: 0; display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+.guide-list .panel, .role-cards .panel { margin: 0; }
+.guide-list a { font-weight: 700; font-size: 1.05rem; }
+.guide-list p { margin: 0.3rem 0 0; }
+.role-cards h2 { font-size: 1.15rem; margin: 0 0 0.3rem; }
+.role-cards p { margin: 0; }
+.roles-table th[scope="row"] { font-weight: 400; text-align: left; min-width: 18rem; width: 50%; }
+.roles-table thead th { font-size: 0.9rem; }
+.roles-table td { text-align: center; font-weight: 700; color: var(--forest); }
+.roles-table tr.is-yours th[scope="row"] { font-weight: 600; }

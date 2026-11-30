@@ -49,6 +49,7 @@ MEMBER = [
     NavEntry("Invite a Relative", "membership:invite", CONTRIBUTE, group="Contribute"),
     NavEntry("Print & Export", "printing:center", ARCHIVE, group="You"),
     NavEntry("Account Settings", "accounts:settings", signed_in=True, group="You"),
+    NavEntry("Help", "handbook:index", ARCHIVE, group="You"),
 ]
 
 EDITORIAL = [

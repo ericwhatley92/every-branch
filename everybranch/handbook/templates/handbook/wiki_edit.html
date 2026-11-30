@@ -1,0 +1,15 @@
+{% extends "layouts/member.html" %}
+{% block title %}{% if page %}Edit {{ page.title }}{% else %}New wiki page{% endif %}{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'handbook:index' %}">Help</a> · Family wiki</p>
+  <h1>{% if page %}Edit “{{ page.title }}”{% else %}New wiki page{% endif %}</h1>
+  <form method="post" novalidate class="stack contribution-form">
+    {% csrf_token %}
+    {% for field in form %}{% include "partials/form_field.html" %}{% endfor %}
+    <p class="field__help">Every version is kept; you can see and compare them in the page's history. Members can read the wiki; it is never shown on the public website.</p>
+    <div class="button-row">
+      <button type="submit" class="button button--primary">Save</button>
+      <a class="button" href="{% if page %}{{ page.get_absolute_url }}{% else %}{% url 'handbook:index' %}{% endif %}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

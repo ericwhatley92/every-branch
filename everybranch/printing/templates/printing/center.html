@@ -1,10 +1,12 @@
 {% extends "layouts/member.html" %}
+{% load help %}
 {% block title %}Print and Export{% endblock %}
 {% load static %}
 {% block extra_head %}{% if pending %}<noscript><meta http-equiv="refresh" content="5"></noscript>{% endif %}{% endblock %}
 {% block content %}
   <p class="eyebrow">Print and Export</p>
   <h1>Print our family history</h1>
+  {% help_link "inviting-and-printing" %}
   <p class="lede">Charts, family group sheets and whole family books, as PDFs ready for home printing on letter paper. Each one is a dated edition you can keep.</p>
 
   <section class="panel">

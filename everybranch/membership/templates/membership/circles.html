@@ -1,9 +1,11 @@
 {% extends "layouts/member.html" %}
+{% load help %}
 {% block title %}Family Circles{% endblock %}
 {% block content %}
   <p class="eyebrow">Family Circles</p>
   <div class="page-head">
     <h1>{% if is_admin %}Family circles{% else %}Circles you look after{% endif %}</h1>
+  {% help_link "members-circles-branches" %}
     {% if is_admin %}<a class="button button--primary" href="{% url 'membership:circle_new' %}">New circle</a>{% endif %}
   </div>
   <p class="lede">A circle is a group of relatives who look after the living people in one part of the tree. Members of a circle see full details of the living relatives it covers.</p>

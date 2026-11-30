@@ -1,0 +1,32 @@
+{% extends "layouts/member.html" %}
+{% block title %}Who can do what{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'handbook:index' %}">Help</a></p>
+  <h1>Who can do what</h1>
+  <p class="lede">Everyone has one or more roles. Roles add up: a family historian is also a member.{% if my_roles %} Your roles: <strong>{{ my_roles|join:", " }}</strong>.{% endif %}</p>
+
+  <ul class="role-cards">
+    {% for label, description in roles %}<li class="panel"><h2>{{ label }}</h2><p>{{ description }}</p></li>{% endfor %}
+  </ul>
+
+  <div class="table-wrap">
+    <table class="data-table roles-table">
+      <caption>What each role can do</caption>
+      <thead>
+        <tr><th scope="col">What</th>{% for label in role_labels %}<th scope="col">{{ label }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr{% if row.yours %} class="is-yours"{% endif %}>
+            <th scope="row">{{ row.description }}{% if row.where %}<br><span class="muted small">Find it under: {{ row.where|join:", " }}</span>{% endif %}{% if row.yours %} <span class="badge">You can</span>{% endif %}</th>
+            {% for allowed in row.roles %}<td>{% if allowed %}<span aria-hidden="true">✓</span><span class="visually-hidden">Yes</span>{% else %}<span class="visually-hidden">No</span>{% endif %}</td>{% endfor %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Family circles and stewards</h2>
+  <p>Separately from roles, each member belongs to one or more <strong>family circles</strong>. Your circles decide how much you see about <em>living</em> relatives: full details inside your circles, name and birth year outside them, and only first names for children outside their own circle. <strong>Stewards</strong> look after a circle and approve relatives who join it. See <a href="{% url 'handbook:guide' 'privacy' %}">Privacy: who sees what</a>.</p>
+  <p class="muted small">This page is generated from the same rules the archive enforces, so it's always up to date.</p>
+{% endblock %}

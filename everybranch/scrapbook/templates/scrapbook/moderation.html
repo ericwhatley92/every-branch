@@ -1,8 +1,10 @@
 {% extends "layouts/editorial.html" %}
+{% load help %}
 {% block title %}Content Moderation{% endblock %}
 {% block content %}
   <p class="eyebrow">Editorial</p>
   <h1>Content Moderation</h1>
+  {% help_link "publishing-and-moderation" %}
   <form method="get" class="filter-bar">
     <label for="status">Reports</label>
     <select id="status" name="status">{% for v, l in statuses %}<option value="{{ v }}"{% if v == status %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>

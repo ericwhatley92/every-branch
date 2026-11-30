@@ -1,8 +1,10 @@
 {% extends "layouts/editorial.html" %}
+{% load help %}
 {% block title %}Genealogy Review Queue{% endblock %}
 {% block content %}
   <p class="eyebrow">Editorial</p>
   <h1>Genealogy Review Queue</h1>
+  {% help_link "reviewing-contributions" %}
   <form method="get" class="filter-bar">
     <label for="status">Show</label>
     <select id="status" name="status">

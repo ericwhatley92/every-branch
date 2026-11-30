@@ -6,7 +6,7 @@ Read these first, in order:
 3. `docs/CHECKLIST.md` — what is done, in progress, deferred. Update it as work lands.
 4. `docs/adr/` — recorded decisions and their rationale.
 
-Status: slices 0–7 done (see docs/CHECKLIST.md; manual a11y pass and external pen test still open). Docs: contribution-workflow, scrapbook, membership, publishing, deployment, backup-and-restore, security, accessibility (all in docs/).
+Status: slices 0–8 done (see docs/CHECKLIST.md; manual a11y pass and external pen test still open). Docs: contribution-workflow, scrapbook, membership, publishing, deployment, backup-and-restore, security, accessibility (all in docs/). In-app help guides live in everybranch/handbook/guides/ — update them when features change.
 
 Shell note: when running commands through `wsl ... bash -lc '...'`, never put backticks or apostrophes inside the quoted command; write commit messages to a file and use `git commit -F`.
 

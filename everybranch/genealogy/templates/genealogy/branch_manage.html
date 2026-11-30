@@ -1,8 +1,10 @@
 {% extends "layouts/editorial.html" %}
+{% load help %}
 {% block title %}Branches{% endblock %}
 {% block content %}
   <p class="eyebrow">Editor's Desk</p>
   <h1>Branches</h1>
+  {% help_link "members-circles-branches" %}
   <p class="lede">Branches are ways to browse the family — an ancestor and everyone descended from them, a person and their ancestors, or a hand-picked group. They don't change who can see what; family circles do that.</p>
   <p><a class="button button--primary" href="{% url 'genealogy:branch_new' %}">New branch</a></p>
   {% if rows %}

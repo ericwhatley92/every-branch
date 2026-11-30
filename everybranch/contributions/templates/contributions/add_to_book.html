@@ -1,8 +1,10 @@
 {% extends "layouts/member.html" %}
+{% load help %}
 {% block title %}Add to Our Book{% endblock %}
 {% block content %}
   <p class="eyebrow">Add to Our Book</p>
   <h1>What would you like to add?</h1>
+  {% help_link "adding-relatives" %}
   <p class="lede">Every page of our book is written by family. Changes to the family tree are checked by a family historian before they appear, so don't worry about getting things perfect.</p>
 
   {% if person %}

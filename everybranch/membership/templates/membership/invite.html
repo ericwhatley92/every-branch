@@ -1,8 +1,10 @@
 {% extends "layouts/member.html" %}
+{% load help %}
 {% block title %}Invite a relative{% endblock %}
 {% block content %}
   <p class="eyebrow">Invite a Relative</p>
   <h1>Invite someone to our family book</h1>
+  {% help_link "inviting-and-printing" %}
   <p class="lede">You'll get a link and a short message you can paste into a text, email or chat.{% if settings.member_invites_need_approval %} A family administrator or circle steward confirms new accounts before they can sign in.{% endif %}</p>
   <form method="post" novalidate class="stack contribution-form">
     {% csrf_token %}

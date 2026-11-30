@@ -1,9 +1,11 @@
 {% extends "layouts/member.html" %}
+{% load help %}
 {% block title %}Life Stories{% endblock %}
 {% block content %}
   <p class="eyebrow">Life Stories</p>
   <div class="page-head">
     <h1>{% if person %}Memories of {{ person.name }}{% else %}Memories and family stories{% endif %}</h1>
+  {% help_link "scrapbook" %}
     <a class="button button--primary" href="{% url 'scrapbook:stories_add' %}">Share a memory</a>
   </div>
   <form method="get" class="filter-bar">

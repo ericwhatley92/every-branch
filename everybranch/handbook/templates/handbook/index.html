@@ -1,0 +1,42 @@
+{% extends "layouts/member.html" %}
+{% block title %}Help{% endblock %}
+{% block content %}
+  <p class="eyebrow">Help</p>
+  <h1>Help and guides</h1>
+  <p class="lede">How to find your way around, add to the archive, and what each role can do.</p>
+
+  <section aria-labelledby="guides-heading">
+    <h2 id="guides-heading">Guides</h2>
+    <ul class="guide-list">
+      {% for g in member_guides %}
+        <li class="panel"><a href="{% url 'handbook:guide' g.slug %}">{{ g.title }}</a>{% if g.summary %}<p class="muted">{{ g.summary }}</p>{% endif %}</li>
+      {% endfor %}
+      <li class="panel"><a href="{% url 'handbook:roles' %}">Who can do what</a><p class="muted">The roles in the archive and what each one can do — including yours.</p></li>
+    </ul>
+  </section>
+
+  {% if editor_guides %}
+    <section aria-labelledby="editor-guides-heading">
+      <h2 id="editor-guides-heading">For the Editor's Desk</h2>
+      <ul class="guide-list">
+        {% for g in editor_guides %}
+          <li class="panel"><a href="{% url 'handbook:guide' g.slug %}">{{ g.title }}</a>{% if g.summary %}<p class="muted">{{ g.summary }}</p>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+
+  <section aria-labelledby="wiki-heading">
+    <h2 id="wiki-heading">Our family wiki</h2>
+    <p>Our own conventions and know-how: how we spell names, which records we trust, who to ask about what.</p>
+    {% if wiki_pages %}
+      <ul class="dash-list">
+        {% for page in wiki_pages %}<li><a href="{{ page.get_absolute_url }}">{{ page.title }}</a> <span class="muted small">updated {{ page.updated_at|date:"N j, Y" }}</span></li>{% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">No pages yet.</p>
+    {% endif %}
+    {% if can_edit_wiki %}<p><a class="button" href="{% url 'handbook:wiki_new' %}">New wiki page</a></p>
+    {% else %}<p class="muted small">Family historians, editors and administrators keep the wiki. Suggest a page to one of them.</p>{% endif %}
+  </section>
+{% endblock %}

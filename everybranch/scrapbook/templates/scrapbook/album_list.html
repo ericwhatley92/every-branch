@@ -1,9 +1,11 @@
 {% extends "layouts/member.html" %}
+{% load help %}
 {% block title %}Family Album{% endblock %}
 {% block content %}
   <p class="eyebrow">Family Album</p>
   <div class="page-head">
     <h1>{% if person %}Photos of {{ person.name }}{% else %}Photographs and documents{% endif %}</h1>
+  {% help_link "scrapbook" %}
     <a class="button button--primary" href="{% url 'scrapbook:album_add' %}">Add a photo or document</a>
   </div>
   <form method="get" class="filter-bar">

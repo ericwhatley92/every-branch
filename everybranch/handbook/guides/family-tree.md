@@ -1,0 +1,35 @@
+title: Using the family tree
+audience: members
+summary: Moving around the tree, choosing whose family to see, and reading the lines.
+order: 20
+---
+Open the **[Family Tree](/family/tree/)**. It starts with you (if your account is linked to your
+life page) or asks you to find someone.
+
+## Moving around
+
+- **Drag** the tree to move it. **Scroll your mouse wheel** (or use **+** and **−**) to zoom.
+- **Whole tree** switches between everything and the area around the person in the middle.
+- **Ancestors** shows parents, grandparents and further back, above the person.
+  **Descendants** shows children and grandchildren below. **Immediate family** lists parents,
+  partners, children and brothers and sisters.
+- Choose how many **Generations** to show. A small ▲ or ▼ on a box means the tree continues
+  beyond it — click it to carry on from there.
+
+## Selecting someone
+
+Click a box to open the panel beside the tree. From there you can **centre the tree** on them,
+see their **immediate family**, open their **life page**, or add to the tree (see
+[Adding a relative](/family/help/adding-relatives/)).
+
+## Reading the lines
+
+- A **solid green line** is an established relationship.
+- A **dashed gold line** is *unverified* — someone believes it, but it isn't proven yet. Tick
+  **Hide unverified relationships** to see only the established tree.
+- A **dotted line** marks adoption, fostering or step-relationships.
+- A box marked **Also shown elsewhere** is someone who appears twice (for example when cousins
+  married). Their ancestors are drawn only once.
+- A grey **Private** box is a relative whose details you can't see.
+
+Prefer reading to diagrams? **Show as a list** gives the same tree as an indented list.

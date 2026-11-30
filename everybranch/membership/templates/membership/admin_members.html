@@ -1,8 +1,10 @@
 {% extends "layouts/editorial.html" %}
+{% load help %}
 {% block title %}Member Management{% endblock %}
 {% block content %}
   <p class="eyebrow">Editorial</p>
   <h1>Member Management</h1>
+  {% help_link "members-circles-branches" %}
   <form method="get" class="filter-bar"><label for="q">Find</label><input type="search" id="q" name="q" value="{{ q }}"><button type="submit" class="button">Search</button></form>
   <div class="table-wrap">
     <table>

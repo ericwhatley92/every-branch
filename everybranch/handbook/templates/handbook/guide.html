@@ -1,0 +1,8 @@
+{% extends "layouts/member.html" %}
+{% block title %}{{ guide.title }}{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'handbook:index' %}">Help</a>{% if guide.audience == "editors" %} · Editor's Desk{% endif %}</p>
+  <h1>{{ guide.title }}</h1>
+  <article class="prose">{{ guide.html|safe }}</article>
+  <p class="muted"><a href="{% url 'handbook:index' %}">All guides</a> · <a href="{% url 'handbook:roles' %}">Who can do what</a></p>
+{% endblock %}

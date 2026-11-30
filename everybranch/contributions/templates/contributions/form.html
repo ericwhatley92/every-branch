@@ -1,8 +1,10 @@
 {% extends "layouts/member.html" %}
+{% load help %}
 {% block title %}{{ heading }}{% endblock %}
 {% block content %}
   <p class="eyebrow"><a href="{% url 'contributions:add_to_book' %}?person={{ person.id }}">Add to Our Book</a> · <a href="{{ person.url }}">{{ person.name }}</a></p>
   <h1>{{ heading }}</h1>
+  {% help_link "adding-relatives" %}
   <p class="lede">{{ intro }}</p>
 
   {% if duplicates %}

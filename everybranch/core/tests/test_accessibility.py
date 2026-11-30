@@ -144,6 +144,8 @@ MEMBER = [
     "membership:invite",
     "accounts:settings",
     "printing:center",
+    "handbook:index",
+    "handbook:roles",
 ]
 EDITORIAL = [
     "home:editors_desk",

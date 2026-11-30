@@ -57,6 +57,25 @@ ROLE_DESCRIPTIONS: dict[str, str] = {
     Role.ADMIN: "You welcome new relatives, manage accounts and keep the archive running smoothly.",
 }
 
+# Plain-language descriptions of each capability, for the "Who can do what" help page. A test
+# fails if a capability is added without one, so the help can't drift from the code.
+CAP_DESCRIPTIONS: dict[Cap, str] = {
+    Cap.VIEW_ARCHIVE: "Explore the family tree, life pages, photos, stories and recipes "
+    "(each person shown at the level their privacy allows)",
+    Cap.CONTRIBUTE: "Suggest additions and corrections, add relatives, share photos, stories "
+    "and recipes, comment, and invite relatives",
+    Cap.REVIEW_GENEALOGY: "Review suggested changes to the family tree, approve or decline "
+    "them, record how certain they are, and manage branches",
+    Cap.VIEW_GENEALOGY_AUDIT: "See the history of changes to the family tree",
+    Cap.PUBLISH: "Decide what appears on the public website, and take things down again",
+    Cap.MANAGE_MEMBERS: "Approve access requests, send invitations, manage accounts and roles, "
+    "and set up family circles and their stewards",
+    Cap.MODERATE: "Hide or restore comments, photos and stories that were reported",
+    Cap.VIEW_FULL_AUDIT: "See the complete audit history, including accounts and exports",
+    Cap.EXPORT_ARCHIVE: "Export the whole archive (including living relatives) for safekeeping",
+    Cap.MANAGE_SETTINGS: "Change the archive's settings, such as its name and invitation rules",
+}
+
 EDITORIAL_CAPS: frozenset[Cap] = frozenset(
     {
         Cap.REVIEW_GENEALOGY,

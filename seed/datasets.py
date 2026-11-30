@@ -125,6 +125,10 @@ def _load_family(users: dict, generated: int = 0) -> None:
 
     build_printing(users)
 
+    from .handbook_minimal import build as build_handbook
+
+    build_handbook(users)
+
 
 def _create_accounts(accounts) -> dict:
     users = {}

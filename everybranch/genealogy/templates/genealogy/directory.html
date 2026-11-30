@@ -1,8 +1,10 @@
 {% extends "layouts/member.html" %}
+{% load help %}
 {% block title %}People Directory{% endblock %}
 {% block content %}
   <p class="eyebrow">People Directory</p>
   <h1>{% if branch %}{{ branch.name }}{% else %}Everyone in our book{% endif %}</h1>
+  {% help_link "privacy" %}
   <form method="get" class="search-form" role="search">
     <div class="search-form__row">
       <div class="field field--grow">

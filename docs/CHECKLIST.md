@@ -154,11 +154,12 @@ Printing runs in a separate worker (`manage.py run_worker`, Compose `worker` ser
 - [x] Full suite: ~31 minutes → ~1.5 minutes (653 passed)
 
 ## Slice 8 — Help & internal wiki (requested by owner 2026-11-29)
-- [ ] In-app help pages for members: how to add a relative, correct a date, share a story or photo, read the tree, invite family
-- [ ] "Who can do what": roles (member, family historian, family editor, administrator), stewards and circles, generated from the capability map so it never drifts from the code
-- [ ] Editor's Desk guides: reviewing contributions, publishing, moderation, managing members, circles and branches
-- [ ] Editable wiki pages for the family's own conventions (Markdown, sanitised, audited history), visible to members only
-- [ ] Contextual "Help" links from each page to the relevant guide
+Verified 2026-11-29: `make test` 681+ passed (parallel, ~1.5 min) · lint clean.
+- [x] In-app help (Help in the sidebar, `/family/help/`): getting started, using the tree, adding relatives and correcting details, scrapbook, privacy, inviting and printing — Markdown files in `everybranch/handbook/guides/`, reviewed with the code; every internal link tested
+- [x] "Who can do what": generated from the capability map (a test fails if a capability has no plain-language description), shows the viewer's own roles, where to find each thing, and circles/stewards
+- [x] Editor's Desk guides (shown only to editorial roles): reviewing contributions, publishing and moderation, members/circles/branches, exports and the audit history
+- [x] Family wiki: members read, editorial roles write; Markdown sanitised (tables now allowed site-wide); every version kept and viewable; edits audited; two fictional example pages seeded
+- [x] Contextual "Help: …" links on 15 key pages (`{% help_link %}` refuses unknown guide names)
 
 ## Backlog (deferred, intentionally)
 - [-] Relationship calculator
