@@ -17,3 +17,10 @@ TEMPLATES = copy.deepcopy(TEMPLATES)
 TEMPLATES[0]["OPTIONS"]["context_processors"].append(
     "everybranch.devtools.context_processors.dev_toolbar"
 )
+
+# Static files change without their URLs changing in development, so browsers would keep old
+# copies; add each file's modified time to its URL instead.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "everybranch.devtools.storage.VersionedStaticFilesStorage"},
+}
