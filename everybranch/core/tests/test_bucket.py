@@ -31,3 +31,10 @@ def test_check_cache_needs_a_redis_url(monkeypatch):
     monkeypatch.delenv("REDIS_URL", raising=False)
     with pytest.raises(CommandError, match="REDIS_URL"):
         call_command("check_cache")
+
+
+def test_check_email_lists_missing_settings(monkeypatch):
+    for name in ("EMAIL_HOST", "EMAIL_HOST_USER", "EMAIL_HOST_PASSWORD", "DEFAULT_FROM_EMAIL"):
+        monkeypatch.delenv(name, raising=False)
+    with pytest.raises(CommandError, match="EMAIL_HOST"):
+        call_command("check_email", to="someone@example.test")

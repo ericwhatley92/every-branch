@@ -45,7 +45,8 @@ class Command(BaseCommand):
                 "InvalidAccessKeyId": "the access key ID isn't recognised; check it.",
                 "SignatureDoesNotMatch": "the secret doesn't match the key ID; copy it again.",
             }
-            raise CommandError(f"Writing a test file failed ({code}): {hints.get(code, exc)}") from exc
+            hint = hints.get(code, exc)
+            raise CommandError(f"Writing a test file failed ({code}): {hint}") from exc
         except BotoCoreError as exc:
             raise CommandError(f"Couldn't reach the bucket: {exc}") from exc
         try:
