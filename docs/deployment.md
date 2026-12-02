@@ -100,6 +100,16 @@ npx neon@latest init -y --org-id <org-id> --project-id <project-id> --branch pro
 npx neon@latest deploy          # provisions Postgres and writes its URLs to .env.local
 ```
 
+This repository is already linked (`neon.ts` declares the services; `.neon`, git-ignored,
+names the org, project and branch), so on a new computer you only need `auth` and
+`npx neon@latest env pull`. `.env.local` then holds `DATABASE_URL` (pooled) and
+`DATABASE_URL_UNPOOLED` (direct). No Node on your computer? Run the CLI in a container:
+`docker run --rm -it --network host -v ~/.config/neon:/root/.config/neon -v "$PWD":/app -w /app node:22 npx neon@latest …`.
+
+The repository also has Neon's agent skills for Claude Code (`.claude/skills/neon*`) and the
+Neon MCP server (`.mcp.json`, server address only; it asks you to sign in to Neon on first
+use). Refresh the skills with `npx neon@latest skills update -y`.
+
 Neon gives every project a `production` branch. Use it only for the live site; preview and
 experiment on other branches (§3d).
 
@@ -121,17 +131,18 @@ which PgBouncer's transaction mode can't support (archive exports would otherwis
 
 ### 3c. Create the tables and the first administrator
 
-From your computer, with the **direct** URL in `.env.local` as `DATABASE_URL` (that's where
-`neon deploy` puts it):
+From your computer, with the Neon URLs in `.env.local` (where `neon deploy` and
+`neon env pull` put them):
 
 ```bash
-make neon-check      # confirms the app can reach Neon and shows the server version
-make neon-migrate    # creates all tables
+make neon-check      # tests the pooled and the direct connection (read/write, nothing kept)
+make neon-migrate    # creates all tables, over the direct connection
 make neon-admin EMAIL=you@example.com NAME="Your Name"   # asks for a password twice
 ```
 
 These run inside the development container but connect to Neon instead of the local
-database. `make neon-admin` must be run in a real terminal (it prompts for the password).
+database. Migrations and `neon-admin` use `DATABASE_URL_UNPOOLED`: schema changes must not
+go through the pooler. `make neon-admin` must be run in a real terminal (it prompts for the password).
 Never load demo data into Neon: the demo accounts are refused in production anyway.
 
 **Check:** Neon console → **Tables** shows `accounts_user` with one row.

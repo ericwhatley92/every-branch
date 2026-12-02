@@ -5,6 +5,8 @@ DATASET ?= standard
 ARGS    ?=
 # Run a command in the dev container against the database in .env.local (Neon), not the local one.
 NEON    := $(RUN) sh -c 'set -a && . ./.env.local && set +a && exec "$$@"' neon
+# The same, over Neon's direct (unpooled) connection: needed for migrations and other admin work.
+NEON_DIRECT := $(RUN) sh -c 'set -a && . ./.env.local && set +a && export DATABASE_URL="$$DATABASE_URL_UNPOOLED" && exec "$$@"' neon
 
 .PHONY: help build up down logs seed reset test e2e lint fmt lock migrate migrations shell psql neon-check neon-migrate neon-admin
 
@@ -70,11 +72,12 @@ shell: ## Django shell
 psql: ## Database shell
 	$(COMPOSE) exec db psql -U everybranch everybranch
 
-neon-check: ## Neon: show the database in .env.local and test a read/write round trip
+neon-check: ## Neon: test the pooled (website) and direct (worker) connections in .env.local
 	$(NEON) python manage.py check_database
+	$(NEON_DIRECT) python manage.py check_database
 
 neon-migrate: ## Neon: apply migrations to the database in .env.local
-	$(NEON) python manage.py migrate --noinput
+	$(NEON_DIRECT) python manage.py migrate --noinput
 
 neon-admin: ## Neon: create the first administrator (EMAIL=... NAME="..."; asks for a password)
-	$(NEON) python manage.py create_admin "$(EMAIL)" --name "$(NAME)"
+	$(NEON_DIRECT) python manage.py create_admin "$(EMAIL)" --name "$(NAME)"
