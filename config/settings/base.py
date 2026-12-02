@@ -28,7 +28,27 @@ DEMO_NOTICE = False  # Shows "all people are fictional" banner in demo environme
 
 SECRET_KEY = env("SECRET_KEY")
 DEBUG = False
-ALLOWED_HOSTS = [h.strip() for h in env("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
+
+
+def host_names(value: str) -> list[str]:
+    """Bare host names from a comma-separated list, forgiving pasted URLs.
+
+    "https://every-branch.vercel.app/" becomes "every-branch.vercel.app"; Django compares the
+    request's Host header against bare names only, so a pasted URL would refuse every request.
+    """
+    hosts = []
+    for item in value.split(","):
+        item = item.strip()
+        for prefix in ("https://", "http://"):
+            if item.lower().startswith(prefix):
+                item = item[len(prefix) :]
+        item = item.split("/", 1)[0].strip()
+        if item:
+            hosts.append(item)
+    return hosts
+
+
+ALLOWED_HOSTS = host_names(env("ALLOWED_HOSTS", "localhost,127.0.0.1"))
 SITE_URL = env("SITE_URL", "http://localhost:8000")
 
 INSTALLED_APPS = [

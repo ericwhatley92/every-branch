@@ -81,3 +81,13 @@ def test_production_serves_static_files_without_collectstatic():
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout.split() == ["/static/img/everybranch-mark.svg", "200"]
+
+
+def test_allowed_hosts_forgive_pasted_urls():
+    from config.settings.base import host_names
+
+    assert host_names("https://every-branch.vercel.app/, everybranch.com,") == [
+        "every-branch.vercel.app",
+        "everybranch.com",
+    ]
+    assert host_names("localhost,127.0.0.1") == ["localhost", "127.0.0.1"]
