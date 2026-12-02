@@ -199,8 +199,11 @@ The repository includes `vercel.json` (routes every request to `config/wsgi.py`)
 
 1. Vercel → **Add New → Project** → import the GitHub repository.
    Framework preset: **Other**. Root directory: the repository root.
-2. **Build command:** `python manage.py collectstatic --noinput` (WhiteNoise serves the
-   result). Leave **Output directory** empty.
+2. **Build settings:** leave them as they are. `vercel.json` uses Vercel's `builds` setting,
+   so Vercel ignores the dashboard's Build Command and never runs `collectstatic`. That's
+   expected: production settings notice the missing manifest and WhiteNoise serves the logo,
+   stylesheets and scripts straight from the apps' `static` folders (tested in
+   `tests/test_project.py`). Docker images do run `collectstatic` and get hashed file names.
 3. **Environment Variables:** add everything from §2 for **Production** (pooled
    `DATABASE_URL`). For **Preview**, rely on the Neon integration's branch URL, never the
    production one.

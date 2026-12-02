@@ -63,3 +63,21 @@ def test_production_has_no_dev_routes_or_seed_command():
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout.split() == ["no-dev-route", "False"]
+
+
+def test_production_serves_static_files_without_collectstatic():
+    # Vercel never runs collectstatic (vercel.json "builds" ignore the Build Command), so pages
+    # must still render and the logo/CSS must still be served from the apps' static folders.
+    result = run_python(
+        "import django; django.setup()\n"
+        "from django.conf import settings as s\n"
+        "from django.templatetags.static import static\n"
+        "from django.test import Client\n"
+        "assert not (s.STATIC_ROOT / 'staticfiles.json').exists(), 'collectstatic has run'\n"
+        "url = static('img/everybranch-mark.svg')\n"
+        "r = Client().get(url, secure=True, HTTP_HOST='everybranch.example')\n"
+        "print(url, r.status_code)",
+        **PROD_ENV,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.split() == ["/static/img/everybranch-mark.svg", "200"]

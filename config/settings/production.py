@@ -9,7 +9,7 @@ from django.core.exceptions import ImproperlyConfigured
 from everybranch.core.bucket import bucket_options
 
 from .base import *  # noqa: F403
-from .base import INSTALLED_APPS, MIDDLEWARE, env, env_bool
+from .base import INSTALLED_APPS, MIDDLEWARE, STATIC_ROOT, env, env_bool
 
 EVERYBRANCH_ENV = "production"
 DEMO_NOTICE = False
@@ -64,6 +64,15 @@ else:
         "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
         "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
     }
+
+# Vercel's Python builder ignores the project's Build Command, so `collectstatic` may never
+# have run there. Without its manifest, every {% static %} lookup would fail and every page
+# would be a server error. In that case serve files straight from the apps' static folders
+# under their plain names (no content hashes). Docker images run collectstatic, so they keep
+# hashed, long-cached file names.
+if not (STATIC_ROOT / "staticfiles.json").exists():
+    WHITENOISE_USE_FINDERS = True
+    STORAGES["staticfiles"] = {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"}
 
 # Shared cache so login lockouts and request limits work across serverless instances.
 if env("REDIS_URL"):
