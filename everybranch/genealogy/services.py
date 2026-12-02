@@ -69,6 +69,22 @@ def compute_tier(person: Person, today: date | None = None) -> str:
     return PrivacyTier.LIVING_ADULT
 
 
+def known_as(preferred, names) -> str:
+    """The preferred name with the first nickname in quotes after the first name, e.g.
+    Hannah “Nan” Whitlow. Blank if there's no nickname, or it's just the first name again."""
+    from .models import NameType
+
+    nick = next(
+        (n.given.strip() for n in names if n.name_type == NameType.NICKNAME and n.given.strip()),
+        "",
+    )
+    if not preferred or not nick or nick.lower() == (preferred.given or "").strip().lower():
+        return ""
+    parts = [preferred.prefix, preferred.given, f"“{nick}”", preferred.middle, preferred.surname]
+    text = " ".join(p for p in parts if p)
+    return f"{text}, {preferred.suffix}" if preferred.suffix else text
+
+
 def refresh_person(person: Person, today: date | None = None) -> Person:
     """Recompute cached display/sort/search/privacy columns from names and accepted facts."""
     names = list(person.names.all())
@@ -78,6 +94,7 @@ def refresh_person(person: Person, today: date | None = None) -> Person:
     death = _preferred(facts, FactType.DEATH)
 
     person.display_name = preferred.full() if preferred else "Unnamed person"
+    person.known_as = known_as(preferred, names)
     person.given_name = (preferred.given if preferred else "") or person.display_name
     surname = (preferred.surname if preferred else "") or "~"
     person.sort_name = f"{surname} {preferred.given if preferred else ''}".lower().strip()

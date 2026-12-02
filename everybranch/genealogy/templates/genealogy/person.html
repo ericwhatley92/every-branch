@@ -4,7 +4,7 @@
 <article class="life-page">
   <header class="life-page__header">
     <p class="eyebrow">Life page</p>
-    <h1>{{ profile.ref.name }}</h1>
+    <h1>{{ profile.ref.shown }}</h1>
     <p class="life-page__dates">
       {% if profile.ref.life %}{{ profile.ref.life }}{% endif %}
       {% if profile.living_label %}<span class="badge badge--living">{{ profile.living_label }}</span>{% endif %}

@@ -49,6 +49,12 @@ class PersonRef:
     life: str
     url: str | None
     sex: str = Sex.UNKNOWN
+    known_as: str = ""  # with nickname; only at full access, like other names
+
+    @property
+    def shown(self) -> str:
+        """The name to display: with the nickname when there is one."""
+        return self.known_as or self.name
 
     @property
     def is_placeholder(self) -> bool:
@@ -80,7 +86,13 @@ def person_ref(person: Person, level: Level) -> PersonRef:
     if level == Level.MINIMAL:
         return PersonRef(str(person.pk), level, person.given_name or "Living child", "Living", url)
     return PersonRef(
-        str(person.pk), level, person.display_name, life_summary(person, level), url, person.sex
+        str(person.pk),
+        level,
+        person.display_name,
+        life_summary(person, level),
+        url,
+        person.sex,
+        known_as=person.known_as if level == Level.FULL else "",
     )
 
 

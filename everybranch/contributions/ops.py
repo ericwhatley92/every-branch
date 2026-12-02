@@ -425,6 +425,10 @@ def apply(change: ProposedChange, decision: Decision) -> tuple[dict, set]:
                 surname=p["married_surname"],
                 name_type=NameType.MARRIED,
             )
+        if (p.get("nickname") or "").strip():
+            PersonName.objects.create(
+                person=person, given=p["nickname"].strip(), name_type=NameType.NICKNAME
+            )
         facts = []
         for key, fact_type, where in (
             ("born", FactType.BIRTH, "born_place"),

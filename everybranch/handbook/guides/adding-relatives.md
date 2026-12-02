@@ -14,6 +14,13 @@ go to **[Add to Our Book](/family/contribute/)** and choose **Add someone new**.
 change to the tree, it's checked by a family historian first; family historians can tick
 **Approve now** to add them straight away.
 
+## Nicknames
+
+If someone went by another name, such as **Nan**, **Bud** or their middle name, fill in **Goes by**
+when adding them. For someone already in the tree, use **Add to Our Book → Add another name**
+and choose **Nickname (goes by)**. The tree and their life page then show it with their name,
+e.g. *Hannah “Nan” Brennan*, and searching for “Nan” finds her.
+
 ## Filling a gap
 
 Missing parents show in the tree as dashed **+ Add a parent** boxes. Click one, fill in what you

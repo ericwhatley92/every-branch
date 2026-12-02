@@ -111,6 +111,8 @@ class Person(Tracked, fuzzy_date_fields("birth"), fuzzy_date_fields("death")):
 
     # --- cached summary (services.refresh_person) ---------------------------------------
     display_name = models.CharField(max_length=300, blank=True)
+    # The name with a nickname in it, e.g. Hannah “Nan” Whitlow; blank without a nickname.
+    known_as = models.CharField(max_length=300, blank=True)
     given_name = models.CharField(max_length=150, blank=True)
     sort_name = models.CharField(max_length=300, blank=True, db_index=True)
     birth_place = models.CharField(max_length=400, blank=True)
@@ -159,7 +161,7 @@ class NameType(models.TextChoices):
     BIRTH = "birth", "Birth name"
     MARRIED = "married", "Married name"
     ALIAS = "alias", "Also known as"
-    NICKNAME = "nickname", "Nickname"
+    NICKNAME = "nickname", "Nickname (goes by)"
     RELIGIOUS = "religious", "Religious name"
     ANGLICIZED = "anglicized", "Anglicized name"
     OTHER = "other", "Other name"

@@ -175,6 +175,11 @@ class RelativeForm(EvidenceFields):
         help_text="Their maiden name, if they later changed it",
     )
     married_surname = forms.CharField(required=False, label="Married surname (if different)")
+    nickname = forms.CharField(
+        required=False,
+        label="Goes by",
+        help_text="A nickname or the name family use, if different, e.g. “Nan” or “Bud”",
+    )
     sex = forms.ChoiceField(choices=Sex.choices, initial=Sex.UNKNOWN, label="Sex")
     living_status = forms.ChoiceField(
         label="Are they living?",
@@ -198,6 +203,7 @@ class RelativeForm(EvidenceFields):
         "middle",
         "surname",
         "married_surname",
+        "nickname",
         "sex",
         "living_status",
         "born",
@@ -227,6 +233,7 @@ class RelativeForm(EvidenceFields):
             "middle",
             "surname",
             "married_surname",
+            "nickname",
             "sex",
             "living_status",
             "born",

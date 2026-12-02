@@ -244,7 +244,8 @@ def test_recipe_detail_and_print_layout(login, family):
     recipe = Recipe.objects.get(title="Nan's Soda Bread")
     client = login("relative@example.test")
     page = body(client.get(reverse("scrapbook:kitchen_detail", args=[recipe.pk])))
-    assert "Hannah Brennan" in page and "original card" in page
+    assert "Hannah “Nan” Brennan" in page  # her nickname shows with her name
+    assert "original card" in page
     printed = body(client.get(reverse("scrapbook:recipe_print", args=[recipe.pk])))
     assert "4 cups flour" in printed and "site-header" not in printed
     assert "Print" in printed

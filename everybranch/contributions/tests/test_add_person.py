@@ -119,3 +119,11 @@ def test_undo_hides_the_added_person(client, empty_tree, make_user):
     change = ChangeSet.objects.get().changes.get()
     services.revert(change, admin, "Added by mistake")
     assert Person.objects.get().visibility == "restricted"
+
+
+def test_goes_by_is_saved_as_a_nickname(client, empty_tree, make_user):
+    client.force_login(make_user(*ADMIN))
+    client.post(URL, {**ME, "nickname": "Ollie", "approve_now": "on"})
+    person = Person.objects.get()
+    assert person.known_as == "Orla “Ollie” Fictionale"
+    assert person.names.filter(name_type="nickname", given="Ollie").exists()

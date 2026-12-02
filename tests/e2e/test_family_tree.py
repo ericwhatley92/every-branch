@@ -19,7 +19,7 @@ def test_member_finds_a_relative_and_explores_the_tree(page: Page, seeded_site):
     page.get_by_role("button", name="Search").click()
     page.get_by_role("link", name="Margaret Brennan").click()
 
-    expect(page.get_by_role("heading", level=1)).to_have_text("Margaret Brennan")
+    expect(page.get_by_role("heading", level=1)).to_have_text("Margaret “Maggie” Brennan")  # her nickname
     expect(page.get_by_text("Other records disagree")).to_be_visible()
     page.get_by_text("Evidence (2)").first.click()  # census supports, headstone contradicts
     expect(page.get_by_text("1910 U.S. Census").first).to_be_visible()
