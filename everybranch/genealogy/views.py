@@ -21,7 +21,13 @@ from .presenters import person_profile, person_ref
 from .tree import ANCESTOR_GENERATIONS, DESCENDANT_GENERATIONS, build_tree
 
 LEVELS = {level.name: level for level in Level}  # templates would call the enum class
-VIEWS = ("family", "ancestors", "descendants")
+VIEWS = ("hourglass", "family", "ancestors", "descendants")
+VIEW_LABELS = {
+    "hourglass": "Ancestors & descendants",
+    "family": "Immediate family",
+    "ancestors": "Ancestors",
+    "descendants": "Descendants",
+}
 
 
 def _int(value, default=None):
@@ -187,14 +193,20 @@ def tree(request):
             raise Http404
     else:
         profile = None
-    view = request.GET.get("view") if request.GET.get("view") in VIEWS else "ancestors"
-    generations = _int(request.GET.get("generations"), 4)
+    view = request.GET.get("view") if request.GET.get("view") in VIEWS else "hourglass"
+    generations = _int(request.GET.get("generations"), 3 if view == "hourglass" else 4)
+    # "+ Add" boxes can be switched off; the choice is remembered for this sign-in.
+    if request.GET.get("add_boxes") in ("0", "1"):
+        request.session["tree_add_boxes"] = request.GET["add_boxes"] == "1"
+    add_boxes = request.session.get("tree_add_boxes", True)
     certain_only = request.GET.get("certain_only") == "1"
     as_list = request.GET.get("format") == "list"
     editable = has_cap(request.user, Cap.CONTRIBUTE)
     tree_data = None
     if focal is not None and view != "family":
-        tree_data = build_tree(viewer, focal, view, generations, certain_only, editable=editable)
+        tree_data = build_tree(
+            viewer, focal, view, generations, certain_only, editable=editable, gaps=add_boxes
+        )
     search_results = []
     if q := (request.GET.get("q") or "").strip():
         qs = filtered_people(viewer, {"q": q})[:20]
@@ -215,11 +227,9 @@ def tree(request):
             and not Person.objects.filter(merged_into__isnull=True).exists(),
             "focal": profile,
             "view": view,
-            "views": [
-                ("ancestors", "Ancestors"),
-                ("descendants", "Descendants"),
-                ("family", "Immediate family"),
-            ],
+            "views": [(value, VIEW_LABELS[value]) for value in VIEWS],
+            "view_label": VIEW_LABELS[view],
+            "add_boxes": add_boxes,
             "generation_choices": list(allowed),
             "generations": tree_data.generations if tree_data else generations,
             "certain_only": certain_only,

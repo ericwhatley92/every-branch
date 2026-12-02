@@ -99,3 +99,62 @@ def test_no_add_buttons_for_people_only_partly_visible(client, family, person, u
     lily = person("Lily Whitlow")
     page = client.get(f"/family/tree/?person={lily.pk}&view=family").content.decode()
     assert "data-relationship=" not in page
+
+
+def test_hourglass_shows_ancestors_descendants_and_siblings(family, viewer, person):
+    from everybranch.genealogy.tree import build_tree
+
+    v = viewer("historian@example.test")
+    lily, owen = person("Lily Whitlow"), person("Owen Whitlow")
+    tree = build_tree(v, lily, "hourglass", 3)
+    assert tree.nodes[0].ref.id == str(lily.pk)  # the focal person comes first
+    sibling_ids = [s.ref.id for s in tree.siblings]
+    assert str(owen.pk) in sibling_ids
+    focal, brother = tree.nodes[0], next(s for s in tree.siblings if s.ref.id == str(owen.pk))
+    assert brother.y == focal.y and brother.x > focal.x  # same row, younger to the right
+    parents = tree.up_root.children
+    assert parents and all(p.y < focal.y for p in parents)  # ancestors above
+    assert min(n.x for n in tree.nodes) >= 0 and max(n.x for n in tree.nodes) < tree.width
+
+
+def test_descendant_views_offer_add_a_child_boxes_and_they_can_be_hidden(family, viewer, person):
+    from everybranch.genealogy.tree import build_tree
+
+    v = viewer("historian@example.test")
+    harold = person("Harold Whitlow")
+    tree = build_tree(v, harold, "descendants", 2, editable=True)
+    child_gaps = [n for n in tree.nodes if n.kind == "gap"]
+    assert child_gaps and all(g.relationship == "child" for g in child_gaps)
+    assert build_tree(v, harold, "descendants", 2, editable=True, gaps=False).gaps == 0
+    assert build_tree(v, harold, "hourglass", 2, editable=True, gaps=False).gaps == 0
+
+
+def test_default_view_is_the_hourglass_and_the_box_switch_is_remembered(as_user, family, person):
+    client = as_user("historian@example.test")
+    lily = person("Lily Whitlow")
+    page = client.get(f"{TREE}?person={lily.pk}").content.decode()
+    assert "ancestors &amp; descendants" in page and "data-gap" in page
+    assert "data-gap" not in client.get(f"{TREE}?person={lily.pk}&add_boxes=0").content.decode()
+    assert "data-gap" not in client.get(f"{TREE}?person={lily.pk}").content.decode()  # remembered
+    assert "data-gap" in client.get(f"{TREE}?person={lily.pk}&add_boxes=1").content.decode()
+
+
+def test_hourglass_list_view_has_ancestors_siblings_and_descendants(as_user, family, person):
+    client = as_user("historian@example.test")
+    lily = person("Lily Whitlow")
+    page = client.get(f"{TREE}?person={lily.pk}&view=hourglass&format=list").content.decode()
+    assert "<h2>Ancestors</h2>" in page and "<h2>Brothers and sisters</h2>" in page
+    assert "Owen" in page
+
+
+@pytest.mark.parametrize("view", ["hourglass", "ancestors", "descendants"])
+def test_no_two_boxes_overlap(family, viewer, person, view):
+    from everybranch.genealogy.tree import BOX_W, build_tree
+
+    v = viewer("historian@example.test")
+    tree = build_tree(v, person("Harold Whitlow"), view, 3, editable=True)
+    spots = [(round(n.x), round(n.y)) for n in tree.nodes]
+    assert len(spots) == len(set(spots))
+    for row in {y for _, y in spots}:
+        xs = sorted(x for x, y in spots if y == row)
+        assert all(b - a >= BOX_W for a, b in zip(xs, xs[1:], strict=False))

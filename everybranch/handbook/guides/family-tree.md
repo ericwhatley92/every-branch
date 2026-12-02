@@ -10,9 +10,13 @@ life page) or asks you to find someone.
 
 - **Drag** the tree to move it. **Scroll your mouse wheel** (or use **+** and **−**) to zoom.
 - **Whole tree** switches between everything and the area around the person in the middle.
-- **Ancestors** shows parents, grandparents and further back, above the person.
-  **Descendants** shows children and grandchildren below. **Immediate family** lists parents,
-  partners, children and brothers and sisters.
+- **Ancestors & descendants** (the usual view) shows parents and grandparents above the
+  person, their brothers and sisters beside them, and children and grandchildren below.
+  **Ancestors** goes further back only; **Descendants** further down only. **Immediate family**
+  lists parents, partners, children and brothers and sisters, with buttons to add a parent,
+  child or partner.
+- Dashed **+ Add a parent** and **+ Add a child** boxes show where you can add someone. To hide
+  them, open **Change** and untick **Show “+ Add” boxes** (remembered until you sign out).
 - Choose how many **Generations** to show. A small ▲ or ▼ on a box means the tree continues
   beyond it — click it to carry on from there.
 

@@ -26,7 +26,7 @@ def test_member_finds_a_relative_and_explores_the_tree(page: Page, seeded_site):
 
     page.get_by_role("link", name="See in the family tree").click()
     expect(page.locator("svg.tree-svg")).to_be_visible()
-    page.get_by_label("Descendants").check()
+    page.get_by_label("Descendants", exact=True).check()
     page.get_by_role("button", name="Update").click()
     expect(page.locator("svg.tree-svg")).to_contain_text("Harold Whitlow")
 
@@ -36,7 +36,7 @@ def test_member_finds_a_relative_and_explores_the_tree(page: Page, seeded_site):
 
 def test_tree_selects_people_in_place_and_fills_a_gap(page: Page, seeded_site):
     sign_in(page, seeded_site, "contributor@example.test", DEV_PASSWORD)
-    page.goto(f"{seeded_site}/family/tree/?q=harold")
+    page.goto(f"{seeded_site}/family/tree/?q=harold&view=ancestors")
     page.get_by_role("link", name="Harold Whitlow").first.click()
     expect(page.get_by_role("heading", level=1)).to_have_text("Harold Whitlow's family")
     page.locator("#generations").select_option("8")

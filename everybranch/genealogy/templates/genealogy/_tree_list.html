@@ -1,6 +1,6 @@
 <li>
   {% if node.kind == "gap" %}
-    <a class="tree-list__gap" href="{% url 'contributions:add_relative' node.for_person %}">+ Add a parent of {{ node.for_name }}</a>
+    <a class="tree-list__gap" href="{% url 'contributions:add_relative' node.for_person %}?relationship={{ node.relationship }}">+ {{ node.label }} of {{ node.for_name }}</a>
   {% elif node.kind == "pending" %}
     <a href="{{ node.link }}">{{ node.label }}</a> <span class="badge badge--uncertain">Waiting for review</span>
   {% else %}
