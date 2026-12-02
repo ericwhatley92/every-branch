@@ -9,3 +9,5 @@ node_modules/
 .mypy_cache/
 test-results/
 playwright-report/
+.env.local
+.env.*.local

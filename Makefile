@@ -3,8 +3,10 @@ COMPOSE ?= $(shell docker compose version >/dev/null 2>&1 && echo "docker compos
 RUN     := $(COMPOSE) run --rm web
 DATASET ?= standard
 ARGS    ?=
+# Run a command in the dev container against the database in .env.local (Neon), not the local one.
+NEON    := $(RUN) sh -c 'set -a && . ./.env.local && set +a && exec "$$@"' neon
 
-.PHONY: help build up down logs seed reset test e2e lint fmt lock migrate migrations shell psql
+.PHONY: help build up down logs seed reset test e2e lint fmt lock migrate migrations shell psql neon-check neon-migrate neon-admin
 
 help: ## Show available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -67,3 +69,12 @@ shell: ## Django shell
 
 psql: ## Database shell
 	$(COMPOSE) exec db psql -U everybranch everybranch
+
+neon-check: ## Neon: show the database in .env.local and test a read/write round trip
+	$(NEON) python manage.py check_database
+
+neon-migrate: ## Neon: apply migrations to the database in .env.local
+	$(NEON) python manage.py migrate --noinput
+
+neon-admin: ## Neon: create the first administrator (EMAIL=... NAME="..."; asks for a password)
+	$(NEON) python manage.py create_admin "$(EMAIL)" --name "$(NAME)"

@@ -111,6 +111,9 @@ if env("DATABASE_URL"):
             "PASSWORD": unquote(_url.password or ""),
             "OPTIONS": {k: v[0] for k, v in parse_qs(_url.query).items()},
             "CONN_MAX_AGE": int(env("DB_CONN_MAX_AGE", "0")),  # serverless: don't hold connections
+            # Neon's pooled host ("-pooler") runs PgBouncer in transaction mode, which can't
+            # keep the server-side cursors Django uses for .iterator() (archive exports).
+            "DISABLE_SERVER_SIDE_CURSORS": "-pooler." in (_url.hostname or ""),
         }
     )
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
