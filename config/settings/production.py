@@ -6,6 +6,8 @@ behaviour can't leak into a real deployment.
 
 from django.core.exceptions import ImproperlyConfigured
 
+from everybranch.core.bucket import bucket_options
+
 from .base import *  # noqa: F403
 from .base import INSTALLED_APPS, MIDDLEWARE, env, env_bool
 
@@ -52,21 +54,9 @@ MIDDLEWARE = [MIDDLEWARE[0], "whitenoise.middleware.WhiteNoiseMiddleware", *MIDD
 
 # Files: private S3-compatible bucket (Cloudflare R2, AWS S3, Backblaze B2...) when configured.
 # Every file is still served through EveryBranch's permission checks, never directly.
-if env("STORAGE_BUCKET"):
+if bucket_options():
     STORAGES = {
-        "default": {
-            "BACKEND": "storages.backends.s3.S3Storage",
-            "OPTIONS": {
-                "bucket_name": env("STORAGE_BUCKET"),
-                "endpoint_url": env("STORAGE_ENDPOINT_URL") or None,
-                "access_key": env("STORAGE_ACCESS_KEY_ID"),
-                "secret_key": env("STORAGE_SECRET_ACCESS_KEY"),
-                "region_name": env("STORAGE_REGION") or None,
-                "default_acl": None,
-                "querystring_auth": True,
-                "file_overwrite": False,
-            },
-        },
+        "default": {"BACKEND": "storages.backends.s3.S3Storage", "OPTIONS": bucket_options()},
         "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
     }
 else:

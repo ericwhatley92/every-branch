@@ -8,7 +8,7 @@ NEON    := $(RUN) sh -c 'set -a && . ./.env.local && set +a && exec "$$@"' neon
 # The same, over Neon's direct (unpooled) connection: needed for migrations and other admin work.
 NEON_DIRECT := $(RUN) sh -c 'set -a && . ./.env.local && set +a && export DATABASE_URL="$$DATABASE_URL_UNPOOLED" && exec "$$@"' neon
 
-.PHONY: help build up down logs seed reset test e2e lint fmt lock migrate migrations shell psql neon-check neon-migrate neon-admin
+.PHONY: help build up down logs seed reset test e2e lint fmt lock migrate migrations shell psql neon-check neon-migrate neon-admin r2-check
 
 help: ## Show available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -81,3 +81,6 @@ neon-migrate: ## Neon: apply migrations to the database in .env.local
 
 neon-admin: ## Neon: create the first administrator (EMAIL=... NAME="..."; asks for a password)
 	$(NEON_DIRECT) python manage.py create_admin "$(EMAIL)" --name "$(NAME)"
+
+r2-check: ## Storage: write/read/delete a test file in the STORAGE_* bucket from .env.local; confirm it's private
+	$(NEON) python manage.py check_storage
