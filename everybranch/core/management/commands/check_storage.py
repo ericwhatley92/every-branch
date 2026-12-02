@@ -32,7 +32,22 @@ class Command(BaseCommand):
         name = f"everybranch-check/{uuid.uuid4().hex}.txt"
         self.stdout.write(f"Bucket:    {opts['bucket_name']} at {opts['endpoint_url'] or 'AWS S3'}")
 
-        saved = signed.save(name, ContentFile(b"EveryBranch storage check"))
+        from botocore.exceptions import BotoCoreError, ClientError
+
+        try:
+            saved = signed.save(name, ContentFile(b"EveryBranch storage check"))
+        except ClientError as exc:
+            code = exc.response.get("Error", {}).get("Code", "error")
+            hints = {
+                "AccessDenied": "the key can't write here. Give it Object Read & Write on this "
+                "bucket (on R2, create a new token with that permission).",
+                "NoSuchBucket": "no bucket by that name; check STORAGE_BUCKET.",
+                "InvalidAccessKeyId": "the access key ID isn't recognised; check it.",
+                "SignatureDoesNotMatch": "the secret doesn't match the key ID; copy it again.",
+            }
+            raise CommandError(f"Writing a test file failed ({code}): {hints.get(code, exc)}") from exc
+        except BotoCoreError as exc:
+            raise CommandError(f"Couldn't reach the bucket: {exc}") from exc
         try:
             with signed.open(saved) as handle:
                 if handle.read() != b"EveryBranch storage check":
