@@ -25,3 +25,9 @@ def test_check_storage_needs_a_bucket(monkeypatch):
     monkeypatch.delenv("STORAGE_BUCKET", raising=False)
     with pytest.raises(CommandError, match="STORAGE_BUCKET"):
         call_command("check_storage")
+
+
+def test_check_cache_needs_a_redis_url(monkeypatch):
+    monkeypatch.delenv("REDIS_URL", raising=False)
+    with pytest.raises(CommandError, match="REDIS_URL"):
+        call_command("check_cache")
