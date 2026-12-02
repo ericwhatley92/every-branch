@@ -240,6 +240,38 @@ class RelativeForm(EvidenceFields):
         return payload
 
 
+class NewPersonForm(RelativeForm):
+    """Someone new who isn't connected to anyone yet, such as the first person in the tree."""
+
+    this_is_me = forms.BooleanField(
+        required=False,
+        label="This is me",
+        help_text="Link this person to your account, so the tree starts from you.",
+    )
+    approve_now = forms.BooleanField(
+        required=False,
+        label="Approve now",
+        help_text="You're a family historian, so you can add them straight away.",
+    )
+
+    def __init__(self, *args, can_link: bool = False, can_approve: bool = False, **kwargs):
+        super().__init__(*args, **kwargs)
+        del self.fields["relationship"]
+        del self.fields["parent_kind"]
+        if not can_link:
+            del self.fields["this_is_me"]
+        if not can_approve:
+            del self.fields["approve_now"]
+        order = ["this_is_me", *self.field_order[2:], "approve_now"]
+        self.order_fields([name for name in order if name in self.fields])
+
+    def payload(self) -> dict:
+        payload = super().payload()
+        payload["relationship"] = ""
+        payload.pop("parent_kind", None)
+        return payload
+
+
 class ConnectForm(EvidenceFields):
     relation = forms.ChoiceField(
         label="How are they connected?",

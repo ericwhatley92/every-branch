@@ -49,7 +49,14 @@
   {% endif %}
 {% endif %}
 
-{% if not focal %}
+{% if not focal and tree_empty %}
+  <section class="panel">
+    <h2>Start the family tree</h2>
+    <p>There's no one in the tree yet. Most families start with themselves and work backwards: add yourself, then your parents, then theirs.</p>
+    {% if editable %}<p><a class="button button--primary" href="{% url 'contributions:add_person' %}?me=1">Add the first person</a></p>
+    <p class="muted small">Have a family tree file from Ancestry, FamilySearch or MyHeritage? {% if is_reviewer %}<a href="{% url 'genealogy:imports' %}">Import it instead</a>{% else %}A family historian can import it{% endif %}.</p>{% endif %}
+  </section>
+{% elif not focal %}
   <p class="notice">Search for a relative above, or open someone from the <a href="{% url 'genealogy:directory' %}">People Directory</a>, to see their tree.</p>
 {% elif view == "family" %}
   <section class="family-view" aria-label="Immediate family">

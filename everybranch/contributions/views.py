@@ -4,6 +4,7 @@ from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from everybranch.core.ids import uuid_or_404
@@ -204,6 +205,112 @@ def add_relative(request, pk):
         "Add a relative",
         f"Add a parent, child or partner of {person}. You don't need to know everything.",
         duplicates=[person_ref(p, levels[p.pk]) for p in duplicates],
+    )
+
+
+NEW_PERSON_REASON = "Added as someone new"
+
+
+@require_cap(Cap.CONTRIBUTE)
+def add_person(request):
+    """Add someone who isn't connected to anyone yet: the tree's first person, or an ancestor
+    whose children will be added later. Reviewed like every other change; a family historian
+    may approve it straight away. "This is me" uses the usual account-link request."""
+    from everybranch.genealogy.models import AccountLink
+    from everybranch.membership import services as membership
+
+    from .forms import NewPersonForm
+
+    viewer = viewer_for(request)
+    can_link = not AccountLink.objects.filter(user=request.user).exists()
+    can_approve = has_cap(request.user, Cap.REVIEW_GENEALOGY)
+    data = None
+    if request.method == "POST":
+        data = request.POST.copy()
+        if not (data.get("reason") or "").strip():
+            data["reason"] = NEW_PERSON_REASON
+    initial = {"this_is_me": request.GET.get("me") == "1", "approve_now": True}
+    form = NewPersonForm(
+        data,
+        initial=initial,
+        user_is_privileged=can_approve,
+        can_link=can_link,
+        can_approve=can_approve,
+    )
+    duplicates = []
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        if not d.get("confirm_new"):
+            duplicates = possible_duplicates(
+                viewer, d.get("given", ""), d.get("surname", ""), d.get("born", "")
+            )
+        if duplicates:
+            data["confirm_new"] = "on"
+            form = NewPersonForm(
+                data, user_is_privileged=can_approve, can_link=can_link, can_approve=can_approve
+            )
+            form.is_valid()
+        else:
+            name = " ".join(x for x in (d.get("given"), d.get("surname")) if x)
+            draft = "save_draft" in request.POST
+            approve_now = bool(d.get("approve_now")) and can_approve and not draft
+            try:
+                with transaction.atomic():
+                    changeset = services.create_changeset(
+                        submitter=request.user,
+                        title=f"Add {name} to the family tree",
+                        reason=d["reason"],
+                        changes=[{"op": Op.ADD_PERSON, "payload": form.payload()}],
+                        draft=draft,
+                    )
+                    if approve_now:
+                        change = changeset.changes.get()
+                        services.approve(change, request.user, ops.Decision(), "Approved on adding")
+                        change.refresh_from_db()
+                        person = Person.objects.get(pk=change.applied["person"])
+                        if d.get("this_is_me"):
+                            link = membership.request_link(request.user, person, "Added myself")
+                            if has_cap(request.user, Cap.MANAGE_MEMBERS):
+                                membership.decide_link(link, request.user, approve=True)
+            except (ops.ChangeError, membership.MembershipError) as exc:
+                messages.error(request, str(exc))
+            else:
+                if approve_now:
+                    linked = d.get("this_is_me") and has_cap(request.user, Cap.MANAGE_MEMBERS)
+                    messages.success(
+                        request,
+                        f"{name} is in the family tree"
+                        + (" and linked to your account." if linked else ".")
+                        + (
+                            " An administrator will confirm that this is you."
+                            if d.get("this_is_me") and not linked
+                            else ""
+                        ),
+                    )
+                    return redirect(f"{reverse('genealogy:tree')}?person={person.pk}&view=family")
+                if draft:
+                    messages.success(request, "Saved as a draft. Submit it from My Contributions.")
+                else:
+                    messages.success(
+                        request,
+                        f"Thank you! A family historian will review {name}."
+                        + (
+                            " Once they're added, open their page and choose “This is me”."
+                            if d.get("this_is_me")
+                            else ""
+                        ),
+                    )
+                return redirect("contributions:detail", changeset.pk)
+    levels = access_levels(viewer, duplicates)
+    return render(
+        request,
+        "contributions/new_person.html",
+        {
+            "form": form,
+            "duplicates": [person_ref(p, levels[p.pk]) for p in duplicates],
+            "evidence_names": EVIDENCE_NAMES,
+            "first": not Person.objects.filter(merged_into__isnull=True).exists(),
+        },
     )
 
 

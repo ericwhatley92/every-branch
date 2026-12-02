@@ -3,6 +3,17 @@ audience: members
 summary: Filling gaps in the tree and fixing dates and places, right from the tree.
 order: 30
 ---
+## Starting the tree, or adding someone new
+
+When the tree is empty, the **[Family Tree](/family/tree/)** page offers **Add the first
+person**. Most families start with themselves: tick **This is me** so the tree centres on you,
+then add your parents and grandparents from your own page.
+
+To add someone who isn't connected to anyone yet (an ancestor whose children you'll add later),
+go to **[Add to Our Book](/family/contribute/)** and choose **Add someone new**. Like every
+change to the tree, it's checked by a family historian first; family historians can tick
+**Approve now** to add them straight away.
+
 ## Filling a gap
 
 Missing parents show in the tree as dashed **+ Add a parent** boxes. Click one, fill in what you

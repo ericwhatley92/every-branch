@@ -188,10 +188,12 @@ def describe(change: ProposedChange) -> str:
             f"{change.target_fact.person or 'a couple'} to: {fact_summary(**_fact_fields(p))}"
         )
     if change.op == Op.ADD_PERSON:
+        name = " ".join(x for x in (p.get("given"), p.get("middle"), p.get("surname")) if x)
+        if not p.get("relationship"):
+            return f"Add {name or 'an unnamed person'} to the family tree"
         rel = {"parent": "a parent of", "child": "a child of", "partner": "a partner of"}[
             p["relationship"]
         ]
-        name = " ".join(x for x in (p.get("given"), p.get("middle"), p.get("surname")) if x)
         return f"Add {name or 'an unnamed person'} as {rel} {change.target_person}"
     if change.op == Op.ADD_PARENT_LINK:
         parent, child = Person.objects.get(pk=p["parent_id"]), Person.objects.get(pk=p["child_id"])
@@ -274,6 +276,10 @@ def validate(change: ProposedChange) -> list[integrity.Issue]:
     elif change.op == Op.ADD_PERSON:
         if not (p.get("given") or p.get("surname")):
             issues.append(integrity.error("name", "Add at least a first name or a surname."))
+        if bool(p.get("relationship")) != bool(change.target_person_id):
+            issues.append(
+                integrity.error("relationship", "Say how this person is related, and to whom.")
+            )
         for key in ("born", "died"):
             try:
                 parse_date(p.get(key, ""))
@@ -396,7 +402,8 @@ def apply(change: ProposedChange, decision: Decision) -> tuple[dict, set]:
             affected |= {old.union.partner_a_id, old.union.partner_b_id} - {None}
 
     elif change.op == Op.ADD_PERSON:
-        anchor = Person.objects.get(pk=change.target_person_id)
+        # No relative: someone new, not yet connected to anyone (e.g. the tree's first person).
+        anchor = Person.objects.get(pk=change.target_person_id) if change.target_person_id else None
         person = Person.objects.create(
             living_status=p.get("living_status") or LivingStatus.UNKNOWN,
             sex=p.get("sex") or Sex.UNKNOWN,
@@ -437,8 +444,10 @@ def apply(change: ProposedChange, decision: Decision) -> tuple[dict, set]:
                     )
                 )
         applied.update(person=str(person.pk), facts=[str(f.pk) for f in facts])
-        rel = p["relationship"]
-        if rel in ("parent", "child"):
+        rel = p.get("relationship") or ""
+        if anchor is None:
+            pass
+        elif rel in ("parent", "child"):
             parent, child = (person, anchor) if rel == "parent" else (anchor, person)
             errors = integrity.errors(integrity.check_parent_child(parent, child))
             if errors:
@@ -463,7 +472,7 @@ def apply(change: ProposedChange, decision: Decision) -> tuple[dict, set]:
             )
             applied["union"] = str(union.pk)
             applied.update(_cite(change, union=union))
-        affected |= {person.pk, anchor.pk}
+        affected |= {person.pk, anchor.pk} if anchor else {person.pk}
 
     elif change.op == Op.ADD_PARENT_LINK:
         link = ParentChild.objects.create(

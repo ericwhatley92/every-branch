@@ -6,6 +6,7 @@ app_name = "contributions"
 
 urlpatterns = [
     path("family/contribute/", views.add_to_book, name="add_to_book"),
+    path("family/contribute/new/", views.add_person, name="add_person"),
     path("family/contribute/<uuid:pk>/detail/", views.suggest_fact, name="suggest_fact"),
     path("family/contribute/<uuid:pk>/relative/", views.add_relative, name="add_relative"),
     path("family/contribute/<uuid:pk>/connect/", views.connect, name="connect"),

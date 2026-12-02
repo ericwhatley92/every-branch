@@ -28,6 +28,7 @@
         <button type="submit" class="button button--primary">Find</button>
       </div>
     </form>
+    <p><a href="{% url 'contributions:add_person' %}">Add someone new</a> who isn't connected to anyone in the tree yet.</p>
     {% if q %}
       {% if results %}
         <ul class="people-list">

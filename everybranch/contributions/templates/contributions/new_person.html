@@ -1,0 +1,48 @@
+{% extends "layouts/member.html" %}
+{% load help %}
+{% block title %}{% if first %}Start the family tree{% else %}Add someone new{% endif %}{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'contributions:add_to_book' %}">Add to Our Book</a></p>
+  <h1>{% if first %}Start the family tree{% else %}Add someone new{% endif %}</h1>
+  {% help_link "adding-relatives" %}
+  <p class="lede">{% if first %}Add the first person. Most families start with themselves, then add parents and grandparents from there.{% else %}For someone who isn't connected to anyone in the tree yet. Once they're added, you can add their parents, children and partners from their page.{% endif %} You don't need to know everything.</p>
+
+  {% if duplicates %}
+    <div class="panel panel--warning" role="alert">
+      <h2>Is this someone who's already here?</h2>
+      <p>We found people with similar names. If one of them is the right person, add to their page instead of adding a duplicate.</p>
+      <ul class="people-list">
+        {% for ref in duplicates %}
+          <li class="people-list__item"><a class="people-list__name" href="{{ ref.url }}" target="_blank" rel="noopener">{{ ref.name }}</a> <span class="people-list__life">{{ ref.life }}</span></li>
+        {% endfor %}
+      </ul>
+      <p>If none of them is right, check the details below and send again.</p>
+    </div>
+  {% endif %}
+
+  <form method="post" novalidate class="stack contribution-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="form-errors" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>
+    {% endif %}
+    {% for field in form.visible_fields %}
+      {% if field.name not in evidence_names %}
+        {% if field.field.widget.input_type == "radio" %}
+          <div class="field{% if field.errors %} field--error{% endif %}">
+            <span class="field__label">{{ field.label }}</span>
+            {{ field }}
+            {% for error in field.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+          </div>
+        {% else %}
+          {% include "partials/form_field.html" %}
+        {% endif %}
+      {% endif %}
+    {% endfor %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    {% include "contributions/_evidence_fields.html" %}
+    <div class="button-row">
+      <button type="submit" class="button button--primary">{% if form.approve_now %}Add to the tree{% else %}Send for review{% endif %}</button>
+      <button type="submit" name="save_draft" value="1" class="button">Save as a draft</button>
+    </div>
+  </form>
+{% endblock %}
