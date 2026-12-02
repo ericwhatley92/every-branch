@@ -13,7 +13,10 @@ urlpatterns = [
     path("", include("everybranch.printing.urls")),
     path("", include("everybranch.handbook.urls")),
     path("editorial/audit/", include("everybranch.audit.urls")),
+    path("editorial/errors/", include("everybranch.errors.urls")),
 ]
 
 if "everybranch.devtools" in settings.INSTALLED_APPS:
     urlpatterns.append(path("__dev__/", include("everybranch.devtools.urls")))
+
+handler500 = "everybranch.errors.views.server_error"

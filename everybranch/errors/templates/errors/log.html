@@ -1,0 +1,34 @@
+{% extends "layouts/editorial.html" %}
+{% block title %}Error Log{% endblock %}
+{% block content %}
+  <p class="eyebrow">Editorial</p>
+  <h1>Error Log</h1>
+  <p class="lede">Unexpected problems on the website and in the print worker, kept for 90 days so they can be fixed. Repeats of the same problem are grouped together. Reports never contain form contents, passwords or private family details.</p>
+
+  <form method="get" class="filter-bar">
+    <label for="code">Look up a reference code</label>
+    <input type="text" name="code" id="code" value="{{ code }}" placeholder="7F3A-21C9" autocomplete="off" spellcheck="false">
+    <button type="submit" class="button">Find</button>
+  </form>
+
+  <p>
+    {% if show == "all" %}<a href="?">Show only open problems</a>{% else %}<a href="?show=all">Include problems marked fixed</a>{% endif %}
+  </p>
+
+  {% if groups %}
+    <ol class="audit-list">
+      {% for g in groups %}
+        <li class="audit-item">
+          <p class="audit-item__summary"><a href="{% url 'errors:detail' g.latest.code %}">{{ g.latest.error_type }}</a>{% if g.latest.message %}: {{ g.latest.message|truncatechars:140 }}{% endif %}</p>
+          <p class="audit-item__meta">
+            {{ g.latest.get_source_display }}{% if g.latest.path %} · {{ g.latest.method }} {{ g.latest.path }}{% endif %}
+            · {{ g.count }} time{{ g.count|pluralize }} · last <time datetime="{{ g.latest.occurred_at|date:'c' }}">{{ g.latest.occurred_at|date:"N j, Y, P" }}</time>
+            · code {{ g.latest.code }}{% if not g.open %} · <strong>marked fixed</strong>{% endif %}
+          </p>
+        </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p class="muted">{% if show == "all" %}No errors in the last 90 days.{% else %}No open problems.{% endif %}</p>
+  {% endif %}
+{% endblock %}

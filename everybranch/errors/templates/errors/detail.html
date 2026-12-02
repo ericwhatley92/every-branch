@@ -1,0 +1,37 @@
+{% extends "layouts/editorial.html" %}
+{% block title %}Error {{ report.code }}{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'errors:log' %}">Error Log</a></p>
+  <h1>Error {{ report.code }}</h1>
+  <p class="lede">{{ report.error_type }}{% if report.message %}: {{ report.message }}{% endif %}</p>
+
+  <dl class="facts">
+    <dt>When</dt><dd><time datetime="{{ report.occurred_at|date:'c' }}">{{ report.occurred_at|date:"N j, Y, P" }}</time></dd>
+    <dt>Where</dt><dd>{{ report.get_source_display }}{% if report.path %} · {{ report.method }} <code>{{ report.path }}</code>{% endif %}{% if report.view %} ({{ report.view }}){% endif %}</dd>
+    {% if report.user_id %}<dt>Account</dt><dd><code>{{ report.user_id }}</code></dd>{% endif %}
+    {% for key, value in report.context.items %}<dt>{{ key|capfirst }}</dt><dd><code>{{ value }}</code></dd>{% endfor %}
+    <dt>Seen</dt><dd>{{ count }} time{{ count|pluralize }} in the last 90 days{% if report.resolved_at %} · marked fixed {{ report.resolved_at|date:"N j, Y" }}{% endif %}</dd>
+  </dl>
+
+  {% if not report.resolved_at %}
+    <form method="post" action="{% url 'errors:resolve' report.code %}">
+      {% csrf_token %}
+      <button type="submit" class="button">Mark as fixed</button>
+    </form>
+  {% endif %}
+
+  <h2>Where in the code</h2>
+  <p class="muted small">Most recent call last. Only the file, line and function are kept, never the values the program was working with.</p>
+  <ol class="error-frames">
+    {% for f in report.frames %}
+      <li><code>{{ f.file }}:{{ f.line }}</code> in <code>{{ f.function }}</code>{% if f.code %}<br><code class="error-frames__line">{{ f.code }}</code>{% endif %}</li>
+    {% endfor %}
+  </ol>
+
+  {% if recent %}
+    <h2>Other times this happened</h2>
+    <ul>
+      {% for r in recent %}<li><a href="{% url 'errors:detail' r.code %}">{{ r.code }}</a> · {{ r.occurred_at|date:"N j, Y, P" }}{% if r.path %} · {{ r.path }}{% endif %}</li>{% endfor %}
+    </ul>
+  {% endif %}
+{% endblock %}

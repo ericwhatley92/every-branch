@@ -13,6 +13,7 @@ What protects the family archive, and how each part is checked. Privacy *rules* 
 | Rich text | Markdown rendered then sanitised with nh3 (allow-list of tags; only `href`/`title` on links) | `scrapbook`/`publishing` tests |
 | Public site | Renders only frozen published snapshots; living people anonymised | `publishing` tests |
 | Exports & PDFs | Three privacy modes; restricted facts never printed; exports contain no emails or password hashes | `printing` tests |
+| Error log | Unexpected web and worker errors stored in the archive's own database with a reference code shown on the error page; only time, page path (no query string), error type, scrubbed message (emails blanked) and file/line/function frames (no variables), plus the account id; never form data, cookies or files. Administrators only; 90-day retention | `errors/tests` |
 | Audit | Append-only (database trigger refuses updates/deletes) | `audit` tests |
 | Production guards | Refuses to start with a weak `SECRET_KEY`, dev tools installed, or demo accounts | `test_project.py`, `devtools` tests |
 | Container | `production` image: non-root user, no dev dependencies, no tests or seed tooling needed at runtime | `docker build --target production` |

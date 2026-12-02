@@ -75,6 +75,9 @@ def process(job: PrintJob) -> PrintJob:
         job.file.save(job.filename, ContentFile(data), save=False)
     except Exception as exc:  # noqa: BLE001 — record any failure on the job for the user
         log.exception("Print job %s failed", job.pk)
+        from everybranch.errors.capture import record as record_error
+
+        record_error(exc, source="worker", context={"job": str(job.pk), "kind": job.kind})
         job.status = (
             PrintJob.Status.QUEUED
             if job.attempts < MAX_ATTEMPTS and not isinstance(exc, ValueError)

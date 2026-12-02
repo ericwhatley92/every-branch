@@ -10,6 +10,7 @@
   <main id="main" class="page prose">
     <h1>Something went wrong</h1>
     <p>We're sorry. EveryBranch ran into a problem showing this page. Nothing you entered has been lost from the archive. Please try again in a moment.</p>
+    {% if code %}<p>If it keeps happening, tell a family administrator and quote this reference: <strong class="error-code">{{ code }}</strong></p>{% endif %}
     <p><a href="/">Return to the home page</a></p>
   </main>
   <footer class="site-footer"><p class="site-footer__credit">Powered by <a href="https://patronuscyber.com" rel="noopener">Patronus Cyber</a></p></footer>

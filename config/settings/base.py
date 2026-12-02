@@ -72,6 +72,7 @@ INSTALLED_APPS = [
     "everybranch.printing",
     "everybranch.home",
     "everybranch.handbook",
+    "everybranch.errors",
 ]
 
 MIDDLEWARE = [

@@ -118,6 +118,7 @@ EDITORIAL = [
         frozenset({Cap.VIEW_FULL_AUDIT, Cap.VIEW_GENEALOGY_AUDIT}),
         group="Records",
     ),
+    NavEntry("Error Log", "errors:log", frozenset({Cap.VIEW_FULL_AUDIT}), group="Records"),
     NavEntry(
         "Archive & Exports", "printing:archive", frozenset({Cap.EXPORT_ARCHIVE}), group="Records"
     ),

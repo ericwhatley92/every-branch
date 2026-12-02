@@ -29,7 +29,7 @@ def about(request):
 
 
 # Shown on both policy pages; change it whenever either page's wording changes.
-POLICIES_UPDATED = "30 November 2026"
+POLICIES_UPDATED = "2 December 2026"
 
 
 def privacy(request):

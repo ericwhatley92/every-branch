@@ -256,3 +256,7 @@ th { font-family: var(--serif); background: var(--paper-deep); }
 .brand__mark { flex: none; display: block; }
 .site-footer__links { list-style: none; margin: 0 0 1em; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.25rem; }
 .policy-updated { color: var(--ink-soft); font-size: 0.9rem; }
+.error-frames { font-size: 0.85rem; padding-left: 1.5rem; }
+.error-frames li { margin-bottom: 0.5rem; overflow-wrap: anywhere; }
+.error-frames__line { color: var(--ink-soft); }
+.error-code { font-family: var(--mono); font-size: 1.2rem; letter-spacing: 0.05em; }
