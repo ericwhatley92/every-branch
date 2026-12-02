@@ -120,3 +120,30 @@ def test_quick_add_needs_post_contribute_and_full_access(client, signed_in, fami
     hidden = cousin.post(quick_add(person("Mia Hale").pk), NEW_PARENT)
     assert hidden.status_code in (403, 404)
     assert not ProposedChange.objects.filter(payload__given="Testa").exists()
+
+
+def test_quick_add_saves_a_goes_by_name(client, family, person, user):
+    from everybranch.genealogy.models import Person
+
+    client.force_login(user("historian@example.test"))
+    harold = person("Harold Whitlow")
+    client.post(
+        reverse("contributions:quick_add", args=[harold.pk]),
+        {
+            "relationship": "child",
+            "given": "Theodora",
+            "surname": "Whitlow",
+            "nickname": "Teddy",
+            "sex": "female",
+            "living_status": "deceased",
+            "confirm_new": "on",
+            "approve_now": "on",
+        },
+    )
+    assert Person.objects.get(display_name="Theodora Whitlow").known_as == "Theodora “Teddy” Whitlow"
+
+
+def test_quick_add_dialog_has_a_goes_by_box(client, family, person, user):
+    client.force_login(user("historian@example.test"))
+    page = client.get(f"/family/tree/?person={person('Harold Whitlow').pk}").content.decode()
+    assert 'name="nickname"' in page
