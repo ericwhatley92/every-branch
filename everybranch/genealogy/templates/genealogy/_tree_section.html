@@ -70,6 +70,12 @@
       <div class="family-card family-card--focal">{% include "genealogy/_ref.html" with ref=focal.ref %}</div>
       {% for s in focal.siblings %}<div class="family-card family-card--sibling">{% include "genealogy/_ref.html" with ref=s.ref %}<span class="family-card__role">{{ s.role }}</span>{% if s.ref.url %}<a class="family-card__focus" data-tree-link href="?person={{ s.ref.id }}&amp;view=family">Centre here</a>{% endif %}</div>{% endfor %}
     </div>
+    {% if editable and focal.ref.level == Level.FULL %}
+      <p class="family-add">
+        <span class="family-add__label">Add to {{ focal.ref.name }}'s family:</span>
+        {% for rel, word in add_choices %}<a class="button button--quiet" href="{% url 'contributions:add_relative' focal.ref.id %}?relationship={{ rel }}" data-gap data-relationship="{{ rel }}" data-for="{{ focal.ref.id }}" data-for-name="{{ focal.ref.name }}">+ {{ word }}</a> {% endfor %}
+      </p>
+    {% endif %}
     {% for p in focal.partners %}
       <div class="family-row">
         <h2 class="family-row__label">{% if p.ref %}{{ p.role }}{% else %}Other children{% endif %}</h2>

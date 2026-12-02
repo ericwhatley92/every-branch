@@ -170,7 +170,12 @@ def suggest_fact(request, pk):
 @require_cap(Cap.CONTRIBUTE)
 def add_relative(request, pk):
     person, viewer = _contributable_person(request, pk)
-    form = RelativeForm(request.POST or None, user_is_privileged=_privileged(request, person))
+    chosen = request.GET.get("relationship")
+    form = RelativeForm(
+        request.POST or None,
+        initial={"relationship": chosen} if chosen in ("parent", "child", "partner") else None,
+        user_is_privileged=_privileged(request, person),
+    )
     duplicates = []
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data

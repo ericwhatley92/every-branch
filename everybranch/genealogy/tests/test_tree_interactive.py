@@ -1,5 +1,7 @@
 """Interactive family tree: in-place updates, gap boxes and who sees the editing tools."""
 
+import re
+
 import pytest
 from django.urls import reverse
 
@@ -72,3 +74,28 @@ def test_hidden_people_are_never_editable_nodes(family, viewer, person):
     for node in tree.nodes:
         if node.ref is not None and node.ref.level < Level.FULL:
             assert not node.can_edit
+
+
+def test_family_view_offers_to_add_a_parent_child_or_partner(client, family, person, user):
+    client.force_login(user("historian@example.test"))
+    lily = person("Lily Whitlow")
+    page = client.get(f"/family/tree/?person={lily.pk}&view=family").content.decode()
+    for rel in ("parent", "child", "partner"):
+        assert f'data-relationship="{rel}"' in page
+        assert f"/family/contribute/{lily.pk}/relative/?relationship={rel}" in page
+
+
+def test_add_relative_form_preselects_the_chosen_relationship(client, family, person, user):
+    client.force_login(user("historian@example.test"))
+    lily = person("Lily Whitlow")
+    page = client.get(f"/family/contribute/{lily.pk}/relative/?relationship=child").content.decode()
+    child = re.search(r'<input[^>]*name="relationship"[^>]*value="child"[^>]*>', page).group(0)
+    assert "checked" in child
+
+
+def test_no_add_buttons_for_people_only_partly_visible(client, family, person, user):
+    # A cousin sees Lily (a child outside their circle) by first name only, so can't add to her.
+    client.force_login(user("cousin@example.test"))
+    lily = person("Lily Whitlow")
+    page = client.get(f"/family/tree/?person={lily.pk}&view=family").content.decode()
+    assert "data-relationship=" not in page

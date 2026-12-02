@@ -210,6 +210,7 @@ def tree(request):
         {
             "editable": editable,
             "is_reviewer": has_cap(request.user, Cap.REVIEW_GENEALOGY),
+            "add_choices": [("parent", "Parent"), ("child", "Child"), ("partner", "Partner")],
             "tree_empty": focal is None
             and not Person.objects.filter(merged_into__isnull=True).exists(),
             "focal": profile,

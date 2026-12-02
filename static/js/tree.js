@@ -65,7 +65,8 @@
       openPanel(a);
     } else if (a.hasAttribute("data-gap") && dialog) {
       evt.preventDefault();
-      openDialog("parent", a.getAttribute("data-for"), a.getAttribute("data-for-name"));
+      openDialog(a.getAttribute("data-relationship") || "parent", a.getAttribute("data-for"),
+        a.getAttribute("data-for-name"));
     } else if (a.hasAttribute("data-tree-link")) {
       evt.preventDefault();
       load(hrefOf(a), true);

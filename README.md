@@ -63,3 +63,9 @@ For a real deployment, create the first administrator with `python manage.py cre
 - Architecture proposal and roadmap: [docs/PROPOSAL.md](docs/PROPOSAL.md)
 - Decisions: [docs/adr/](docs/adr/)
 - Implementation checklist: [docs/CHECKLIST.md](docs/CHECKLIST.md)
+
+## License
+
+Copyright (c) 2026 Eric Whatley. All rights reserved. The source is published to be viewed,
+not reused: see [LICENSE](LICENSE). Copying, modifying, deploying or reusing any part of it
+needs the author's written permission.
