@@ -166,6 +166,13 @@ class RelativeForm(EvidenceFields):
         choices=ParentKind.choices,
         initial=ParentKind.BIOLOGICAL,
         required=False,
+        widget=forms.Select(attrs={"data-show-for": "relationship=parent,child"}),
+    )
+    other_parent = forms.ChoiceField(
+        required=False,
+        widget=forms.Select(attrs={"data-show-for": "relationship=child"}),
+        label="Other parent (for a child)",
+        help_text="If the child's other parent is already in the tree, choose them here",
     )
     given = forms.CharField(required=False, label="First name")
     middle = forms.CharField(required=False, label="Middle name(s)")
@@ -199,6 +206,7 @@ class RelativeForm(EvidenceFields):
     field_order = [
         "relationship",
         "parent_kind",
+        "other_parent",
         "given",
         "middle",
         "surname",
@@ -213,6 +221,19 @@ class RelativeForm(EvidenceFields):
         "reason",
     ]
 
+    def __init__(self, *args, partners=(), **kwargs):
+        """``partners``: (id, name) of the person's partners, offered as a child's other
+        parent. With exactly one, it's chosen to start with (it can be changed)."""
+        super().__init__(*args, **kwargs)
+        partners = list(partners)
+        if not partners:
+            del self.fields["other_parent"]
+            return
+        field = self.fields["other_parent"]
+        field.choices = [("", "Not recorded, or someone else"), *partners]
+        if len(partners) == 1:
+            field.initial = partners[0][0]
+
     def clean_born(self):
         return clean_fuzzy(self.cleaned_data.get("born", ""))
 
@@ -223,6 +244,8 @@ class RelativeForm(EvidenceFields):
         data = super().clean()
         if not (data.get("given") or data.get("surname")):
             raise forms.ValidationError("Add at least a first name or a surname.")
+        if data.get("relationship") != "child":
+            data["other_parent"] = ""  # only a child has another parent to record
         return data
 
     def payload(self) -> dict:
@@ -243,6 +266,8 @@ class RelativeForm(EvidenceFields):
         )
         payload = {k: d.get(k, "") for k in keys}
         payload["parent_kind"] = d.get("parent_kind") or ParentKind.BIOLOGICAL
+        if d.get("other_parent"):
+            payload["other_parent"] = d["other_parent"]
         payload["evidence"] = self.evidence_payload()
         return payload
 
@@ -279,6 +304,9 @@ class NewPersonForm(RelativeForm):
         return payload
 
 
+PARTNER_ONLY = "relation=partner_of"
+
+
 class ConnectForm(EvidenceFields):
     relation = forms.ChoiceField(
         label="How are they connected?",
@@ -290,22 +318,34 @@ class ConnectForm(EvidenceFields):
         ],
     )
     other = forms.UUIDField(widget=forms.HiddenInput)
+    # Only the fields for the chosen kind of connection are shown (static/js/show-for.js).
     kind = forms.ChoiceField(
         label="Kind of parent and child",
         choices=ParentKind.choices,
         initial=ParentKind.BIOLOGICAL,
         required=False,
+        widget=forms.Select(attrs={"data-show-for": "relation=parent_of,child_of"}),
     )
     union_kind = forms.ChoiceField(
         label="Kind of partnership",
         choices=UnionKind.choices,
         initial=UnionKind.MARRIAGE,
         required=False,
+        widget=forms.Select(attrs={"data-show-for": PARTNER_ONLY}),
     )
     union_status = forms.ChoiceField(
-        label="Status", choices=UnionStatus.choices, initial=UnionStatus.UNKNOWN, required=False
+        label="Status",
+        choices=UnionStatus.choices,
+        initial=UnionStatus.UNKNOWN,
+        required=False,
+        widget=forms.Select(attrs={"data-show-for": PARTNER_ONLY}),
     )
-    married = forms.CharField(required=False, label="Married (when)", help_text=DATE_HELP)
+    married = forms.CharField(
+        required=False,
+        label="Married (when)",
+        help_text=DATE_HELP,
+        widget=forms.TextInput(attrs={"data-show-for": PARTNER_ONLY}),
+    )
     field_order = ["relation", "other", "kind", "union_kind", "union_status", "married", "reason"]
 
     def clean_married(self):

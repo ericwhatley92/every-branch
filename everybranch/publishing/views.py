@@ -241,27 +241,25 @@ def _person_links():
 
 
 def public_article_list(request):
-    return render(request, "publishing/public/article_list.html", {"items": live(Kind.ARTICLE)})
+    return render(request, "publishing/site/article_list.html", {"items": live(Kind.ARTICLE)})
 
 
 def public_article(request, slug):
     pub = _public(Kind.ARTICLE, slug)
     return render(
         request,
-        "publishing/public/article.html",
+        "publishing/site/article.html",
         {"pub": pub, "rev": pub.current, "c": pub.current.content, "links": _person_links()},
     )
 
 
 def public_recipe_list(request):
-    return render(request, "publishing/public/recipe_list.html", {"items": live(Kind.RECIPE)})
+    return render(request, "publishing/site/recipe_list.html", {"items": live(Kind.RECIPE)})
 
 
 def public_recipe(request, slug, printable=False):
     pub = _public(Kind.RECIPE, slug)
-    template = (
-        "publishing/public/recipe_print.html" if printable else "publishing/public/recipe.html"
-    )
+    template = "publishing/site/recipe_print.html" if printable else "publishing/site/recipe.html"
     return render(
         request,
         template,
@@ -273,7 +271,7 @@ def public_history(request):
     people = sorted(live(Kind.PERSON), key=lambda p: p.current.content.get("life", ""))
     return render(
         request,
-        "publishing/public/history.html",
+        "publishing/site/history.html",
         {"people": people, "articles": live(Kind.ARTICLE)[:6], "photos": live(Kind.PHOTO)[:12]},
     )
 
@@ -282,7 +280,7 @@ def public_person(request, slug):
     pub = _public(Kind.PERSON, slug)
     return render(
         request,
-        "publishing/public/person.html",
+        "publishing/site/person.html",
         {"pub": pub, "rev": pub.current, "c": pub.current.content, "links": _person_links()},
     )
 
@@ -291,7 +289,7 @@ def public_photo(request, slug):
     pub = _public(Kind.PHOTO, slug)
     return render(
         request,
-        "publishing/public/photo.html",
+        "publishing/site/photo.html",
         {"pub": pub, "rev": pub.current, "c": pub.current.content, "links": _person_links()},
     )
 
@@ -321,7 +319,7 @@ def public_search(request):
         for word in words:
             qs = qs.filter(current__search_text__contains=word)
         results = [(p, services.public_url(p)) for p in qs[:50]]
-    return render(request, "publishing/public/search.html", {"q": q, "results": results})
+    return render(request, "publishing/site/search.html", {"q": q, "results": results})
 
 
 def sitemap(request):

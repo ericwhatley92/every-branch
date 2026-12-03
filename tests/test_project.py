@@ -91,3 +91,19 @@ def test_allowed_hosts_forgive_pasted_urls():
         "everybranch.com",
     ]
     assert host_names("localhost,127.0.0.1") == ["localhost", "127.0.0.1"]
+
+
+def test_no_code_or_templates_in_folders_named_public():
+    """Vercel treats folders named "public" as static files and leaves them out of the Python
+    app, so templates there are missing on the live site (it broke /history/, /stories/ and
+    /kitchen/ once). Keep app code and templates out of such folders."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    found = [
+        str(path.relative_to(root))
+        for top in ("everybranch", "templates", "config")
+        for path in (root / top).rglob("public")
+        if path.is_dir()
+    ]
+    assert found == []

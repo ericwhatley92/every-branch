@@ -212,7 +212,9 @@ def describe(change: ProposedChange) -> str:
         rel = {"parent": "a parent of", "child": "a child of", "partner": "a partner of"}[
             p["relationship"]
         ]
-        return f"Add {name or 'an unnamed person'} as {rel} {change.target_person}"
+        text = f"Add {name or 'an unnamed person'} as {rel} {change.target_person}"
+        other = Person.objects.filter(pk=p.get("other_parent") or None).first()
+        return f"{text} and {other}" if other and p["relationship"] == "child" else text
     if change.op == Op.ADD_PARENT_LINK:
         parent, child = Person.objects.get(pk=p["parent_id"]), Person.objects.get(pk=p["child_id"])
         kind = ParentKind(p.get("kind", ParentKind.BIOLOGICAL)).label.lower()
@@ -312,6 +314,13 @@ def validate(change: ProposedChange) -> list[integrity.Issue]:
                 parse_date(p.get(key, ""))
             except ChangeError as exc:
                 issues.append(integrity.error(key, str(exc)))
+        if p.get("other_parent"):
+            other = Person.objects.filter(pk=p["other_parent"]).first()
+            if p.get("relationship") != "child":
+                issues.append(integrity.error("other_parent", "Only a child has another parent."))
+            elif other is None or str(other.pk) == str(change.target_person_id):
+                message = "Choose a different person as the other parent."
+                issues.append(integrity.error("other_parent", message))
     elif change.op == Op.ADD_PARENT_LINK:
         parent = Person.objects.filter(pk=p.get("parent_id")).first()
         child = Person.objects.filter(pk=p.get("child_id")).first()
@@ -500,6 +509,21 @@ def apply(change: ProposedChange, decision: Decision) -> tuple[dict, set]:
             )
             applied["link"] = str(link.pk)
             applied.update(_cite(change, link=link))
+            if rel == "child" and p.get("other_parent"):
+                # The child's other parent, already in the tree (e.g. the anchor's partner).
+                other = Person.objects.get(pk=p["other_parent"])
+                errors = integrity.errors(integrity.check_parent_child(other, person))
+                if errors:
+                    raise ChangeError(" ".join(str(e) for e in errors))
+                second = ParentChild.objects.create(
+                    parent=other,
+                    child=person,
+                    kind=p.get("parent_kind") or ParentKind.BIOLOGICAL,
+                    confidence=decision.confidence,
+                    created_by=change.changeset.submitter,
+                )
+                applied["other_link"] = str(second.pk)
+                affected.add(other.pk)
         else:
             union = Union.objects.create(
                 partner_a=anchor,
@@ -633,12 +657,13 @@ def revert(change: ProposedChange) -> set:
             make_preferred(old)
         if old.person_id:
             affected.add(old.person_id)
-    if a.get("link"):
-        link = ParentChild.objects.get(pk=a["link"])
-        link.review_status = ReviewStatus.RETRACTED
-        _bump(link)
-        link.save()
-        affected |= {link.parent_id, link.child_id}
+    for key in ("link", "other_link"):
+        if a.get(key):
+            link = ParentChild.objects.get(pk=a[key])
+            link.review_status = ReviewStatus.RETRACTED
+            _bump(link)
+            link.save()
+            affected |= {link.parent_id, link.child_id}
     if a.get("union"):
         union = Union.objects.get(pk=a["union"])
         union.review_status = ReviewStatus.RETRACTED

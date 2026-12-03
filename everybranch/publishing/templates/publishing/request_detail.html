@@ -23,7 +23,7 @@
     <h2>Exactly what will be public</h2>
     {% if preview_image %}<img src="{{ preview_image }}" alt="{{ snap.image_alt }}" class="preview-image">{% endif %}
     {% if snap.summary %}<p class="lede">{{ snap.summary }}</p>{% endif %}
-    {% include "publishing/public/_body.html" with kind=req.kind c=content %}
+    {% include "publishing/site/_body.html" with kind=req.kind c=content %}
   </section>
 
   {% if req.status == "submitted" %}

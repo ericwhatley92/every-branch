@@ -8,6 +8,8 @@ life page) or asks you to find someone.
 
 ## Moving around
 
+- **Click** someone to see options for them. **Double-click** them to put them in the middle of
+  the tree.
 - **Drag** the tree to move it. **Scroll your mouse wheel** (or use **+** and **−**) to zoom.
 - **Whole tree** switches between everything and the area around the person in the middle.
 - **Ancestors & descendants** (the usual view) shows parents and grandparents above the

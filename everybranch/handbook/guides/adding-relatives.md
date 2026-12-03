@@ -36,7 +36,11 @@ If the person might already be in the archive, you'll be shown possible matches 
 
 ## Connecting people who are both already in the tree
 
-If you added a child and their other parent is already in the tree, don't add the parent
+When you add a child of someone who has a husband, wife or partner in the tree, you're asked
+for the **Other parent**. If there's only one partner, they're already chosen; pick "Not
+recorded, or someone else" if the child's other parent is someone else.
+
+If you already added a child and their other parent is in the tree too, don't add the parent
 again. Select the child, open **Edit details** and choose **Connect to someone already in the
 tree** (or use **Suggest a relationship** on **Add to Our Book**). Search for the parent, then
 choose **is a child of**. The same works for partners.

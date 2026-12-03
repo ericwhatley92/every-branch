@@ -50,6 +50,24 @@ def _privileged(request, person):
     return is_privileged_for(viewer_for(request), person)
 
 
+def _partner_choices(viewer, person) -> list[tuple[str, str]]:
+    """The person's partners the viewer may fully see, as (id, name): a new child's likely
+    other parent."""
+    from everybranch.genealogy import graph
+
+    others = {}
+    for union in graph.unions_of([person.pk]):
+        other = union.partner_b if union.partner_a_id == person.pk else union.partner_a
+        if other is not None and not other.merged_into_id:
+            others[other.pk] = other
+    levels = access_levels(viewer, others.values())
+    return [
+        (str(pk), person_ref(other, Level.FULL).name)
+        for pk, other in others.items()
+        if levels[pk] == Level.FULL
+    ]
+
+
 # A historian approving their own changes as they save them: later changes in the same batch
 # see the record already updated by earlier ones, which isn't a stale suggestion.
 OWN_BATCH = ops.Decision(acknowledge_stale=True)
@@ -203,10 +221,12 @@ def suggest_fact(request, pk):
 def add_relative(request, pk):
     person, viewer = _contributable_person(request, pk)
     chosen = request.GET.get("relationship")
+    partners = _partner_choices(viewer, person)
     form = RelativeForm(
         request.POST or None,
         initial={"relationship": chosen} if chosen in ("parent", "child", "partner") else None,
         user_is_privileged=_privileged(request, person),
+        partners=partners,
     )
     duplicates = []
     if request.method == "POST" and form.is_valid():
@@ -232,7 +252,9 @@ def add_relative(request, pk):
         else:
             data = request.POST.copy()
             data["confirm_new"] = "on"
-            form = RelativeForm(data, user_is_privileged=_privileged(request, person))
+            form = RelativeForm(
+                data, user_is_privileged=_privileged(request, person), partners=partners
+            )
             form.is_valid()
     levels = access_levels(viewer, duplicates)
     return _form_page(
@@ -410,6 +432,10 @@ def quick_edit(request, pk):
                 "name": person_ref(person, Level.FULL).name,
                 "living": person.privacy_tier != "historical",
                 **{key: current(fact) for key, fact in facts.items()},
+                # A new child's likely other parent (offered in the quick-add pop-up).
+                "partners": [
+                    {"id": pk, "name": name} for pk, name in _partner_choices(viewer, person)
+                ],
                 "names": {
                     "given": main_name.given if main_name else "",
                     "middle": main_name.middle if main_name else "",
@@ -539,7 +565,11 @@ def quick_add(request, pk):
     data = request.POST.copy()
     if not (data.get("reason") or "").strip():
         data["reason"] = QUICK_ADD_REASON
-    form = RelativeForm(data, user_is_privileged=_privileged(request, person))
+    form = RelativeForm(
+        data,
+        user_is_privileged=_privileged(request, person),
+        partners=_partner_choices(viewer, person),
+    )
     if not form.is_valid():
         errors = [str(e) for errs in form.errors.values() for e in errs]
         return JsonResponse({"ok": False, "errors": errors}, status=400)

@@ -72,6 +72,17 @@
       load(hrefOf(a), true);
     }
   });
+  // Double-clicking a person re-centres the tree on them, keeping the current view.
+  section.addEventListener("dblclick", function (evt) {
+    var a = evt.target.closest("a[data-person]");
+    if (!a) return;
+    evt.preventDefault();
+    if (window.getSelection) window.getSelection().removeAllRanges();  // no highlighted name
+    load(treeLink({
+      person: a.getAttribute("data-person"), view: current("data-view"),
+      generations: current("data-generations"), certain_only: current("data-certain"),
+    }), true);
+  });
   section.addEventListener("submit", function (evt) {
     var form = evt.target;
     if (!form.matches("[data-tree-controls], [data-tree-search]")) return;
@@ -275,8 +286,36 @@
     intro.appendChild(full);
     showErrors([]);
     dialog.querySelector("[data-field=duplicates]").hidden = true;
+    fillOtherParent(relationship, personId);
     if (dialog.showModal) dialog.showModal(); else dialog.setAttribute("open", "");
     form.elements.given.focus();
+  }
+  // Adding a child: offer the person's partners as the child's other parent.
+  function fillOtherParent(relationship, personId) {
+    var wrap = dialog.querySelector("[data-field=other-parent]");
+    var select = wrap.querySelector("select");
+    select.textContent = "";
+    wrap.hidden = true;
+    if (relationship !== "child") return;
+    fetch(urlFor("data-quick-edit-url", personId), { credentials: "same-origin" })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (data) {
+        var partners = data.partners || [];
+        if (!partners.length || dialog.querySelector("form").elements.person_id.value !== personId) return;
+        var none = document.createElement("option");
+        none.value = "";
+        none.textContent = "Not recorded, or someone else";
+        select.appendChild(none);
+        partners.forEach(function (p) {
+          var opt = document.createElement("option");
+          opt.value = p.id;
+          opt.textContent = p.name;
+          select.appendChild(opt);
+        });
+        if (partners.length === 1) select.value = partners[0].id;  // the usual case
+        wrap.hidden = false;
+      })
+      .catch(function () { /* the child can still be added; connect the parent later */ });
   }
   function showErrors(list) {
     var box = dialog.querySelector("[data-field=errors]");

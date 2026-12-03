@@ -1,7 +1,7 @@
 {# Renders a snapshot's content. Used by public pages and the publisher's preview. #}
 {% if kind == "article" %}
   <article class="prose story-body">{{ c.body_html|safe }}</article>
-  {% if c.people %}<p class="muted">People in this story: {% for ref in c.people %}{% include "publishing/public/_ref.html" %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% if c.people %}<p class="muted">People in this story: {% for ref in c.people %}{% include "publishing/site/_ref.html" %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
   {% if c.places %}<p class="muted">Places: {{ c.places|join:"; " }}</p>{% endif %}
   {% if c.sources %}<details><summary>Sources</summary><ul>{% for s in c.sources %}<li>{{ s.title }} <span class="muted">({{ s.kind }})</span></li>{% endfor %}</ul></details>{% endif %}
 {% elif kind == "recipe" %}
@@ -20,7 +20,7 @@
 {% elif kind == "photo" %}
   <p>{% if c.date %}{{ c.date }}{% endif %}{% if c.place %}{% if c.date %} · {% endif %}{{ c.place }}{% endif %}{% if c.creator %} · by {{ c.creator }}{% endif %}</p>
   {% if c.description_html %}<div class="prose">{{ c.description_html|safe }}</div>{% endif %}
-  {% if c.people %}<p>In this photograph: {% for ref in c.people %}{% include "publishing/public/_ref.html" %}{% if ref.position %} <span class="muted">({{ ref.position }})</span>{% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+  {% if c.people %}<p>In this photograph: {% for ref in c.people %}{% include "publishing/site/_ref.html" %}{% if ref.position %} <span class="muted">({{ ref.position }})</span>{% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}</p>{% endif %}
 {% elif kind == "person" %}
   <p class="life-page__dates">{{ c.life }}</p>
   {% if c.names %}<p class="muted">Also known as: {{ c.names|join:", " }}</p>{% endif %}
@@ -40,9 +40,9 @@
       </li>{% endfor %}</ol>
   {% endif %}
   <div class="family-grid">
-    {% if c.parents %}<div><h3>Parents</h3><ul class="relatives">{% for ref in c.parents %}<li>{% include "publishing/public/_ref.html" %}</li>{% endfor %}</ul></div>{% endif %}
-    {% if c.partners %}<div><h3>Partners</h3><ul class="relatives">{% for ref in c.partners %}<li>{% include "publishing/public/_ref.html" %}</li>{% endfor %}</ul></div>{% endif %}
-    {% if c.children %}<div><h3>Children</h3><ul class="relatives">{% for ref in c.children %}<li>{% include "publishing/public/_ref.html" %}</li>{% endfor %}</ul></div>{% endif %}
-    {% if c.siblings %}<div><h3>Brothers and sisters</h3><ul class="relatives">{% for ref in c.siblings %}<li>{% include "publishing/public/_ref.html" %}</li>{% endfor %}</ul></div>{% endif %}
+    {% if c.parents %}<div><h3>Parents</h3><ul class="relatives">{% for ref in c.parents %}<li>{% include "publishing/site/_ref.html" %}</li>{% endfor %}</ul></div>{% endif %}
+    {% if c.partners %}<div><h3>Partners</h3><ul class="relatives">{% for ref in c.partners %}<li>{% include "publishing/site/_ref.html" %}</li>{% endfor %}</ul></div>{% endif %}
+    {% if c.children %}<div><h3>Children</h3><ul class="relatives">{% for ref in c.children %}<li>{% include "publishing/site/_ref.html" %}</li>{% endfor %}</ul></div>{% endif %}
+    {% if c.siblings %}<div><h3>Brothers and sisters</h3><ul class="relatives">{% for ref in c.siblings %}<li>{% include "publishing/site/_ref.html" %}</li>{% endfor %}</ul></div>{% endif %}
   </div>
 {% endif %}

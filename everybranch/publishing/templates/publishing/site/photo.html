@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{{ rev.title }}{% endblock %}
 {% block meta_description %}{{ rev.summary|default:rev.title|truncatechars:200 }}{% endblock %}
-{% block extra_head %}{% include "publishing/public/_meta.html" %}{% endblock %}
+{% block extra_head %}{% include "publishing/site/_meta.html" %}{% endblock %}
 {% block body_class %}area-public{% endblock %}
 {% block content %}
   <p class="eyebrow"><a href="{% url 'public:history' %}">Our History</a> · Photograph</p>
   <h1>{{ rev.title }}</h1>
   {% if rev.image %}<figure class="article-figure"><img src="{% url 'public:image' rev.pk %}" alt="{{ rev.image_alt }}"></figure>{% endif %}
-  {% include "publishing/public/_body.html" with kind="photo" %}
+  {% include "publishing/site/_body.html" with kind="photo" %}
 {% endblock %}

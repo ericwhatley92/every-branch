@@ -12,7 +12,7 @@
     <p class="print-recipe__brand">EveryBranch · Family Kitchen</p>
     <h1>{{ rev.title }}</h1>
     {% if rev.summary %}<p class="lede">{{ rev.summary }}</p>{% endif %}
-    <div class="recipe">{% include "publishing/public/_body.html" with kind="recipe" %}</div>
+    <div class="recipe">{% include "publishing/site/_body.html" with kind="recipe" %}</div>
     <p class="print-recipe__footer">{{ request.build_absolute_uri }}</p>
     <p class="no-print"><button type="button" class="button button--primary" data-print>Print</button> <a href="{% url 'public:recipe' pub.slug %}">Back to the recipe</a></p>
   </main>

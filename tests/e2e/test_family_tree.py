@@ -76,6 +76,17 @@ def test_historian_adds_a_middle_name_from_the_tree(page: Page, seeded_site):
     expect(page.locator("svg.tree-svg")).to_contain_text("Harold Ernest Whitlow")
 
 
+def test_double_click_centres_the_tree(page: Page, seeded_site):
+    sign_in(page, seeded_site, "historian@example.test", DEV_PASSWORD)
+    page.goto(f"{seeded_site}/family/tree/?q=harold&view=ancestors")
+    page.get_by_role("link", name="Harold Whitlow").first.click()
+    expect(page.get_by_role("heading", level=1)).to_have_text("Harold Whitlow's family")
+    other = page.locator("a[data-person]").nth(1)
+    name = other.get_attribute("data-name")
+    other.dispatch_event("dblclick")
+    expect(page.get_by_role("heading", level=1)).to_have_text(f"{name}'s family")
+
+
 def test_children_outside_the_circle_stay_private(page: Page, seeded_site):
     sign_in(page, seeded_site, "cousin@example.test", DEV_PASSWORD)
     page.goto(f"{seeded_site}/family/people/?q=mia")
