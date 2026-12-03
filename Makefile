@@ -37,7 +37,7 @@ WORKERS ?= auto
 # Speed: each test worker keeps its database between runs (no rebuilding, migrating and seeding
 # every time, ~30-40s). It is rebuilt automatically when migrations or the demo data change;
 # `make test-fresh` forces it.
-TESTDB_HASH = $(shell cat $$(find everybranch -path '*/migrations/*.py' | sort) $$(find seed everybranch/devtools -name '*.py' | sort) 2>/dev/null | sha1sum | cut -c1-12)
+TESTDB_HASH = $(shell cat $$(find everybranch -path '*/migrations/*.py' | sort) $$(find seed everybranch/devtools -name '*.py' -not -path '*/tests/*' | sort) 2>/dev/null | sha1sum | cut -c1-12)
 TESTDB_FLAGS = $(shell mkdir -p var; if [ "$$(cat var/.testdb-hash 2>/dev/null)" = "$(TESTDB_HASH)" ]; then echo --reuse-db; else echo "$(TESTDB_HASH)" > var/.testdb-hash; echo "--reuse-db --create-db"; fi)
 
 test: ## Run all unit and integration tests in parallel (ARGS="-k name" to filter, WORKERS=1 for serial)

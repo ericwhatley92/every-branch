@@ -38,10 +38,11 @@ def test_seed_refuses_to_overwrite_existing_data(seeded):
         call_command("seed", dataset="minimal", verbosity=0)
 
 
-@pytest.mark.django_db(transaction=True)
-def test_seed_reset_restores_the_original_state():
-    if not User.objects.exists():
-        call_command("seed", dataset="minimal", verbosity=0)
+def test_seed_reset_restores_the_original_state(seeded, settings, tmp_path):
+    # The reset erases and reloads inside this test's transaction (Postgres can roll back
+    # TRUNCATE), so the worker's seeded family comes back afterwards. It also deletes uploaded
+    # files, so it gets its own folder rather than the worker's shared one.
+    settings.MEDIA_ROOT = str(tmp_path)
     User.objects.filter(email="relative@example.test").update(display_name="Changed")
     call_command("seed", dataset="minimal", reset=True, yes=True, verbosity=0)
     assert User.objects.get(email="relative@example.test").display_name == "Casey Hale"

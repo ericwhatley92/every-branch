@@ -1,5 +1,7 @@
 # Development and test image. A hardened production image is part of slice 7.
-FROM python:3.12-slim-bookworm AS base
+# "deps" holds the system packages and Python dependencies only, so stages built on it (the
+# browser-test image) aren't rebuilt when the code changes; compose mounts the code anyway.
+FROM python:3.12-slim-bookworm AS deps
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -23,6 +25,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen && rm -rf /tmp/uv-cache && chmod -R a+rX /opt/venv
 
+FROM deps AS base
 COPY . .
 EXPOSE 8000
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
@@ -62,8 +65,9 @@ USER everybranch
 EXPOSE 8000
 CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--timeout", "60", "--access-logfile", "-"]
 
-# Adds a headless Chromium for Playwright end-to-end tests.
-FROM base AS e2e
+# Adds a headless Chromium for Playwright end-to-end tests. Built on "deps", not "base": the
+# code is mounted by compose, so a code change must not reinstall the browser.
+FROM deps AS e2e
 RUN apt-get update && apt-get install -y --no-install-recommends libatomic1 \
     && playwright install --with-deps chromium && chmod -R a+rX /opt/ms-playwright \
     && rm -rf /var/lib/apt/lists/*

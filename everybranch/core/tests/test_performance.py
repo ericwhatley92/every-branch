@@ -61,19 +61,20 @@ BUDGETS = {  # url builder -> max queries
 }
 
 
-@pytest.mark.parametrize("name", list(BUDGETS))
-def test_query_budgets_hold_on_a_large_family(client, big_family, user, name):
-    client.force_login(user("contributor@example.test"))
-    owen = Person.objects.get(display_name="Owen Brennan")
-    url_for, budget = BUDGETS[name]
-    count, elapsed = _queries(client, url_for(owen))
-    assert count <= budget, f"{name}: {count} queries (budget {budget})"
-    assert elapsed < 5, f"{name}: {elapsed:.1f}s"
-
-
-def test_descendant_tree_stays_bounded(big_family, viewer):
+def test_pages_and_tree_stay_within_budget_on_a_large_family(client, big_family, user, viewer):
+    # One test, so the 400-person family is built once rather than once per page.
     from everybranch.genealogy.tree import MAX_NODES, build_tree
 
+    client.force_login(user("contributor@example.test"))
     owen = Person.objects.get(display_name="Owen Brennan")
+    over = []
+    for name, (url_for, budget) in BUDGETS.items():
+        count, elapsed = _queries(client, url_for(owen))
+        if count > budget:
+            over.append(f"{name}: {count} queries (budget {budget})")
+        if elapsed >= 5:
+            over.append(f"{name}: {elapsed:.1f}s")
+    assert not over, over
+
     tree = build_tree(viewer("contributor@example.test"), owen, "descendants", 6, editable=True)
     assert len(tree.nodes) <= MAX_NODES + 50  # partners/gaps never explode the diagram

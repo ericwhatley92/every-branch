@@ -58,13 +58,34 @@ def django_db_setup(django_db_setup, django_db_blocker, session_media, request):
         _seed_if_empty()
 
 
+_emptied = False
+
+
 @pytest.fixture(autouse=True)
 def _reseed_after_transactional_tests(request, django_db_blocker):
     """Tests that need real commits (django_db(transaction=True)) empty the database when they
-    finish; put the seeded family back for the tests that follow on this worker."""
+    finish; put the seeded family back for the tests that follow on this worker.
+
+    The reseed happens when the NEXT test starts (or the session ends): the emptying runs in
+    pytest-django's own teardown, which may come after this fixture's, so reseeding at this
+    test's teardown could be wiped straight away. Prefer the plain ``db`` fixture: Postgres
+    rolls back even TRUNCATE, so most "needs a flush" tests don't need real commits."""
+    global _emptied
+    if _emptied and not _is_e2e_run(request.config):
+        with django_db_blocker.unblock():
+            _seed_if_empty()
+        _emptied = False
     yield
     marker = request.node.get_closest_marker("django_db")
-    if marker and marker.kwargs.get("transaction") and not _is_e2e_run(request.config):
+    if marker and marker.kwargs.get("transaction"):
+        _emptied = True
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _reseed_at_session_end(request, django_db_blocker):
+    """Leave every worker's reused test database seeded for the next run (--reuse-db)."""
+    yield
+    if _emptied and not _is_e2e_run(request.config):
         with django_db_blocker.unblock():
             _seed_if_empty()
 

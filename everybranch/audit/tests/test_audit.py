@@ -46,8 +46,9 @@ def test_system_actions_have_a_readable_actor(db):
     assert event.actor_label == "EveryBranch (system)"
 
 
-@pytest.mark.django_db(transaction=True)
-def test_audit_events_cannot_be_updated_or_deleted():
+def test_audit_events_cannot_be_updated_or_deleted(db):
+    # Each attempt runs in its own savepoint, so the refused statement doesn't break the test's
+    # transaction; no real commits are needed.
     event = record(actor=None, category=Category.SYSTEM, action="x", summary="original")
     with pytest.raises(DatabaseError), transaction.atomic():
         AuditEvent.objects.filter(pk=event.pk).update(summary="rewritten")

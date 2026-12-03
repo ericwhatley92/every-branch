@@ -28,19 +28,43 @@ def test_no_missing_migrations():
     call_command("makemigrations", "--check", "--dry-run", stdout=out)
 
 
-def test_production_settings_exclude_dev_tools_and_db_email():
-    result = run_python(
-        "import django; django.setup(); from django.conf import settings as s;"
-        "print('devtools' in ' '.join(s.INSTALLED_APPS), s.EMAIL_BACKEND, s.DEBUG,"
-        " s.SESSION_COOKIE_SECURE)",
-        **PROD_ENV,
-    )
+PROD_CHECKS = """
+import django; django.setup()
+from django.conf import settings as s
+print('devtools' in ' '.join(s.INSTALLED_APPS), s.EMAIL_BACKEND, s.DEBUG, s.SESSION_COOKIE_SECURE)
+from django.urls import resolve, Resolver404
+try:
+    resolve('/__dev__/'); print('dev-route')
+except Resolver404:
+    print('no-dev-route')
+from django.core.management import get_commands; print('seed' in get_commands())
+from django.templatetags.static import static
+from django.test import Client
+assert not (s.STATIC_ROOT / 'staticfiles.json').exists(), 'collectstatic has run'
+url = static('img/everybranch-mark.svg')
+r = Client().get(url, secure=True, HTTP_HOST='everybranch.example')
+print(url, r.status_code)
+"""
+
+
+def test_production_configuration():
+    """One production-settings process (each start-up costs seconds) checks that:
+    - dev tools and the database email backend are out, DEBUG is off, cookies are secure;
+    - there are no dev routes and no seed command;
+    - static files are served without collectstatic. Vercel never runs collectstatic
+      (vercel.json "builds" ignore the Build Command), so the logo/CSS must still be served
+      from the apps' static folders."""
+    result = run_python(PROD_CHECKS, **PROD_ENV)
     assert result.returncode == 0, result.stderr
     assert result.stdout.split() == [
         "False",
         "django.core.mail.backends.smtp.EmailBackend",
         "False",
         "True",
+        "no-dev-route",
+        "False",
+        "/static/img/everybranch-mark.svg",
+        "200",
     ]
 
 
@@ -50,37 +74,6 @@ def test_production_refuses_weak_secret_key():
     )
     assert result.returncode != 0
     assert "SECRET_KEY" in result.stderr
-
-
-def test_production_has_no_dev_routes_or_seed_command():
-    result = run_python(
-        "import django; django.setup();"
-        "from django.urls import resolve, Resolver404\n"
-        "try:\n    resolve('/__dev__/'); print('dev-route')\n"
-        "except Resolver404:\n    print('no-dev-route')\n"
-        "from django.core.management import get_commands; print('seed' in get_commands())",
-        **PROD_ENV,
-    )
-    assert result.returncode == 0, result.stderr
-    assert result.stdout.split() == ["no-dev-route", "False"]
-
-
-def test_production_serves_static_files_without_collectstatic():
-    # Vercel never runs collectstatic (vercel.json "builds" ignore the Build Command), so pages
-    # must still render and the logo/CSS must still be served from the apps' static folders.
-    result = run_python(
-        "import django; django.setup()\n"
-        "from django.conf import settings as s\n"
-        "from django.templatetags.static import static\n"
-        "from django.test import Client\n"
-        "assert not (s.STATIC_ROOT / 'staticfiles.json').exists(), 'collectstatic has run'\n"
-        "url = static('img/everybranch-mark.svg')\n"
-        "r = Client().get(url, secure=True, HTTP_HOST='everybranch.example')\n"
-        "print(url, r.status_code)",
-        **PROD_ENV,
-    )
-    assert result.returncode == 0, result.stderr
-    assert result.stdout.split() == ["/static/img/everybranch-mark.svg", "200"]
 
 
 def test_allowed_hosts_forgive_pasted_urls():
