@@ -151,6 +151,22 @@ class FactForm(EvidenceFields):
         }
 
 
+NEW_PERSON = "existing_parent="
+NEW_PERSON_RULES = {
+    "given": NEW_PERSON,
+    "middle": NEW_PERSON,
+    "surname": NEW_PERSON,
+    "married_surname": f"{NEW_PERSON};sex!=male",
+    "nickname": NEW_PERSON,
+    "sex": NEW_PERSON,
+    "living_status": NEW_PERSON,
+    "born": NEW_PERSON,
+    "born_place": NEW_PERSON,
+    "died": f"{NEW_PERSON};living_status!=living",
+    "died_place": f"{NEW_PERSON};living_status!=living",
+}
+
+
 class RelativeForm(EvidenceFields):
     relationship = forms.ChoiceField(
         label="This person is…",
@@ -235,6 +251,11 @@ class RelativeForm(EvidenceFields):
         ``parent_candidates``: (id, label) of people already in the tree who may be this
         person's missing parent (partners of their recorded parents)."""
         super().__init__(*args, **kwargs)
+        # Only the fields that apply are shown (static/js/show-for.js): nothing about a new
+        # person once someone already in the tree is chosen; no death when they're living.
+        for name, rule in NEW_PERSON_RULES.items():
+            if name in self.fields:
+                self.fields[name].widget.attrs["data-show-for"] = rule
         candidates = list(parent_candidates)
         if candidates:
             self.fields["existing_parent"].choices = [("", "No, someone new"), *candidates]

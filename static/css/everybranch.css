@@ -1,6 +1,10 @@
 /* EveryBranch design system — warm, timeless, readable.
    Tokens first; components below. Colors chosen for WCAG AA contrast on --paper. */
 
+/* The hidden attribute always hides, even on components with their own display (e.g. .field
+   is flex): scripts such as show-for.js rely on it. */
+[hidden] { display: none !important; }
+
 :root {
   --paper: #fbf7ee;
   --paper-deep: #f3ecdd;

@@ -297,12 +297,26 @@
     child: { field: "other-parent", key: "partners", none: "Not recorded, or someone else", pickOne: true },
     parent: { field: "existing-parent", key: "parent_candidates", none: "No, someone new", pickOne: false },
   };
+  // Re-apply show-for.js rules and the submit label after the form changes from script.
+  function formChanged() {
+    var form = dialog.querySelector("form");
+    form.dispatchEvent(new CustomEvent("everybranch:form-changed", { bubbles: true }));
+    var existing = form.elements.existing_parent;
+    var connecting = existing && existing.value && !existing.closest(".field").hidden;
+    dialog.querySelector("[data-field=submit]").textContent = connecting ? "Connect" : "Add to the tree";
+  }
+  if (dialog) {
+    dialog.addEventListener("change", function (evt) {
+      if (evt.target.name === "existing_parent") formChanged();
+    });
+  }
   function fillOtherParent(relationship, personId) {
     Object.keys(CHOICES).forEach(function (rel) {
       var wrap = dialog.querySelector("[data-field=" + CHOICES[rel].field + "]");
       wrap.querySelector("select").textContent = "";
       wrap.hidden = true;
     });
+    formChanged();
     var spec = CHOICES[relationship];
     if (!spec) return;
     var wrap = dialog.querySelector("[data-field=" + spec.field + "]");
@@ -324,6 +338,7 @@
         });
         if (spec.pickOne && people.length === 1) select.value = people[0].id;  // the usual case
         wrap.hidden = false;
+        formChanged();
       })
       .catch(function () { /* they can still add someone; connect people later */ });
   }

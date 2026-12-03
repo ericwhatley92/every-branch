@@ -91,3 +91,40 @@ def test_children_outside_the_circle_stay_private(page: Page, seeded_site):
     sign_in(page, seeded_site, "cousin@example.test", DEV_PASSWORD)
     page.goto(f"{seeded_site}/family/people/?q=mia")
     expect(page.get_by_role("status")).to_contain_text("0 people")
+
+
+def test_add_parent_dialog_shows_only_what_is_needed(page: Page, seeded_site):
+    from everybranch.genealogy.models import ParentChild, Person, PersonName, Union
+
+    harold = Person.objects.get(display_name="Harold Whitlow")
+    union = (
+        Union.objects.filter(partner_a=harold).first()
+        or Union.objects.filter(partner_b=harold).first()
+    )
+    partner = union.partner_b if union.partner_a_id == harold.pk else union.partner_a
+    kid = Person.objects.create(living_status="deceased", display_name="Ivo Whitlow")
+    PersonName.objects.create(person=kid, given="Ivo", surname="Whitlow", is_preferred=True)
+    ParentChild.objects.create(parent=harold, child=kid)
+
+    sign_in(page, seeded_site, "historian@example.test", DEV_PASSWORD)
+    page.goto(f"{seeded_site}/family/tree/?person={kid.pk}")
+    page.locator("a[data-person]", has_text="Ivo").first.dispatch_event("click")
+    page.locator("[data-tree-panel] [data-add=parent]").click()
+    dialog = page.locator("dialog[data-quick-add]")
+    expect(dialog).to_be_visible()
+
+    # Only what applies: no death date for someone living; no married name for a man.
+    expect(dialog.get_by_label("Died")).to_be_visible()
+    dialog.get_by_label("Living?").select_option("living")
+    expect(dialog.get_by_label("Died")).to_be_hidden()
+    dialog.get_by_label("Sex").select_option("male")
+    expect(dialog.get_by_label("Married surname")).to_be_hidden()
+
+    # Someone already in the tree: the new-person fields go away.
+    choice = dialog.get_by_label("Already in the tree?")
+    expect(choice).to_be_visible()
+    choice.select_option(str(partner.pk))
+    expect(dialog.get_by_label("First name")).to_be_hidden()
+    dialog.get_by_role("button", name="Connect").click()
+    expect(dialog).to_be_hidden()
+    assert ParentChild.objects.filter(parent=partner, child=kid).exists()

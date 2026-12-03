@@ -99,25 +99,25 @@
           <select id="qa-other-parent" name="other_parent"></select>
           <p class="field__help">If the child's other parent is already in the tree, choose them here.</p>
         </div>
-        <div class="quick-add__grid">
+        <div class="quick-add__grid" data-show-for="existing_parent=">
           <div class="field"><label for="qa-given">First name</label><input type="text" id="qa-given" name="given" autocomplete="off"></div>
           <div class="field"><label for="qa-middle">Middle name(s)</label><input type="text" id="qa-middle" name="middle" autocomplete="off"></div>
           <div class="field"><label for="qa-surname">Surname at birth</label><input type="text" id="qa-surname" name="surname" autocomplete="off" aria-describedby="qa-surname-help"><p class="field__help" id="qa-surname-help">Their maiden name, if it changed</p></div>
-          <div class="field"><label for="qa-married">Married surname <span class="muted">(if different)</span></label><input type="text" id="qa-married" name="married_surname" autocomplete="off"></div>
+          <div class="field"><label for="qa-married">Married surname <span class="muted">(if different)</span></label><input type="text" id="qa-married" name="married_surname" autocomplete="off" data-show-for="sex!=male"></div>
           <div class="field"><label for="qa-nickname">Goes by <span class="muted">(nickname, if any)</span></label><input type="text" id="qa-nickname" name="nickname" autocomplete="off"></div>
           <div class="field"><label for="qa-sex">Sex</label>
             <select id="qa-sex" name="sex"><option value="unknown">Not sure</option><option value="female">Female</option><option value="male">Male</option></select></div>
           <div class="field"><label for="qa-living">Living?</label>
             <select id="qa-living" name="living_status"><option value="unknown">I don't know</option><option value="deceased">No, they've died</option><option value="living">Yes</option></select></div>
           <div class="field"><label for="qa-born">Born</label><input type="text" id="qa-born" name="born" placeholder="e.g. about 1890"></div>
-          <div class="field"><label for="qa-died">Died</label><input type="text" id="qa-died" name="died" placeholder="e.g. 1950"></div>
+          <div class="field"><label for="qa-died">Died</label><input type="text" id="qa-died" name="died" placeholder="e.g. 1950" data-show-for="living_status!=living"></div>
         </div>
         <div class="field"><label for="qa-reason">How do you know? <span class="muted">(optional)</span></label><input type="text" id="qa-reason" name="reason" placeholder="Family memory, a document…"></div>
         {% if is_reviewer %}<label class="check"><input type="checkbox" name="approve_now" value="1" checked> Approve it now (you're a family historian)</label>{% endif %}
         <div class="form-errors" data-field="errors" hidden role="alert"></div>
         <div data-field="duplicates" hidden></div>
         <div class="button-row">
-          <button type="submit" class="button button--primary">Add to the tree</button>
+          <button type="submit" class="button button--primary" data-field="submit">Add to the tree</button>
           <button type="button" class="button" data-dialog-close>Cancel</button>
         </div>
         <p class="muted small">A family historian reviews new relatives before they become part of the record. Your suggestion appears in the tree straight away, marked “waiting for review”.</p>
