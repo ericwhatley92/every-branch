@@ -1,5 +1,7 @@
 """Editor's Desk → Possible Duplicates (family historians)."""
 
+from urllib.parse import urlencode
+
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -63,7 +65,8 @@ def do_merge(request):
         merging.merge(survivor, dup, request.user, (request.POST.get("reason") or "").strip())
     except merging.MergeError as exc:
         messages.error(request, str(exc))
-        return redirect(f"{reverse('genealogy:merge_compare')}?a={a.pk}&b={b.pk}&keep={keep}")
+        query = urlencode({"a": a.pk, "b": b.pk, "keep": keep or ""})
+        return redirect(f"{reverse('genealogy:merge_compare')}?{query}")
     messages.success(
         request,
         f"Merged. Everything about both records is now on {survivor.display_name}'s life page. "

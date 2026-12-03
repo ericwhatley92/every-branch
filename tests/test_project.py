@@ -107,3 +107,10 @@ def test_no_code_or_templates_in_folders_named_public():
         if path.is_dir()
     ]
     assert found == []
+
+
+def test_security_txt_says_how_to_report_problems(client):
+    response = client.get("/.well-known/security.txt")
+    text = response.content.decode()
+    assert response.status_code == 200 and response["Content-Type"].startswith("text/plain")
+    assert "Contact: mailto:" in text and "Expires: " in text

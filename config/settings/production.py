@@ -82,3 +82,11 @@ if env("REDIS_URL"):
             "LOCATION": env("REDIS_URL"),
         }
     }
+else:
+    # Rate limits (password reset, access requests, invitation renewals) then count per
+    # server instance only. Shown in the deployment logs.
+    import logging
+
+    logging.getLogger("everybranch").warning(
+        "REDIS_URL is not set: rate limits are per instance. Set it in production."
+    )

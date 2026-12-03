@@ -40,6 +40,16 @@ def clean_fuzzy(value: str) -> str:
     return value.strip()
 
 
+class LineField(forms.CharField):
+    """A one-line text field: line breaks become spaces (a name or place never spans lines,
+    and a stray newline could forge lines in a GEDCOM export). Use with max_length matching
+    the database column, so an over-long value is refused here, not when it's approved."""
+
+    def to_python(self, value):
+        value = super().to_python(value)
+        return " ".join(value.split()) if value else value
+
+
 class EvidenceFields(forms.Form):
     """“How do you know?” — reason is required; a source is encouraged but optional."""
 
@@ -55,7 +65,8 @@ class EvidenceFields(forms.Form):
         label="Is it from a source already in the archive?",
         empty_label="No / not sure",
     )
-    new_source_title = forms.CharField(
+    new_source_title = LineField(
+        max_length=400,
         required=False,
         label="Or describe the source",
         help_text="e.g. “1910 census, Cedar Hollow” or “Aunt Dot's letter, 1952”",
@@ -72,7 +83,8 @@ class EvidenceFields(forms.Form):
         initial=Derivation.ORIGINAL,
         widget=forms.RadioSelect,
     )
-    source_detail = forms.CharField(
+    source_detail = LineField(
+        max_length=300,
         required=False,
         label="Where in the source?",
         help_text="Page, line, entry, or the words it uses",
@@ -105,14 +117,18 @@ class EvidenceFields(forms.Form):
 
 class FactForm(EvidenceFields):
     fact_type = forms.ChoiceField(label="What happened?", choices=FactType.choices)
-    date = forms.CharField(required=False, label="When?", help_text=DATE_HELP)
-    place = forms.CharField(
+    date = LineField(max_length=100, required=False, label="When?", help_text=DATE_HELP)
+    place = LineField(
+        max_length=400,
         required=False,
         label="Where?",
         help_text="Town, county, state or country, as much as you know",
     )
-    value = forms.CharField(
-        required=False, label="Detail", help_text="e.g. job title, school, regiment (if it applies)"
+    value = LineField(
+        max_length=300,
+        required=False,
+        label="Detail",
+        help_text="e.g. job title, school, regiment (if it applies)",
     )
     description = forms.CharField(
         required=False, label="Anything else to add?", widget=forms.Textarea(attrs={"rows": 2})
@@ -197,15 +213,19 @@ class RelativeForm(EvidenceFields):
         help_text="A partner of their other parent, say. Choose them to connect them as this "
         "parent instead of adding someone new.",
     )
-    given = forms.CharField(required=False, label="First name")
-    middle = forms.CharField(required=False, label="Middle name(s)")
-    surname = forms.CharField(
+    given = LineField(max_length=150, required=False, label="First name")
+    middle = LineField(max_length=150, required=False, label="Middle name(s)")
+    surname = LineField(
+        max_length=150,
         required=False,
         label="Surname at birth",
         help_text="Their maiden name, if they later changed it",
     )
-    married_surname = forms.CharField(required=False, label="Married surname (if different)")
-    nickname = forms.CharField(
+    married_surname = LineField(
+        max_length=150, required=False, label="Married surname (if different)"
+    )
+    nickname = LineField(
+        max_length=150,
         required=False,
         label="Goes by",
         help_text="A nickname or the name family use, if different, e.g. “Nan” or “Bud”",
@@ -221,10 +241,10 @@ class RelativeForm(EvidenceFields):
             (LivingStatus.UNKNOWN, "I don't know"),
         ],
     )
-    born = forms.CharField(required=False, label="Born (when)", help_text=DATE_HELP)
-    born_place = forms.CharField(required=False, label="Born (where)")
-    died = forms.CharField(required=False, label="Died (when)")
-    died_place = forms.CharField(required=False, label="Died (where)")
+    born = LineField(max_length=100, required=False, label="Born (when)", help_text=DATE_HELP)
+    born_place = LineField(max_length=400, required=False, label="Born (where)")
+    died = LineField(max_length=100, required=False, label="Died (when)")
+    died_place = LineField(max_length=400, required=False, label="Died (where)")
     confirm_new = forms.BooleanField(required=False, widget=forms.HiddenInput)
     field_order = [
         "relationship",
@@ -380,7 +400,8 @@ class ConnectForm(EvidenceFields):
         required=False,
         widget=forms.Select(attrs={"data-show-for": PARTNER_ONLY}),
     )
-    married = forms.CharField(
+    married = LineField(
+        max_length=100,
         required=False,
         label="Married (when)",
         help_text=DATE_HELP,
@@ -396,9 +417,9 @@ class NameForm(EvidenceFields):
     name_type = forms.ChoiceField(
         label="Kind of name", choices=[c for c in NameType.choices if c[0] != NameType.BIRTH]
     )
-    given = forms.CharField(required=False, label="First name(s)")
-    middle = forms.CharField(required=False, label="Middle name(s)")
-    surname = forms.CharField(required=False, label="Surname")
+    given = LineField(max_length=150, required=False, label="First name(s)")
+    middle = LineField(max_length=150, required=False, label="Middle name(s)")
+    surname = LineField(max_length=150, required=False, label="Surname")
     field_order = ["name_type", "given", "middle", "surname", "reason"]
 
     def clean(self):
@@ -411,11 +432,11 @@ class NameForm(EvidenceFields):
 class NameCorrectionForm(EvidenceFields):
     """Fix a name that's already recorded: a spelling, a missing middle name, a title."""
 
-    prefix = forms.CharField(required=False, label="Title", help_text="e.g. Dr., Rev.")
-    given = forms.CharField(required=False, label="First name(s)")
-    middle = forms.CharField(required=False, label="Middle name(s)")
-    surname = forms.CharField(required=False, label="Surname")
-    suffix = forms.CharField(required=False, label="Suffix", help_text="e.g. Jr., III")
+    prefix = LineField(max_length=50, required=False, label="Title", help_text="e.g. Dr., Rev.")
+    given = LineField(max_length=150, required=False, label="First name(s)")
+    middle = LineField(max_length=150, required=False, label="Middle name(s)")
+    surname = LineField(max_length=150, required=False, label="Surname")
+    suffix = LineField(max_length=50, required=False, label="Suffix", help_text="e.g. Jr., III")
     field_order = ["prefix", "given", "middle", "surname", "suffix", "reason"]
 
     def __init__(self, *args, name=None, **kwargs):
@@ -445,8 +466,10 @@ class NameCorrectionForm(EvidenceFields):
 
 class SourceForm(forms.Form):
     fact = forms.ChoiceField(label="What does it tell us about?", required=False)
-    title = forms.CharField(
-        label="Name of the source", help_text="e.g. “Obituary, Ashford County Gazette, 1944”"
+    title = LineField(
+        max_length=400,
+        label="Name of the source",
+        help_text="e.g. “Obituary, Ashford County Gazette, 1944”",
     )
     source_type = forms.ChoiceField(label="Kind of source", choices=SourceType.choices)
     derivation = forms.ChoiceField(
@@ -455,15 +478,17 @@ class SourceForm(forms.Form):
         widget=forms.RadioSelect,
         initial=Derivation.ORIGINAL,
     )
-    date = forms.CharField(required=False, label="Date of the source", help_text=DATE_HELP)
-    author = forms.CharField(required=False, label="Who wrote or issued it?")
+    date = LineField(
+        max_length=100, required=False, label="Date of the source", help_text=DATE_HELP
+    )
+    author = LineField(max_length=300, required=False, label="Who wrote or issued it?")
     transcription = forms.CharField(
         required=False,
         label="What does it say?",
         widget=forms.Textarea(attrs={"rows": 4}),
         help_text="Type out the relevant words, if you can",
     )
-    detail = forms.CharField(required=False, label="Where in the source?")
+    detail = LineField(max_length=300, required=False, label="Where in the source?")
     reason = forms.CharField(
         label="Anything the reviewers should know?",
         widget=forms.Textarea(attrs={"rows": 2}),

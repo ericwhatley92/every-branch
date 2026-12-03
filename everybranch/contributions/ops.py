@@ -79,7 +79,8 @@ def resolve_place(text: str) -> Place | None:
     found = Place.objects.filter(Q(full_name__iexact=text) | Q(name__iexact=text)).first()
     if found:
         return found
-    return Place.objects.create(name=text.split(",")[0].strip(), full_name=text)
+    # Never longer than the columns (the form limits full names to 400 already).
+    return Place.objects.create(name=text.split(",")[0].strip()[:200], full_name=text[:400])
 
 
 def fact_summary(fact_type: str, date: str, place: str, value: str = "") -> str:
@@ -288,11 +289,44 @@ def _fact_fields(p: dict) -> dict:
     }
 
 
+# One-line payload values and their database limits. Checked for every change, however it
+# arrived (forms, the tree's JSON endpoints), so nothing too long or spanning lines reaches a
+# reviewer only to fail when approved.
+LINE_LIMITS = {
+    "given": 150, "middle": 150, "surname": 150, "married_surname": 150, "nickname": 150,
+    "prefix": 50, "suffix": 50, "value": 300,
+    "date": 100, "born": 100, "died": 100, "married": 100,
+    "place": 400, "born_place": 400, "died_place": 400, "married_place": 400,
+}  # fmt: skip
+SOURCE_LIMITS = {"title": 400, "author": 300, "date": 100}
+
+
+def _line_issues(values: dict, limits: dict) -> list[integrity.Issue]:
+    issues = []
+    for key, limit in limits.items():
+        value = values.get(key)
+        if not isinstance(value, str):
+            continue
+        if "\n" in value or "\r" in value:
+            issues.append(integrity.error(key, f"“{key.replace('_', ' ')}” must be on one line."))
+        elif len(value) > limit:
+            issues.append(
+                integrity.error(
+                    key, f"“{key.replace('_', ' ')}” is too long (at most {limit} characters)."
+                )
+            )
+    return issues
+
+
 # --- validation (at submission and again before applying) -----------------------------------
 def validate(change: ProposedChange) -> list[integrity.Issue]:
     """Errors block submission and approval; warnings are shown to the reviewer."""
     p = change.payload
-    issues: list[integrity.Issue] = []
+    issues: list[integrity.Issue] = _line_issues(p, LINE_LIMITS)
+    evidence = p.get("evidence") or {}
+    issues += _line_issues(evidence.get("new_source") or {}, SOURCE_LIMITS)
+    if len(evidence.get("detail") or "") > 300:
+        issues.append(integrity.error("detail", "The source detail is too long (at most 300)."))
     if change.op in (Op.ADD_FACT, Op.CORRECT_FACT):
         if p.get("fact_type") not in FactType.values:
             issues.append(integrity.error("fact_type", "Choose what kind of event this is."))

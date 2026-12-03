@@ -35,6 +35,9 @@ def add_tag(media: MediaItem, user, *, person=None, label="", position="") -> Pe
     status = (
         PersonTag.Status.CONFIRMED if media.added_by_id == user.pk else PersonTag.Status.SUGGESTED
     )
+    # Some callers pass raw form data; keep within the columns and on one line.
+    label = " ".join((label or "").split())[:200]
+    position = " ".join((position or "").split())[:100]
     return PersonTag.objects.create(
         media=media, person=person, label=label, position=position, status=status, suggested_by=user
     )

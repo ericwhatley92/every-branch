@@ -14,6 +14,7 @@ PUBLIC_PREFIXES = (
     "/about/",
     "/privacy/",
     "/accessibility/",
+    "/.well-known/security.txt",
     "/history/",
     "/stories/",
     "/kitchen/",

@@ -203,7 +203,7 @@ class FuzzyDate:
             f"{prefix}_year2": e.year if e else None,
             f"{prefix}_month2": e.month if e else None,
             f"{prefix}_day2": e.day if e else None,
-            f"{prefix}_text": self.original_text,
+            f"{prefix}_text": self.original_text[:100],  # the column's length
             f"{prefix}_sort_lo": lo,
             f"{prefix}_sort_hi": hi,
         }

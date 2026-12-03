@@ -59,8 +59,10 @@ class MediaForm(FuzzyFieldMixin, VisibilityMixin):
         help_text="JPEG, PNG, GIF, WebP, TIFF or PDF, up to 25 MB. The original is kept exactly "
         "as you upload it; family members see a copy with hidden location data removed.",
     )
-    when = forms.CharField(required=False, label="When was it taken or made?", help_text=DATE_HELP)
-    where = forms.CharField(required=False, label="Where?")
+    when = forms.CharField(
+        max_length=100, required=False, label="When was it taken or made?", help_text=DATE_HELP
+    )
+    where = forms.CharField(max_length=400, required=False, label="Where?")
 
     class Meta:
         model = MediaItem
@@ -208,11 +210,14 @@ class ReportForm(forms.Form):
 class TagForm(forms.Form):
     person = forms.UUIDField(required=False, widget=forms.HiddenInput)
     label = forms.CharField(
+        max_length=200,
         required=False,
         label="Or describe them",
         help_text="If you don't know who it is: “man in uniform, left”",
     )
-    position = forms.CharField(required=False, label="Where are they in the picture?")
+    position = forms.CharField(
+        max_length=100, required=False, label="Where are they in the picture?"
+    )
 
     def clean(self):
         data = super().clean()

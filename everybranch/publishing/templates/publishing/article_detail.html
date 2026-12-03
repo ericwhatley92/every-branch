@@ -6,8 +6,8 @@
   <p class="muted">By {{ article.author.display_name }} · updated {{ article.updated_at|date:"N j, Y" }}
     {% if publication %} · <span class="status status--{% if publication.is_live %}approved{% else %}withdrawn{% endif %}">{% if publication.is_live %}On the public website{% else %}Unpublished{% endif %}</span>{% endif %}</p>
   {% if can_edit %}<p class="button-row"><a class="button button--quiet" href="{% url 'publishing:article_edit' article.pk %}">Edit</a> <a class="button button--quiet" href="?choose_image=1">Choose a featured photo</a></p>{% endif %}
-  {% if article.featured_image %}
-    <figure class="article-figure"><img src="{% url 'scrapbook:file' article.featured_image.pk 'display' %}" alt="{{ article.featured_image.title }}"><figcaption>{{ article.featured_image.title }}</figcaption></figure>
+  {% if featured %}
+    <figure class="article-figure"><img src="{% url 'scrapbook:file' featured.pk 'display' %}" alt="{{ featured.title }}"><figcaption>{{ featured.title }}</figcaption></figure>
   {% endif %}
   {% if images %}
     <form method="post" action="{% url 'publishing:article_links' article.pk %}">{% csrf_token %}

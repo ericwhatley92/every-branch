@@ -1,6 +1,5 @@
 from django.contrib import messages
 from django.contrib.auth import login
-from django.core.cache import cache
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -9,6 +8,7 @@ from django.views.decorators.http import require_POST
 
 from everybranch.accounts.models import User
 from everybranch.accounts.services import grant_role, revoke_role
+from everybranch.core import ratelimit
 from everybranch.core.ids import is_uuid, safe_next, uuid_or_404, uuids
 from everybranch.genealogy.models import AccountLink, Circle, CircleMembership, Person
 from everybranch.genealogy.presenters import person_ref
@@ -28,6 +28,7 @@ from .forms import (
 from .models import AccessRequest, Invitation, LinkRequest, SiteSettings
 
 REQUESTS_PER_HOUR = 5
+RENEWALS_PER_DAY = 3
 
 
 def _client_ip(request) -> str:
@@ -42,13 +43,10 @@ def request_access(request):
         return redirect("home:dashboard")
     form = AccessRequestForm(request.POST or None)
     if request.method == "POST":
-        key = f"access-request:{_client_ip(request)}"
-        attempts = cache.get(key, 0)
-        if attempts >= REQUESTS_PER_HOUR:
+        if ratelimit.hit(f"access-request:{_client_ip(request)}", REQUESTS_PER_HOUR, 60 * 60):
             messages.error(request, "Too many requests from this connection. Please try later.")
             return render(request, "membership/request_access.html", {"form": form}, status=429)
         if form.is_valid():
-            cache.set(key, attempts + 1, 60 * 60)
             if not form.cleaned_data.get("website"):  # honeypot left empty by humans
                 d = form.cleaned_data
                 services.submit_access_request(
@@ -139,6 +137,10 @@ def invitation_action(request, pk, action):
             services.revoke_invitation(inv, request.user)
             messages.success(request, "Invitation cancelled; the link no longer works.")
         elif action == "renew":
+            # Each renewal emails the invitee: a few a day is plenty.
+            if ratelimit.hit(f"invite-renew:{inv.pk}", RENEWALS_PER_DAY, 60 * 60 * 24):
+                messages.error(request, "This invitation was renewed recently. Try again tomorrow.")
+                return redirect("membership:invite")
             token = services.resend_invitation(inv, request.user)
             return render(
                 request,

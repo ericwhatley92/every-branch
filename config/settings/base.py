@@ -158,6 +158,8 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
+# Where security problems are reported (/.well-known/security.txt).
+SECURITY_CONTACT = env("SECURITY_CONTACT", "hello@everybranch.com")
 LOGIN_URL = "accounts:sign_in"
 LOGIN_REDIRECT_URL = "home:dashboard"
 LOGOUT_REDIRECT_URL = "home:index"

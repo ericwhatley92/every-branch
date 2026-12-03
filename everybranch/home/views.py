@@ -130,3 +130,22 @@ def editors_desk(request):
         item for item in build_navigation(request)["editorial"] if item["label"] != "Editor's Desk"
     ]
     return render(request, "home/editors_desk.html", {"tools": tools})
+
+
+def security_txt(request):
+    """RFC 9116: how to report a security problem. Expires a year ahead, as the RFC requires."""
+    from datetime import timedelta
+
+    from django.conf import settings
+    from django.http import HttpResponse
+    from django.utils import timezone
+
+    contact = getattr(settings, "SECURITY_CONTACT", "hello@everybranch.com")
+    expires = (timezone.now() + timedelta(days=365)).replace(microsecond=0)
+    lines = [
+        f"Contact: mailto:{contact}",
+        f"Expires: {expires.isoformat().replace('+00:00', 'Z')}",
+        "Preferred-Languages: en",
+        f"Canonical: {request.build_absolute_uri('/.well-known/security.txt')}",
+    ]
+    return HttpResponse("\n".join(lines) + "\n", content_type="text/plain; charset=utf-8")

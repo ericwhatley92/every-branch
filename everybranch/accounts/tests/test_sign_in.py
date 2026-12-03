@@ -93,3 +93,16 @@ def test_base_settings_hash_passwords_with_argon2():
     from config.settings import base
 
     assert base.PASSWORD_HASHERS[0].endswith("Argon2PasswordHasher")
+
+
+def test_suspending_an_account_ends_its_sessions(client, make_user):
+    """Web Server SRG V-206418: access can be cut off immediately."""
+    from everybranch.accounts.models import User
+    from everybranch.accounts.services import set_status
+
+    member = make_user()
+    client.force_login(member)
+    assert client.get("/family/").status_code == 200
+    set_status(member, User.Status.SUSPENDED, actor=None, reason="test")
+    response = client.get("/family/")
+    assert response.status_code == 302 and "/sign-in/" in response.url

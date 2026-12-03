@@ -66,6 +66,13 @@ def article_detail(request, pk):
         "publishing/article_detail.html",
         {
             "article": article,
+            # The featured photo (and its title) only for readers allowed to see that photo.
+            "featured": (
+                article.featured_image
+                if article.featured_image_id
+                and visible_items(viewer, MediaItem).filter(pk=article.featured_image_id).exists()
+                else None
+            ),
             "body_html": richtext.render(article.body),
             "people": people,
             "matches": matches,

@@ -18,7 +18,7 @@ from django.core.serializers.json import DjangoJSONEncoder
 from django.forms.models import model_to_dict
 from django.utils import timezone
 
-from everybranch.core.fuzzydate import Qualifier
+from everybranch.core.fuzzydate import FuzzyDate, FuzzyDateError, Qualifier
 from everybranch.genealogy.models import (
     Fact,
     FactType,
@@ -210,6 +210,19 @@ EVENT_TAGS = {
 }
 
 
+def _family_lines(person, families, fam_ids, lines) -> None:
+    for key, fam in families.items():
+        if person.pk in fam["parents"]:
+            lines.append(f"1 FAMS {fam_ids[key]}")
+        for child_id, kinds in fam["children"]:
+            if child_id == person.pk:
+                lines.append(f"1 FAMC {fam_ids[key]}")
+                if ParentKind.ADOPTIVE in kinds:
+                    lines.append("2 PEDI adopted")
+                elif ParentKind.FOSTER in kinds:
+                    lines.append("2 PEDI foster")
+
+
 def gedcom(job, full: bool = False) -> str:
     scope = None if full else PrintScope.for_job(job)
     people = [
@@ -259,10 +272,35 @@ def gedcom(job, full: bool = False) -> str:
         fam["union"] = union
     fam_ids = {key: f"@F{i}@" for i, key in enumerate(families, start=1)}
 
+    public = not full and job.privacy_mode == PrivacyMode.PUBLIC
+    by_label = {label: value for value, label in FactType.choices}
+
     for person in people:
         tag = ids[person.pk]
         lines.append(f"0 {tag} INDI")
         detailed = full or scope.level(person) == 4
+        if public:
+            # Public mode: only what the published page says, never the live record.
+            page = scope.public_pages()[str(person.pk)]
+            lines.append(f"1 NAME {page.title}")
+            lines.append("1 SEX " + {Sex.MALE: "M", Sex.FEMALE: "F"}.get(person.sex, "U"))
+            for item in (page.content or {}).get("timeline", []):
+                gtag = EVENT_TAGS.get(by_label.get(item.get("label"), ""), "EVEN")
+                value = item.get("value") or ""
+                lines.append(f"1 {gtag}" + (f" {value}" if value and gtag == "OCCU" else ""))
+                if gtag == "EVEN":
+                    lines.append(f"2 TYPE {item.get('label', '')}")
+                if item.get("date"):
+                    try:
+                        date = gedcom_date(FuzzyDate.parse(item["date"]))
+                    except FuzzyDateError:
+                        date = ""
+                    if date:
+                        lines.append(f"2 DATE {date}")
+                if item.get("place"):
+                    lines.append(f"2 PLAC {item['place']}")
+            _family_lines(person, families, fam_ids, lines)
+            continue
         for name in [n for n in person.names.all() if detailed or n.is_preferred]:
             lines.append(f"1 NAME {name.given} {name.middle} /{name.surname}/".replace("  ", " "))
             if not name.is_preferred:
@@ -291,16 +329,7 @@ def gedcom(job, full: bool = False) -> str:
                     f"2 NOTE EveryBranch confidence: {fact.confidence}"
                     + ("" if fact.is_preferred else " (alternative record)")
                 )
-        for key, fam in families.items():
-            if person.pk in fam["parents"]:
-                lines.append(f"1 FAMS {fam_ids[key]}")
-            for child_id, kinds in fam["children"]:
-                if child_id == person.pk:
-                    lines.append(f"1 FAMC {fam_ids[key]}")
-                    if ParentKind.ADOPTIVE in kinds:
-                        lines.append("2 PEDI adopted")
-                    elif ParentKind.FOSTER in kinds:
-                        lines.append("2 PEDI foster")
+        _family_lines(person, families, fam_ids, lines)
     people_by_id = {p.pk: p for p in people}
     for key, fam in families.items():
         lines.append(f"0 {fam_ids[key]} FAM")
@@ -326,4 +355,6 @@ def gedcom(job, full: bool = False) -> str:
                     if date := gedcom_date(fact.date):
                         lines.append(f"2 DATE {date}")
     lines.append("0 TRLR")
-    return "\n".join(lines) + "\n"
+    # A line break inside a value would start a forged GEDCOM record: fold any to a space.
+    safe = (" ".join(line.replace("\r", "\n").split("\n")) for line in lines)
+    return "\n".join(safe) + "\n"

@@ -183,6 +183,10 @@ Printing runs in a separate worker (`manage.py run_worker`, Compose `worker` ser
 - [x] Impact-gauged testing (owner request 2026-12-03): `tools/test_impact.py` maps imports, templates, static files and app tests; `make test-changed` runs minimum (1 step), medium (4 steps) or full by gauge or `SCOPE=`; `make test-impact` explains (tested)
 - [x] Graded test levels (owner request 2026-12-03): 0 focused, 1 direct, 2 near, 3 neighbourhood, 4 wide, 5 broad, 6 full; each changed file weighed (test 0 … model/migration 4, shared 6), raised for many files, full when a level would reach most of the suite anyway (tested)
 - [x] Tree partners and cousins (owner requests 2026-12-03): partners as selectable boxes beside each person in every diagram view (switchable, never revealing a parent hidden by a restricted link, within the box cap); "Aunts, uncles & cousins" view from each grandparent; selecting a person no longer shifts the diagram, so double-click works (tested)
+- [x] Security review and Web Server SRG V4R5 assessment (owner request 2026-12-03): docs/security/; fixed input length limits, public-mode GEDCOM leak, password-reset/invitation/access-request rate limits, GEDCOM line forging, featured-photo title leak, tokens in the error log, access-request email content; security.txt; Dependabot (tested)
+- [ ] Confirm REDIS_URL is set in Vercel (rate limits hold across instances only with Redis)
+- [ ] Decide session limits (SRG asks for ≤8 h absolute and an idle timeout; now 14 days)
+- [ ] Sign-in lockout per IP (password spraying); alerts on lockouts and new error reports
 - [x] Life page "The world in their lifetime" (owner request 2026-12-03): curated, well-established world/country/US-state events and everyday changes (`genealogy/world_events.py`), matched to the person's visible birth/death years and places, local events first; recomputed on every view so corrections flow through; full access only; no guessed lifespan without a death date (tested)
 - [x] Full suite: ~31 minutes → ~1.5 minutes (653 passed)
 

@@ -72,6 +72,8 @@ def create_changeset(
 ) -> ChangeSet:
     """``changes``: dicts with op, payload and optional target_person / target_fact."""
     _require_contributor(submitter)
+    if len(title) > 300:  # titles are built from names; keep them within the column
+        title = title[:299] + "…"
     changeset = ChangeSet.objects.create(
         submitter=submitter,
         title=title,

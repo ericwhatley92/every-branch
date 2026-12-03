@@ -22,6 +22,19 @@ The public privacy policy (`/privacy/`, `everybranch/home/templates/home/privacy
 these protections in plain language. If a change alters what is stored, logged, shared or
 shown publicly, update that page and `POLICIES_UPDATED` in `everybranch/home/views.py`.
 
+## Reviews and assessments
+
+- [Security review, December 2026](security/security-review-2026-12.md): two independent code
+  review passes, bandit, pip-audit, Django's deploy checks and live probes; findings and
+  fixes.
+- [Web Server SRG V4R5 assessment](security/web-server-srg-v4r5.md): all 126 DISA web server
+  requirements, each marked met, partly met, not met, platform or not applicable, with
+  evidence.
+- Rate limits: password reset (3 per address and 10 per connection per hour), access requests
+  (5 per connection per hour) and invitation renewals (3 per invitation per day). All use
+  `core/ratelimit.py` and need `REDIS_URL` in production to hold across server instances.
+- `/.well-known/security.txt` gives the contact for reporting problems (`SECURITY_CONTACT`).
+
 ## Reviewing a change
 
 - New page? Add it under `/family/` or `/editorial/` (or deliberately to the public list in

@@ -33,8 +33,22 @@ def new_code() -> str:
 def scrub(message: str) -> str:
     """Error messages can quote data (a duplicate email, a name); blank out email addresses
     and keep them short."""
-    message = EMAIL.sub("[email]", message or "")
-    return message[:MAX_MESSAGE]
+    # Shorten first: the pattern is then always run on a bounded string.
+    return EMAIL.sub("[email]", (message or "")[: MAX_MESSAGE * 2])[:MAX_MESSAGE]
+
+
+# Paths that carry a secret (invitation links, password-reset links): the secret part is
+# replaced before the path is stored, so the error log never holds a working link.
+SECRET_PATHS = [
+    (re.compile(r"^(/join/)[^/]+"), r"\1[token]"),
+    (re.compile(r"^(/password-reset/)[^/]+/[^/]+"), r"\1[uid]/[token]"),
+]
+
+
+def safe_path(path: str) -> str:
+    for pattern, replacement in SECRET_PATHS:
+        path = pattern.sub(replacement, path)
+    return path[:500]
 
 
 def _short(filename: str) -> str:
@@ -92,7 +106,7 @@ def record(exc: BaseException, *, source: str = "web", request=None, context=Non
             match = getattr(request, "resolver_match", None)
             fields.update(
                 method=request.method[:10],
-                path=request.path[:500],
+                path=safe_path(request.path),
                 view=(match.view_name if match else "")[:200],
                 user_id=str(user.pk) if user is not None and user.is_authenticated else "",
             )

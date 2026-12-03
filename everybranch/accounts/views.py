@@ -28,6 +28,26 @@ class PasswordResetView(auth_views.PasswordResetView):
     subject_template_name = "accounts/emails/password_reset_subject.txt"
     success_url = reverse_lazy("accounts:password_reset_done")
 
+    # Each request sends a real email: limit them so the form can't flood a member's inbox.
+    # Over the limit nothing is sent, but the page looks the same (no hint whether the
+    # address has an account).
+    PER_ADDRESS_PER_HOUR = 3
+    PER_CONNECTION_PER_HOUR = 10
+
+    def form_valid(self, form):
+        from django.http import HttpResponseRedirect
+
+        from everybranch.core import ratelimit
+        from everybranch.core.ids import client_ip
+
+        email = form.cleaned_data["email"].strip().lower()
+        hour = 60 * 60
+        if ratelimit.hit(
+            f"reset-ip:{client_ip(self.request)}", self.PER_CONNECTION_PER_HOUR, hour
+        ) or ratelimit.hit(f"reset-email:{email}", self.PER_ADDRESS_PER_HOUR, hour):
+            return HttpResponseRedirect(self.get_success_url())
+        return super().form_valid(form)
+
 
 class PasswordResetDoneView(auth_views.PasswordResetDoneView):
     template_name = "accounts/password_reset_done.html"

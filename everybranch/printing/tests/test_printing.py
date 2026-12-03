@@ -266,3 +266,36 @@ def test_print_page_queues_a_job_and_worker_completes_it(client, family, user, p
     job.refresh_from_db()
     assert job.status == PrintJob.Status.DONE and job.pages >= 1
     assert "Download" in client.get(reverse("printing:center")).content.decode()
+
+
+def test_public_gedcom_carries_only_the_published_page(family, user, person):
+    """Public mode means the published snapshot: a fact added after publication, or a name
+    that was never published, must not leak into a shared GEDCOM file."""
+    from everybranch.core.fuzzydate import FuzzyDate
+    from everybranch.core.models import set_fuzzy
+    from everybranch.genealogy.models import Fact, FactType, NameType, PersonName
+
+    eli = person("Eli Whitlow")  # has a published life page
+    later = Fact(person=eli, fact_type=FactType.RESIDENCE, value="Secret Street")
+    set_fuzzy(later, FuzzyDate.parse("1901"))
+    later.save()
+    PersonName.objects.create(person=eli, given="Hidden", name_type=NameType.NICKNAME)
+
+    job = run(user("relative@example.test"), JobKind.GEDCOM, PrivacyMode.PUBLIC)
+    with job.file.open("rb") as handle:
+        ged = handle.read().decode()
+    assert "Eli Whitlow" in ged
+    assert "Secret Street" not in ged and "Hidden" not in ged
+    assert "Walter" not in ged  # no published page
+
+
+def test_gedcom_lines_never_contain_line_breaks(family, user, person):
+    from everybranch.genealogy.models import PersonName
+
+    name = PersonName.objects.filter(person=person("Eli Whitlow"), is_preferred=True).first()
+    name.given = "Eli\n0 @X1@ INDI"
+    name.save()
+    job = run(user("admin@example.test"), JobKind.GEDCOM, PrivacyMode.PERMITTED)
+    with job.file.open("rb") as handle:
+        ged = handle.read().decode()
+    assert "\n0 @X1@ INDI" not in ged

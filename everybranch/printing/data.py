@@ -57,7 +57,11 @@ class PrintScope:
         """Disclosure level for printing (NONE/PLACEHOLDER = not shown)."""
         screen = self.levels([person])[person.pk]
         if self.mode == PrivacyMode.PUBLIC:
-            return Level.FULL if str(person.pk) in self.public_pages() else Level.PLACEHOLDER
+            # Published pages only, and never more than the requester may see on screen (a
+            # page published before the person was restricted mustn't widen access).
+            if str(person.pk) not in self.public_pages():
+                return Level.PLACEHOLDER
+            return min(screen, Level.FULL)
         if self.mode == PrivacyMode.DECEASED:
             ok = (
                 person.privacy_tier == PrivacyTier.HISTORICAL

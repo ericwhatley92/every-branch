@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 from everybranch.contributions.duplicates import possible_duplicates
 from everybranch.core.ids import is_uuid
 from everybranch.policy import Cap, require_cap
-from everybranch.policy.people import access_levels, viewer_for
+from everybranch.policy.people import Level, access_levels, viewer_for
 
 from . import gedcom_import as gi
 from .models import GedcomImport, Person
@@ -103,11 +103,17 @@ def import_run(request, pk):
         )
         people, _ = gi.from_data(imp.data)
         decisions = {}
+        chosen = {request.POST.get(f"d:{xref}", "new") for xref in people} - {"new", "skip"}
+        # A match must be someone this historian may fully see: an id typed into the request
+        # mustn't attach imported facts to a person hidden from them.
+        candidates = list(Person.objects.filter(pk__in=[c for c in chosen if is_uuid(c)]))
+        levels = access_levels(viewer_for(request), candidates)
+        allowed = {str(pk) for pk, level in levels.items() if level == Level.FULL}
         for xref in people:
             # Only people the historian actually saw can be matched; anyone not on the
             # submitted page is added as new (never silently attached to an existing record).
             choice = request.POST.get(f"d:{xref}", "new")
-            if choice not in ("new", "skip") and not is_uuid(choice):
+            if choice not in ("new", "skip") and choice not in allowed:
                 choice = "new"
             decisions[xref] = choice
         imp.decisions = decisions

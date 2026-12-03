@@ -68,7 +68,9 @@ def submit_access_request(
     _audit(None, "access.requested", req, f"{name} asked to join")
     _send(
         "We received your request to join EveryBranch",
-        f"Hello {name},\n\nThank you for asking to join our family archive. A family "
+        # No text from the form goes into this email: anyone can submit the form, and putting
+        # their words in a message from our domain would let them send spam through us.
+        "Hello,\n\nThank you for asking to join our family archive. A family "
         "administrator will read your note and be in touch.\n\nEveryBranch\n",
         email,
     )
