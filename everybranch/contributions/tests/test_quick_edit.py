@@ -27,6 +27,7 @@ def test_get_returns_current_basics_and_links(signed_in, family, person):
     assert {"date", "place"} <= set(data["death"])
     labels = [link["label"] for link in data["links"]]
     assert "Share a memory or story" in labels and "Add a photo or document" in labels
+    assert "Connect to someone already in the tree" in labels
     story = next(link["url"] for link in data["links"] if "story" in link["label"])
     assert f"person={harold.pk}" in story
 

@@ -148,3 +148,26 @@ def test_quick_add_dialog_has_a_goes_by_box(client, family, person, user):
     client.force_login(user("historian@example.test"))
     page = client.get(f"/family/tree/?person={person('Harold Whitlow').pk}").content.decode()
     assert 'name="nickname"' in page
+
+
+def test_quick_add_saves_a_middle_name(client, family, person, user):
+    from everybranch.genealogy.models import Person
+
+    client.force_login(user("historian@example.test"))
+    harold = person("Harold Whitlow")
+    page = client.get(f"/family/tree/?person={harold.pk}").content.decode()
+    assert 'name="middle"' in page
+    client.post(
+        reverse("contributions:quick_add", args=[harold.pk]),
+        {
+            "relationship": "parent",
+            "given": "Josiah",
+            "middle": "Abel",
+            "surname": "Whitlow",
+            "sex": "male",
+            "living_status": "deceased",
+            "confirm_new": "on",
+            "approve_now": "on",
+        },
+    )
+    assert Person.objects.filter(display_name="Josiah Abel Whitlow").exists()

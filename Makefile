@@ -8,7 +8,7 @@ NEON    := $(RUN) sh -c 'set -a && . ./.env.local && set +a && exec "$$@"' neon
 # The same, over Neon's direct (unpooled) connection: needed for migrations and other admin work.
 NEON_DIRECT := $(RUN) sh -c 'set -a && . ./.env.local && set +a && export DATABASE_URL="$$DATABASE_URL_UNPOOLED" && exec "$$@"' neon
 
-.PHONY: help build up down logs seed reset test e2e lint fmt lock migrate migrations shell psql neon-check neon-migrate neon-admin r2-check redis-check email-check
+.PHONY: help build up down logs seed reset test test-changed test-file test-fast test-fresh e2e lint fmt lock migrate migrations shell psql neon-check neon-migrate neon-admin r2-check redis-check email-check
 
 help: ## Show available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -33,16 +33,34 @@ reset: ## DESTRUCTIVE: wipe all data and reload a demo dataset (DATASET=empty|mi
 	$(RUN) sh -c "python manage.py migrate --noinput && python manage.py seed --dataset $(DATASET) --reset --yes"
 
 WORKERS ?= auto
+QUICK_WORKERS ?= 4
 
-test: ## Run unit and integration tests in parallel (ARGS="-k name" to filter, WORKERS=1 for serial)
-	$(RUN) pytest -n $(WORKERS) $(ARGS)
+# Speed: each test worker keeps its database between runs (no rebuilding, migrating and seeding
+# every time, ~30-40s). It is rebuilt automatically when migrations or the demo data change;
+# `make test-fresh` forces it.
+TESTDB_HASH = $(shell cat $$(find everybranch -path '*/migrations/*.py' | sort) $$(find seed everybranch/devtools -name '*.py' | sort) 2>/dev/null | sha1sum | cut -c1-12)
+TESTDB_FLAGS = $(shell mkdir -p var; if [ "$$(cat var/.testdb-hash 2>/dev/null)" = "$(TESTDB_HASH)" ]; then echo --reuse-db; else echo "$(TESTDB_HASH)" > var/.testdb-hash; echo "--reuse-db --create-db"; fi)
+
+test: ## Run all unit and integration tests in parallel (ARGS="-k name" to filter, WORKERS=1 for serial)
+	$(RUN) pytest $(TESTDB_FLAGS) -n $(WORKERS) $(ARGS)
+
+test-changed: ## Quick: only the tests for what changed since origin/main (run `make test` before pushing)
+	@paths="$$(python3 tools/changed_tests.py)"; \
+	if [ -z "$$paths" ]; then echo "Nothing to test for these changes."; exit 0; fi; \
+	$(RUN) pytest $(TESTDB_FLAGS) -n $(QUICK_WORKERS) $$paths $(ARGS)
+
+test-file: ## Quick: one file or test, no parallel start-up (T=path/to/test_x.py or T=path::test_name)
+	$(RUN) pytest $(TESTDB_FLAGS) -p no:xdist $(T) $(ARGS)
 
 test-fast: ## Everything except the slow performance budgets
-	$(RUN) pytest -n $(WORKERS) -m "not e2e and not slow" $(ARGS)
+	$(RUN) pytest $(TESTDB_FLAGS) -n $(WORKERS) -m "not e2e and not slow" $(ARGS)
 
-e2e: ## Run browser end-to-end tests with Playwright
+test-fresh: ## Full suite with freshly built test databases
+	$(RUN) pytest --create-db -n $(WORKERS) $(ARGS)
+
+e2e: ## Run browser end-to-end tests with Playwright (ARGS="-k tree" to filter)
 	$(COMPOSE) build e2e
-	$(COMPOSE) run --rm e2e
+	$(COMPOSE) run --rm e2e pytest -m e2e tests/e2e $(ARGS)
 
 lint: ## Check lint and formatting
 	$(RUN) sh -c "ruff check . && ruff format --check ."

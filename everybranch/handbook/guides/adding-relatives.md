@@ -34,6 +34,13 @@ Both are searchable afterwards.
 If the person might already be in the archive, you'll be shown possible matches first. Choose
 **Yes, connect this person** if it's them, so we don't end up with two copies.
 
+## Connecting people who are both already in the tree
+
+If you added a child and their other parent is already in the tree, don't add the parent
+again. Select the child, open **Edit details** and choose **Connect to someone already in the
+tree** (or use **Suggest a relationship** on **Add to Our Book**). Search for the parent, then
+choose **is a child of**. The same works for partners.
+
 ## Correcting a name
 
 To fix a spelling or add a missing middle name, select the person in the tree and open

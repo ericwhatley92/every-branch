@@ -46,14 +46,21 @@ Also seeded: `applicant@example.test` is a pending **access request** (no accoun
 | `make logs` | Follow web logs |
 | `make seed DATASET=minimal` | Load a dataset into an empty database (`empty`, `minimal`) |
 | `make reset DATASET=minimal` | **Erase everything** and reload a dataset |
-| `make test` | Unit + integration tests, in parallel (~1.5 minutes). `WORKERS=1` runs them one at a time; `ARGS="-k tree"` filters |
+| `make test-file T=path` | One test file (or `path::test_name`), no parallel start-up: a few seconds |
+| `make test-changed` | Only the tests for apps changed since `origin/main` (everything if shared code changed) |
+| `make test` | All unit + integration tests, in parallel (~1.5 minutes). Run before pushing. `WORKERS=1` for serial; `ARGS="-k tree"` filters |
 | `make test-fast` | The same, without the slower performance-budget tests |
-| `make e2e` | Browser tests with Playwright (headless Chromium) |
+| `make test-fresh` | The full suite with freshly built test databases |
+| `make e2e` | Browser tests with Playwright (headless Chromium); `ARGS="-k tree"` runs some |
 | `make lint` / `make fmt` | Ruff checks / auto-fix |
 | `make migrate` | Apply new migrations (run after pulling changes; `make up` also does this) |
 | `make migrations` | Create new migrations |
 | `make lock` | Re-lock dependencies after editing `pyproject.toml` |
 | `make shell` / `make psql` | Django shell / database shell |
+
+Test databases are kept between runs (`--reuse-db`), which saves about 30-40 seconds a run. They
+are rebuilt automatically when a migration or the demo data changes; `make test-fresh` or
+deleting `var/` forces it.
 
 For a real deployment, create the first administrator with `python manage.py create_admin you@example.com --name "Your Name"`.
 

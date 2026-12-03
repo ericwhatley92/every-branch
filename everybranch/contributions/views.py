@@ -418,6 +418,10 @@ def quick_edit(request, pk):
                 },
                 "links": [
                     {"label": "Correct the full name", "url": url("contributions:correct_name")},
+                    {
+                        "label": "Connect to someone already in the tree",
+                        "url": url("contributions:connect"),
+                    },
                     {"label": "Add another life event", "url": url("contributions:suggest_fact")},
                     {"label": "Add another name", "url": url("contributions:add_name")},
                     {"label": "Add a source", "url": url("contributions:add_source")},

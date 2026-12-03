@@ -15,10 +15,19 @@ SEED_MARKER_EMAIL = "admin@example.test"
 
 
 @pytest.fixture(scope="session")
-def session_media(tmp_path_factory):
+def session_media():
     """One upload folder per test worker (never the real archive's files). Seeded photos live
-    here, so every test can read them; uploads get unique names, so tests don't collide."""
-    return str(tmp_path_factory.mktemp("media"))
+    here, so every test can read them; uploads get unique names, so tests don't collide.
+
+    It's kept between runs, like the worker's test database (``--reuse-db``), because the
+    seeded photos in that database point at files here. Deleting ``var/`` rebuilds both."""
+    import os
+    from pathlib import Path
+
+    worker = os.environ.get("PYTEST_XDIST_WORKER", "main")
+    path = Path(__file__).resolve().parent / "var" / "test-media" / worker
+    path.mkdir(parents=True, exist_ok=True)
+    return str(path)
 
 
 @pytest.fixture(autouse=True)
