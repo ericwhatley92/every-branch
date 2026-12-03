@@ -45,7 +45,7 @@ test: ## Run all unit and integration tests in parallel (ARGS="-k name" to filte
 
 SCOPE ?=
 
-test-changed: ## Test what the change reaches: gauged minimum/medium/full, or SCOPE=minimum|medium|full
+test-changed: ## Test what the change reaches: level 0 (focused) to 6 (full), gauged or SCOPE=0-6
 	@args="$$(SCOPE=$(SCOPE) python3 tools/test_impact.py)"; \
 	if [ -z "$$args" ]; then echo "Nothing to test for these changes."; exit 0; fi; \
 	$(RUN) pytest $(TESTDB_FLAGS) $$args $(ARGS)

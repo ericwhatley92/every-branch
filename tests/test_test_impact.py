@@ -8,8 +8,6 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import test_impact  # noqa: E402
 
-pytestmark = pytest.mark.filterwarnings("ignore")
-
 
 @pytest.fixture(scope="module")
 def project():
@@ -18,7 +16,7 @@ def project():
     return deps, tests
 
 
-def scope_for(changed, project):
+def level_for(changed, project):
     deps, tests = project
     return test_impact.gauge(changed, deps, tests)[0]
 
@@ -37,18 +35,53 @@ def test_the_map_follows_imports_templates_and_static_files(project):
     )
 
 
-def test_small_changes_test_little_and_wide_ones_more(project):
-    assert scope_for(["everybranch/scrapbook/views.py"], project) == "minimum"
-    assert scope_for(["everybranch/contributions/ops.py"], project) == "medium"
-    assert scope_for(["everybranch/policy/people.py"], project) == "full"
-    assert scope_for(["config/settings/base.py"], project) == "full"
+def test_heavier_changes_get_higher_levels(project):
+    assert level_for(["everybranch/contributions/tests/test_correct_name.py"], project) == 0
+    assert level_for(["everybranch/genealogy/world.py"], project) == 1
+    assert level_for(["everybranch/contributions/forms.py"], project) == 2
+    assert level_for(["everybranch/contributions/ops.py"], project) == 3
+    assert level_for(["everybranch/scrapbook/models.py"], project) == 4
+    assert level_for(["everybranch/policy/people.py"], project) == test_impact.FULL
+    assert level_for(["config/settings/base.py"], project) == test_impact.FULL
 
 
-def test_minimum_picks_the_tests_that_touch_the_change(project, monkeypatch):
-    monkeypatch.setattr(test_impact, "changed_files", lambda: ["everybranch/scrapbook/views.py"])
-    args = test_impact.plan()
-    assert "everybranch/scrapbook/tests/test_scrapbook.py" in args
-    assert not any("genealogy" in a for a in args)
+def test_more_files_raise_the_level(project):
+    one = level_for(["everybranch/scrapbook/views.py"], project)
+    five = [
+        "everybranch/scrapbook/views.py",
+        "everybranch/scrapbook/forms.py",
+        "everybranch/scrapbook/templates/scrapbook/album.html",
+        "static/css/scrapbook.css",
+        "everybranch/scrapbook/tests/test_scrapbook.py",
+    ]
+    assert level_for(five, project) > one
+
+
+def test_each_level_reaches_at_least_as_far_as_the_one_before(project):
+    deps, _ = project
+    counts = [
+        len(test_impact.select(["everybranch/genealogy/tree.py"], deps, level)[0])
+        for level in range(test_impact.FULL)
+    ]
+    assert counts == sorted(counts) and counts[0] < counts[-1]
+
+
+def test_a_level_that_would_reach_most_tests_runs_them_all(project):
+    assert level_for(["everybranch/genealogy/models.py"], project) == test_impact.FULL
+
+
+def test_scope_accepts_numbers_names_and_the_old_words():
+    parse = test_impact.parse_scope
+    assert parse("") is None and parse("3") == 3 and parse("near") == 2
+    assert parse("minimum") == 1 and parse("medium") == 4 and parse("full") == 6
+    with pytest.raises(SystemExit):
+        parse("huge")
+
+
+def test_focused_picks_just_the_changed_test(monkeypatch):
+    changed = ["everybranch/contributions/tests/test_correct_name.py"]
+    monkeypatch.setattr(test_impact, "changed_files", lambda: changed)
+    assert test_impact.plan()[-1] == changed[0]
 
 
 def test_docs_only_changes_run_nothing(monkeypatch):

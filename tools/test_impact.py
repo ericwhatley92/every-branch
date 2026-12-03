@@ -7,15 +7,25 @@ A dependency map of the project:
   * static files -> the templates that load them;
   * an app's tests -> that app's views and URLs too (they reach them through the test client).
 
-The changed files (since origin/main: committed, edited or new) are located in the map, then:
+The changed files (since origin/main: committed, edited or new) are located in the map and
+tested at one of seven levels. Each level runs the tests that touch anything within that many
+steps of "is used by" from the changed files:
 
-  minimum  the changed files and what directly uses them (1 step), and the tests touching those
-  medium   out to 4 steps of "is used by"
-  full     the whole suite
+  0 focused        the changed files themselves (a changed test runs just that test)
+  1 direct         + what directly uses them
+  2 near           2 steps out
+  3 neighbourhood  3 steps out
+  4 wide           4 steps out
+  5 broad          6 steps out
+  6 full           the whole suite
 
-Without SCOPE=..., the scope is gauged from the change: shared foundations (settings, the
-privacy policy, test setup, demo data, dependencies) mean full; data models, services, forms,
-migrations or a wide reach mean medium; templates, views, scripts and tests alone mean minimum.
+Without SCOPE=..., each changed file is weighed: a test 0; a template, script, style or view 1;
+a module several others use 2; services, operations and graph logic 3; data models and
+migrations 4; shared foundations (settings, the privacy policy, test setup, demo data,
+dependencies, the base layout) 6. The heaviest file sets the level, one more for 5+ changed
+files and two more for 11+. If that level would reach most of the suite anyway, the whole
+suite runs instead (in parallel that's quicker than a large selection).
+SCOPE takes a number (0-6) or a name (also minimum=1, medium=4).
 
 Prints the pytest arguments on stdout (nothing when no test is affected) and the reasoning on
 stderr. ``--explain`` adds which tests were chosen and why. Python 3.8 standard library only:
@@ -30,7 +40,10 @@ import sys
 from collections import defaultdict, deque
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEPTH = {"minimum": 1, "medium": 4}
+LEVELS = ["focused", "direct", "near", "neighbourhood", "wide", "broad", "full"]
+DEPTH = [0, 1, 2, 3, 4, 6]  # steps out for levels 0-5; level 6 runs everything
+FULL = 6
+ALIASES = {"minimum": 1, "min": 1, "medium": 4, "med": 4}
 EVERYTHING = ["everybranch", "tests"]
 
 # Changes here can break anything: test everything.
@@ -65,10 +78,12 @@ IGNORED = (
     "vercel.json",
     "requirements.txt",
 )
-# Files whose changes ripple widely: at least medium.
-WIDE = re.compile(
-    r"(models|services|ops|forms|presenters|graph|integrity|people)\.py$|/migrations/"
-)
+# How heavy a change to a file is (see the module docstring). First match wins.
+WEIGHTS = [
+    (re.compile(r"(^|/)models\.py$|/migrations/"), 4, "a data model or migration"),
+    (re.compile(r"(services|ops|graph|integrity|merge|policy)\.py$"), 3, "core logic"),
+    (re.compile(r"(forms|presenters)\.py$"), 2, "shared forms or presentation"),
+]
 
 
 def git(*args):
@@ -224,22 +239,63 @@ def reach(changed, deps, depth):
 
 
 # --- gauge and plan ------------------------------------------------------------------------
+def weigh(path, users):
+    """(level, why) for one changed file."""
+    if path.startswith(SHARED):
+        return FULL, "shared by everything"
+    if is_test(path):
+        return 0, "a test"
+    for pattern, level, why in WEIGHTS:
+        if pattern.search(path):
+            return level, why
+    if path.endswith(".py"):
+        fan_in = len(users.get(path, ()))
+        if fan_in >= 3:
+            return 2, f"used by {fan_in} other files"
+        return 1, "code with few users"
+    return 1, "a template, script, style or guide"
+
+
 def gauge(relevant, deps, all_tests):
-    if any(f.startswith(SHARED) for f in relevant):
-        hit = next(f for f in relevant if f.startswith(SHARED))
-        return "full", f"{hit} is shared by everything"
-    if len(relevant) > 15:
-        return "full", f"{len(relevant)} files changed"
-    seen, _ = reach(relevant, deps, DEPTH["medium"])
-    wide_tests = [f for f in seen if is_test(f)]
-    if len(wide_tests) > 0.6 * len(all_tests):
-        return "full", f"the change reaches {len(wide_tests)} of {len(all_tests)} test files"
-    wide = [f for f in relevant if WIDE.search(f)]
-    if wide:
-        return "medium", f"{wide[0]} is used widely (models, services, forms or data)"
-    if len(relevant) > 4:
-        return "medium", f"{len(relevant)} files changed"
-    return "minimum", "only views, templates, scripts or tests changed"
+    """(level, reason) for the whole change."""
+    _, users = reach(relevant, deps, 0)
+    weighed = sorted(((weigh(f, users), f) for f in relevant), reverse=True)
+    (level, why), heaviest = weighed[0]
+    reason = f"{heaviest}: {why}"
+    if level < FULL and len(relevant) > 10:
+        level, reason = min(level + 2, FULL), f"{reason}; {len(relevant)} files changed"
+    elif level < FULL and len(relevant) > 4:
+        level, reason = min(level + 1, FULL), f"{reason}; {len(relevant)} files changed"
+    if level < FULL:
+        reached = len(select(relevant, deps, level)[0])
+        if reached > 0.6 * len(all_tests):
+            reason = f"{reason}; level {level} would reach {reached} of {len(all_tests)} test files"
+            level = FULL
+    return level, reason
+
+
+def select(relevant, deps, level):
+    """Test files touching anything within the level's reach."""
+    seen, users = reach(relevant, deps, DEPTH[level])
+    chosen = {f for f in seen if is_test(f)}
+    for f in list(seen):
+        chosen |= {u for u in users.get(f, ()) if is_test(u)}
+    return sorted(f for f in chosen if not f.startswith("tests/e2e/")), seen
+
+
+def parse_scope(text):
+    """None (gauge it), or a level 0-6 from a number or a name."""
+    if not text:
+        return None
+    text = text.strip().lower()
+    if text.isdigit() and 0 <= int(text) <= FULL:
+        return int(text)
+    if text in LEVELS:
+        return LEVELS.index(text)
+    if text in ALIASES:
+        return ALIASES[text]
+    names = ", ".join(f"{i} {n}" for i, n in enumerate(LEVELS))
+    sys.exit(f"SCOPE must be a level: {names} (or minimum, medium)")
 
 
 def plan(scope=None, explain=False):
@@ -257,20 +313,21 @@ def plan(scope=None, explain=False):
     files, deps = build_map()
     all_tests = [f for f in files if is_test(f) and not f.startswith("tests/e2e/")]
     reason = "requested"
-    if not scope:
-        scope, reason = gauge(relevant, deps, all_tests)
-    say(f"{len(relevant)} relevant changed file(s). Scope: {scope.upper()} ({reason}).\n")
+    level = scope
+    if level is None:
+        level, reason = gauge(relevant, deps, all_tests)
+    say(f"{len(relevant)} relevant changed file(s). Level {level} {LEVELS[level]} ({reason}).\n")
+    if explain:
+        _, users = reach(relevant, deps, 0)
+        for f in relevant:
+            weight, why = weigh(f, users)
+            say(f"  {f}: level {weight} ({why})\n")
     if any(f.endswith((".js", ".html", ".css")) for f in relevant):
         say('Templates or scripts changed: consider `make e2e ARGS="-k ..."` too.\n')
-    if scope == "full":
+    if level == FULL:
         return ["-n", "auto", *EVERYTHING]
 
-    seen, users = reach(relevant, deps, DEPTH[scope])
-    # Tests that touch anything within reach (a test's own imports count as touching).
-    chosen = {f for f in seen if is_test(f)}
-    for f in list(seen):
-        chosen |= {u for u in users.get(f, ()) if is_test(u)}
-    chosen = sorted(f for f in chosen if not f.startswith("tests/e2e/"))
+    chosen, seen = select(relevant, deps, level)
     if explain:
         for f in sorted(seen, key=lambda k: (seen[k], k)):
             say(f"  step {seen[f]}: {f}\n")
@@ -283,8 +340,5 @@ def plan(scope=None, explain=False):
 
 
 if __name__ == "__main__":
-    scope = os.environ.get("SCOPE") or None
-    if scope and scope not in ("minimum", "medium", "full", "min", "med"):
-        sys.exit("SCOPE must be minimum, medium or full")
-    scope = {"min": "minimum", "med": "medium"}.get(scope, scope)
-    print(" ".join(plan(scope, explain="--explain" in sys.argv)))
+    level = parse_scope(os.environ.get("SCOPE"))
+    print(" ".join(plan(level, explain="--explain" in sys.argv)))
