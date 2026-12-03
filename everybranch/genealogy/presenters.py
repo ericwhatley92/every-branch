@@ -166,6 +166,7 @@ class ProfileView:
     siblings: list[RelativeView]
     created_at: object = None
     updated_at: object = None
+    world: object = None  # world.WorldView: history around their life (full access only)
 
 
 def _evidence(viewer, fact, privileged) -> list[EvidenceItem]:
@@ -208,14 +209,19 @@ def _fact_view(viewer, fact: Fact, privileged: bool, label: str | None = None) -
     )
 
 
-def _timeline(viewer, person, privileged, union_facts) -> list[FactView]:
-    facts = [
+def _visible_facts(viewer, person, privileged) -> list[Fact]:
+    return [
         f
         for f in Fact.objects.filter(person=person, review_status=ReviewStatus.ACCEPTED)
         .select_related("place")
         .prefetch_related("citations__source")
         if fact_visible(viewer, f, Level.FULL, privileged)
     ]
+
+
+def _timeline(viewer, person, privileged, union_facts, facts=None) -> list[FactView]:
+    if facts is None:
+        facts = _visible_facts(viewer, person, privileged)
     views: list[FactView] = []
     by_type: dict = {}
     for fact in facts:
@@ -365,6 +371,14 @@ def person_profile(viewer: Viewer, person: Person) -> ProfileView | None:
     ):
         living_label = "Possibly living"
 
+    # Built from the same facts the viewer may see, so it follows the privacy rules too.
+    facts = _visible_facts(viewer, person, privileged) if level == Level.FULL else None
+    world_view = None
+    if facts is not None:
+        from .world import lifetime
+
+        world_view = lifetime(facts, living=person.living_status == LivingStatus.LIVING)
+
     other_names = []
     if level == Level.FULL:
         other_names = [
@@ -382,7 +396,10 @@ def person_profile(viewer: Viewer, person: Person) -> ProfileView | None:
         other_names=other_names,
         summary=person.summary if level == Level.FULL else "",
         biography=person.biography if level == Level.FULL else "",
-        timeline=_timeline(viewer, person, privileged, union_facts) if level == Level.FULL else [],
+        timeline=(
+            _timeline(viewer, person, privileged, union_facts, facts) if facts is not None else []
+        ),
+        world=world_view,
         parents=parents,
         step_parents=step_parents,
         partners=partners,

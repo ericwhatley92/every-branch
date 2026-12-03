@@ -99,6 +99,39 @@
   </section>
   {% endif %}
 
+  {% with world=profile.world %}{% if world %}
+  <section class="world" id="world" aria-labelledby="world-heading">
+    <h2 id="world-heading">The world in their lifetime</h2>
+    <p class="muted">
+      What was happening {% if world.places %}where {{ profile.ref.name }} lived and {% endif %}in the wider world
+      from {{ world.first }}{% if world.first != world.last %} to {{ world.last }}{% endif %}.
+      This is general history, not a record about them. It updates when their dates or places change.
+      {% if world.approximate %}Ages are approximate, as the birth date isn't exact.{% endif %}
+    </p>
+    {% if world.partial %}<p class="notice-inline">{{ world.partial }}</p>{% endif %}
+    {% for decade, items in world.decades %}
+      <h3 class="world__decade">The {{ decade }}</h3>
+      <ul class="world__list">
+        {% for w in items %}
+          <li class="world__item{% if w.local %} world__item--local{% endif %}">
+            <span class="world__year">{{ w.year }}{% if w.end != w.year %}–{{ w.end }}{% endif %}</span>
+            <span class="world__text">{% if w.where %}<span class="badge">{{ w.where }}</span> {% endif %}{{ w.text }}</span>
+            <span class="world__age muted">{{ w.age }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endfor %}
+    {% if world.changes %}
+      <h3 class="world__decade">What changed during their life</h3>
+      <ul class="world__list">
+        {% for w in world.changes %}
+          <li class="world__item"><span class="world__year">{{ w.year }}{% if w.end != w.year %}–{{ w.end }}{% endif %}</span> <span class="world__text">{{ w.text }}</span> <span class="world__age muted">{{ w.age }}</span></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
+  {% endif %}{% endwith %}
+
   <section class="family-panel">
     <h2>Family</h2>
     <div class="family-grid">

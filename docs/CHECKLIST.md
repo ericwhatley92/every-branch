@@ -181,6 +181,7 @@ Printing runs in a separate worker (`manage.py run_worker`, Compose `worker` ser
 - [x] Tests run in parallel with pytest-xdist (`make test`; `WORKERS=1` for serial)
 - [x] Faster test loop (owner request 2026-12-02): test databases and seeded test media kept between runs and rebuilt when migrations or demo data change; `make test-file`, `make test-changed` (tests for changed apps only), `make test-fresh`; `make e2e ARGS=...` (verified: full suite ~120s → ~80-90s, one file ~17s → ~5s)
 - [x] Impact-gauged testing (owner request 2026-12-03): `tools/test_impact.py` maps imports, templates, static files and app tests; `make test-changed` runs minimum (1 step), medium (4 steps) or full by gauge or `SCOPE=`; `make test-impact` explains (tested)
+- [x] Life page "The world in their lifetime" (owner request 2026-12-03): curated, well-established world/country/US-state events and everyday changes (`genealogy/world_events.py`), matched to the person's visible birth/death years and places, local events first; recomputed on every view so corrections flow through; full access only; no guessed lifespan without a death date (tested)
 - [x] Full suite: ~31 minutes → ~1.5 minutes (653 passed)
 
 ## Slice 8 — Help & internal wiki (requested by owner 2026-11-29)
