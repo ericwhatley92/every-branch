@@ -150,7 +150,13 @@
   var editForm = editor && editor.querySelector("form");
   var editorPerson = null;
   var originals = {};
-  var FIELDS = ["birth_date", "birth_place", "death_date", "death_place"];
+  var FIELDS = ["given", "middle", "surname", "nickname",
+                "birth_date", "birth_place", "death_date", "death_place"];
+  // Which "changed" flag each group of fields sets when any of them differs.
+  var GROUPS = {
+    name: ["given", "middle", "surname"], nickname: ["nickname"],
+    birth: ["birth_date", "birth_place"], death: ["death_date", "death_place"],
+  };
 
   function editorField(name) { return editor.querySelector("[data-field=" + name + "]"); }
   function resetEditor(personId) {
@@ -183,7 +189,10 @@
       .then(function (data) {
         if (personId !== editorPerson) return;  // another person was selected meanwhile
         editor.setAttribute("data-loaded", "");
+        var names = data.names || {};
         originals = {
+          given: names.given || "", middle: names.middle || "",
+          surname: names.surname || "", nickname: names.nickname || "",
           birth_date: data.birth.date, birth_place: data.birth.place,
           death_date: data.death.date, death_place: data.death.place,
         };
@@ -211,9 +220,8 @@
       evt.preventDefault();
       var body = new FormData(editForm);
       var changed = false;
-      ["birth", "death"].forEach(function (key) {
-        var differs = ["date", "place"].some(function (part) {
-          var f = key + "_" + part;
+      Object.keys(GROUPS).forEach(function (key) {
+        var differs = GROUPS[key].some(function (f) {
           return (editForm.elements[f].value || "").trim() !== (originals[f] || "");
         });
         if (differs) { body.set(key + "_changed", "1"); changed = true; }

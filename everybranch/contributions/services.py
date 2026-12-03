@@ -55,7 +55,7 @@ def _audit(actor, changeset, action, summary, **extra):
 def base_version_for(op: str, target_person=None, target_fact=None):
     if op == Op.CORRECT_FACT and target_fact is not None:
         return target_fact.row_version
-    if target_person is not None and op in (Op.ADD_FACT, Op.ADD_NAME):
+    if target_person is not None and op in (Op.ADD_FACT, Op.ADD_NAME, Op.CORRECT_NAME):
         return target_person.row_version
     return None
 

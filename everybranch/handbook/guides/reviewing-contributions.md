@@ -19,10 +19,13 @@ proposed next to what the archive says now, with the contributor's evidence.
 If the record changed after the suggestion was made, you'll see a **stale** warning: check the
 current value before approving.
 
-## Approving from the tree
+## Approving your own changes
 
-In the [family tree](/family/tree/) you can tick **Approve now** when adding a relative or
-correcting details yourself. It goes through the same checks and is recorded the same way.
+When you add or correct something yourself, in the [family tree](/family/tree/) or on any
+**Add to Our Book** form, **Approve now** is ticked for you, so it takes effect when you save.
+It goes through the same checks, is recorded the same way, and can be reversed like any other
+approval. Untick it to send the change for review instead, for example when you'd like a
+second opinion.
 
 ## Importing a GEDCOM file
 

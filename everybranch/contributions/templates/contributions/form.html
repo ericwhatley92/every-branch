@@ -64,8 +64,11 @@
     {% endfor %}
     {% for field in form.hidden_fields %}{{ field }}{% endfor %}
     {% if evidence_names %}{% include "contributions/_evidence_fields.html" %}{% endif %}
+    {% if can_approve %}
+      <label class="check"><input type="checkbox" name="approve_now" value="1"{% if approve_checked %} checked{% endif %}> Approve it now <span class="muted">(you're a family historian; untick to send it for review)</span></label>
+    {% endif %}
     <div class="button-row">
-      <button type="submit" class="button button--primary">Send for review</button>
+      <button type="submit" class="button button--primary">{% if can_approve %}Save{% else %}Send for review{% endif %}</button>
       <button type="submit" name="save_draft" value="1" class="button">Save as a draft</button>
     </div>
   </form>

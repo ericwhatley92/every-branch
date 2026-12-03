@@ -19,7 +19,8 @@ change to the tree, it's checked by a family historian first; family historians 
 If someone went by another name, such as **Nan**, **Bud** or their middle name, fill in **Goes by**
 when adding them. For someone already in the tree, use **Add to Our Book → Add another name**
 and choose **Nickname (goes by)**. The tree and their life page then show it with their name,
-e.g. *Hannah “Nan” Brennan*, and searching for “Nan” finds her.
+e.g. *Hannah “Nan” Brennan*, and searching for “Nan” finds her. You can also type it in
+**Goes by** under **Edit details** in the tree.
 
 ## Filling a gap
 
@@ -32,6 +33,14 @@ Both are searchable afterwards.
 
 If the person might already be in the archive, you'll be shown possible matches first. Choose
 **Yes, connect this person** if it's them, so we don't end up with two copies.
+
+## Correcting a name
+
+To fix a spelling or add a missing middle name, select the person in the tree and open
+**Edit details**. Their first, middle and last names and **Goes by** are at the top. For a
+title (Dr., Rev.) or a suffix (Jr., III), use **Correct the name** on their life page. Each of
+their other names (married name, nickname…) has its own **correct** link there too. The old
+version is kept in the history.
 
 ## Correcting a date or place
 

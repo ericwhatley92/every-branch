@@ -104,6 +104,24 @@ def describe_fact(fact: Fact) -> str:
     )
 
 
+NAME_PARTS = ("prefix", "given", "middle", "surname", "suffix")
+
+
+def name_text(parts: dict) -> str:
+    """A name from its parts, e.g. Dr. Hannah Ruth Brennan, Jr."""
+    text = " ".join(parts.get(k) or "" for k in NAME_PARTS[:4] if parts.get(k))
+    if parts.get("suffix"):
+        text = f"{text}, {parts['suffix']}" if text else parts["suffix"]
+    return text or "(no name)"
+
+
+def corrected_name(change: ProposedChange) -> PersonName | None:
+    """The name a CORRECT_NAME change is about (it must belong to the change's person)."""
+    return PersonName.objects.filter(
+        pk=change.payload.get("name_id"), person_id=change.target_person_id
+    ).first()
+
+
 def _bump(obj) -> None:
     obj.row_version = (obj.row_version or 0) + 1
 
@@ -207,6 +225,10 @@ def describe(change: ProposedChange) -> str:
         return (
             f"Add the {NameType(p['name_type']).label.lower()} “{name}” for {change.target_person}"
         )
+    if change.op == Op.CORRECT_NAME:
+        name = corrected_name(change)
+        kind = name.get_name_type_display().lower() if name else "name"
+        return f"Change {change.target_person}'s {kind} to “{name_text(p)}”"
     if change.op == Op.ADD_SOURCE:
         title = (p.get("evidence") or {}).get("new_source", {}).get("title", "a source")
         about = (
@@ -222,6 +244,8 @@ def describe(change: ProposedChange) -> str:
 def proposed_value(change: ProposedChange) -> str:
     if change.op in (Op.ADD_FACT, Op.CORRECT_FACT):
         return fact_summary(**_fact_fields(change.payload))
+    if change.op == Op.CORRECT_NAME:
+        return name_text(change.payload)
     return ""
 
 
@@ -234,6 +258,9 @@ def current_value(change: ProposedChange, fact_ok=None) -> str:
         if not fact_ok(fact):
             return "Not shown (restricted)"
         return f"{describe_fact(fact)} ({fact.get_confidence_display().lower()})"
+    if change.op == Op.CORRECT_NAME:
+        name = corrected_name(change)
+        return f"{name.full()} ({name.get_name_type_display().lower()})" if name else ""
     if change.op == Op.ADD_FACT and change.target_person:
         existing = [
             f
@@ -311,6 +338,14 @@ def validate(change: ProposedChange) -> list[integrity.Issue]:
     elif change.op == Op.ADD_NAME:
         if not (p.get("given") or p.get("surname")):
             issues.append(integrity.error("name", "Add the name."))
+    elif change.op == Op.CORRECT_NAME:
+        name = corrected_name(change)
+        if name is None:
+            issues.append(integrity.error("missing", "That name is no longer in the archive."))
+        elif not (p.get("given") or p.get("surname")):
+            issues.append(integrity.error("name", "Keep at least a first name or a surname."))
+        elif all((p.get(k) or "") == getattr(name, k) for k in NAME_PARTS):
+            issues.append(integrity.error("unchanged", "Nothing has changed in the name."))
     elif change.op == Op.ADD_SOURCE:
         if not (p.get("evidence") or {}).get("new_source", {}).get("title"):
             issues.append(integrity.error("title", "Give the source a title."))
@@ -532,6 +567,19 @@ def apply(change: ProposedChange, decision: Decision) -> tuple[dict, set]:
         person.save(update_fields=["row_version"])
         affected.add(person.pk)
 
+    elif change.op == Op.CORRECT_NAME:
+        person = Person.objects.select_for_update().get(pk=change.target_person_id)
+        name = PersonName.objects.select_for_update().get(pk=p["name_id"], person=person)
+        applied["name_before"] = {"id": name.pk, **{k: getattr(name, k) for k in NAME_PARTS}}
+        for key in NAME_PARTS:
+            setattr(name, key, (p.get(key) or "").strip())
+        _bump(name)
+        name.save()
+        applied.update(_cite(change, name=name))
+        _bump(person)
+        person.save(update_fields=["row_version"])
+        affected.add(person.pk)
+
     elif change.op == Op.ADD_SOURCE:
         applied.update(_cite(change, fact=change.target_fact) if change.target_fact else {})
         if not change.target_fact:
@@ -602,6 +650,15 @@ def revert(change: ProposedChange) -> set:
         if name:
             affected.add(name.person_id)
             name.delete()
+    if a.get("name_before"):  # a corrected name goes back to what it said before
+        before = dict(a["name_before"])
+        name = PersonName.objects.filter(pk=before.pop("id")).first()
+        if name:
+            for key, value in before.items():
+                setattr(name, key, value)
+            _bump(name)
+            name.save()
+            affected.add(name.person_id)
     if a.get("citation"):
         Citation.objects.filter(pk=a["citation"]).delete()
     if a.get("source"):

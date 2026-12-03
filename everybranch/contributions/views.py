@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from everybranch.core.ids import uuid_or_404
-from everybranch.genealogy.models import Fact, FactType, Person, ReviewStatus
+from everybranch.genealogy.models import Fact, FactType, NameType, Person, ReviewStatus
 from everybranch.genealogy.presenters import person_ref
 from everybranch.genealogy.views import filtered_people
 from everybranch.policy import Cap, has_cap, require_cap
@@ -23,7 +23,15 @@ from everybranch.policy.people import (
 
 from . import ops, services
 from .duplicates import possible_duplicates
-from .forms import ConnectForm, FactForm, NameForm, RelativeForm, ReviewForm, SourceForm
+from .forms import (
+    ConnectForm,
+    FactForm,
+    NameCorrectionForm,
+    NameForm,
+    RelativeForm,
+    ReviewForm,
+    SourceForm,
+)
 from .models import OPEN_STATUSES, ChangeSet, ChangeSetStatus, ChangeStatus, Op
 
 
@@ -42,20 +50,41 @@ def _privileged(request, person):
     return is_privileged_for(viewer_for(request), person)
 
 
+# A historian approving their own changes as they save them: later changes in the same batch
+# see the record already updated by earlier ones, which isn't a stale suggestion.
+OWN_BATCH = ops.Decision(acknowledge_stale=True)
+
+
+def _can_approve(request) -> bool:
+    return has_cap(request.user, Cap.REVIEW_GENEALOGY)
+
+
 def _submit(request, *, title, reason, changes, subject):
+    """Create the contribution. A family historian who leaves "Approve now" ticked (the
+    default for them) applies it straight away; it is still recorded and reversible."""
     draft = "save_draft" in request.POST
+    approve_now = not draft and bool(request.POST.get("approve_now")) and _can_approve(request)
     try:
-        changeset = services.create_changeset(
-            submitter=request.user,
-            title=title,
-            reason=reason,
-            changes=changes,
-            subject=subject,
-            draft=draft,
-        )
+        with transaction.atomic():
+            changeset = services.create_changeset(
+                submitter=request.user,
+                title=title,
+                reason=reason,
+                changes=changes,
+                subject=subject,
+                draft=draft,
+            )
+            if approve_now:
+                for change in changeset.changes.order_by("sort_order"):
+                    services.approve(change, request.user, OWN_BATCH, "Approved on saving")
     except ops.ChangeError as exc:
         messages.error(request, str(exc))
         return None
+    if approve_now:
+        messages.success(request, "Saved and approved.")
+        if subject is not None:
+            return redirect("genealogy:person", subject.pk)
+        return redirect("contributions:detail", changeset.pk)
     if draft:
         messages.success(request, "Saved as a draft. You can submit it from My Contributions.")
     else:
@@ -89,6 +118,9 @@ def _form_page(request, person, form, heading, intro, **extra):
             "heading": heading,
             "intro": intro,
             "evidence_names": EVIDENCE_NAMES if isinstance(form, EvidenceFields) else [],
+            "can_approve": _can_approve(request),
+            # Ticked by default for family historians; a re-shown form keeps their choice.
+            "approve_checked": request.method != "POST" or bool(request.POST.get("approve_now")),
             **extra,
         },
     )
@@ -353,6 +385,9 @@ def quick_edit(request, pk):
     person, viewer = _contributable_person(request, pk)
     privileged = _privileged(request, person)
     facts = {key: _preferred_fact(viewer, person, ft, privileged) for key, ft in QUICK_EDIT_EVENTS}
+    names = list(person.names.all())
+    main_name = next((n for n in names if n.is_preferred), names[0] if names else None)
+    nickname = next((n for n in names if n.name_type == NameType.NICKNAME), None)
 
     if request.method == "GET":
 
@@ -375,7 +410,14 @@ def quick_edit(request, pk):
                 "name": person_ref(person, Level.FULL).name,
                 "living": person.privacy_tier != "historical",
                 **{key: current(fact) for key, fact in facts.items()},
+                "names": {
+                    "given": main_name.given if main_name else "",
+                    "middle": main_name.middle if main_name else "",
+                    "surname": main_name.surname if main_name else "",
+                    "nickname": nickname.given if nickname else "",
+                },
                 "links": [
+                    {"label": "Correct the full name", "url": url("contributions:correct_name")},
                     {"label": "Add another life event", "url": url("contributions:suggest_fact")},
                     {"label": "Add another name", "url": url("contributions:add_name")},
                     {"label": "Add a source", "url": url("contributions:add_source")},
@@ -388,6 +430,42 @@ def quick_edit(request, pk):
 
     changes, errors = [], []
     reason = (request.POST.get("reason") or "").strip() or QUICK_EDIT_REASON
+    post = {k: (request.POST.get(k) or "").strip() for k in ("given", "middle", "surname")}
+    if request.POST.get("name_changed") == "1" and main_name is not None:
+        if not (post["given"] or post["surname"]):
+            errors.append("Name: keep at least a first name or a surname.")
+        elif any(post[k] != getattr(main_name, k) for k in post):
+            payload = {
+                "name_id": main_name.pk,
+                "prefix": main_name.prefix,
+                "suffix": main_name.suffix,
+                **post,
+            }
+            changes.append({"op": Op.CORRECT_NAME, "target_person": person, "payload": payload})
+    nick = (request.POST.get("nickname") or "").strip()
+    if request.POST.get("nickname_changed") == "1":
+        if nickname and not nick:
+            errors.append("Goes by: to remove a nickname, ask a family historian.")
+        elif nickname and nick != nickname.given:
+            changes.append(
+                {
+                    "op": Op.CORRECT_NAME,
+                    "target_person": person,
+                    "payload": {
+                        **{k: getattr(nickname, k) for k in ops.NAME_PARTS},
+                        "name_id": nickname.pk,
+                        "given": nick,
+                    },
+                }
+            )
+        elif not nickname and nick:
+            changes.append(
+                {
+                    "op": Op.ADD_NAME,
+                    "target_person": person,
+                    "payload": {"name_type": NameType.NICKNAME, "given": nick},
+                }
+            )
     for key, fact_type in QUICK_EDIT_EVENTS:
         date = (request.POST.get(f"{key}_date") or "").strip()
         place = (request.POST.get(f"{key}_place") or "").strip()
@@ -426,7 +504,7 @@ def quick_edit(request, pk):
             if approve_now:
                 for change in changeset.changes.order_by("sort_order"):
                     services.approve(
-                        change, request.user, ops.Decision(), "Approved from the family tree"
+                        change, request.user, OWN_BATCH, "Approved from the family tree"
                     )
     except ops.ChangeError as exc:
         return JsonResponse({"ok": False, "errors": [str(exc)]}, status=400)
@@ -634,6 +712,45 @@ def add_name(request, pk):
         form,
         "Add another name",
         "Maiden and married names, nicknames, or names used in other records.",
+    )
+
+
+@require_cap(Cap.CONTRIBUTE)
+def correct_name(request, pk, name_id=None):
+    """Fix a recorded name (spelling, a missing middle name…). Without ``name_id``: the
+    person's main name."""
+    person, _ = _contributable_person(request, pk)
+    names = person.names.all()
+    name = get_object_or_404(names, pk=name_id) if name_id else names.first()
+    if name is None:
+        raise Http404
+    form = NameCorrectionForm(
+        request.POST or None, name=name, user_is_privileged=_privileged(request, person)
+    )
+    if request.method == "POST" and form.is_valid():
+        response = _submit(
+            request,
+            title=f"Correction to {person}'s {name.get_name_type_display().lower()}",
+            reason=form.cleaned_data["reason"],
+            subject=person,
+            changes=[
+                {
+                    "op": Op.CORRECT_NAME,
+                    "target_person": person,
+                    "payload": form.payload(name.pk),
+                }
+            ],
+        )
+        if response:
+            return response
+    return _form_page(
+        request,
+        person,
+        form,
+        f"Correct a name: {name.full()}",
+        f"Fix the spelling, or add a missing part such as a middle name. This is "
+        f"{person}'s {name.get_name_type_display().lower()}. The old version is kept in the "
+        "history.",
     )
 
 

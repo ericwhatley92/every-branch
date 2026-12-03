@@ -19,7 +19,8 @@ def test_member_finds_a_relative_and_explores_the_tree(page: Page, seeded_site):
     page.get_by_role("button", name="Search").click()
     page.get_by_role("link", name="Margaret Brennan").click()
 
-    expect(page.get_by_role("heading", level=1)).to_have_text("Margaret “Maggie” Brennan")  # her nickname
+    # Shown with her nickname.
+    expect(page.get_by_role("heading", level=1)).to_have_text("Margaret “Maggie” Brennan")
     expect(page.get_by_text("Other records disagree")).to_be_visible()
     page.get_by_text("Evidence (2)").first.click()  # census supports, headstone contradicts
     expect(page.get_by_text("1910 U.S. Census").first).to_be_visible()
@@ -59,6 +60,20 @@ def test_tree_selects_people_in_place_and_fills_a_gap(page: Page, seeded_site):
     expect(dialog).to_be_hidden()
     expect(page.locator(".tree-node--pending")).to_contain_text("Testa Quayleford")
     assert page.evaluate("window.__marker") == 1
+
+
+def test_historian_adds_a_middle_name_from_the_tree(page: Page, seeded_site):
+    sign_in(page, seeded_site, "historian@example.test", DEV_PASSWORD)
+    page.goto(f"{seeded_site}/family/tree/?q=harold&view=ancestors")
+    page.get_by_role("link", name="Harold Whitlow").first.click()
+    page.locator("a[data-person]", has_text="Harold Whitlow").first.dispatch_event("click")
+    panel = page.locator("[data-tree-panel]")
+    panel.get_by_text("Edit details").click()
+    expect(panel.get_by_label("First name(s)")).to_have_value("Harold")
+    expect(panel.get_by_label("Approve now")).to_be_checked()  # the default for historians
+    panel.get_by_label("Middle name(s)").fill("Ernest")
+    panel.get_by_role("button", name="Save changes").click()
+    expect(page.locator("svg.tree-svg")).to_contain_text("Harold Ernest Whitlow")
 
 
 def test_children_outside_the_circle_stay_private(page: Page, seeded_site):

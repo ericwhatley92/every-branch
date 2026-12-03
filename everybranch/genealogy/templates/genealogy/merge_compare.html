@@ -9,7 +9,7 @@
       <section class="panel" aria-labelledby="who-{{ forloop.counter }}">
         <h2 id="who-{{ forloop.counter }}"><a href="{{ p.ref.url }}">{{ p.ref.name }}</a></h2>
         <p class="muted">{{ p.ref.life|default:"No dates recorded" }}{% if p.living_label %} · {{ p.living_label }}{% endif %}</p>
-        {% if p.other_names %}<p class="small">Also: {% for kind, name in p.other_names %}{{ name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+        {% if p.other_names %}<p class="small">Also: {% for kind, name, _ in p.other_names %}{{ name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
         <h3>Life events</h3>
         <ul class="dash-list small">
           {% for f in p.timeline %}<li>{{ f.label }}{% if f.date %}, {{ f.date }}{% endif %}{% if f.place %}, {{ f.place }}{% endif %}{% if f.value %} — {{ f.value }}{% endif %}{% if f.is_uncertain %} <span class="badge badge--uncertain">{{ f.confidence_label }}</span>{% endif %}</li>{% empty %}<li class="muted">None recorded</li>{% endfor %}

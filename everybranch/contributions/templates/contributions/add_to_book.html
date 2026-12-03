@@ -15,6 +15,7 @@
         <li><a class="action-card" href="{{ person.url }}#timeline"><strong>Suggest a correction</strong><span>Open their life page and choose “Suggest a correction” next to the detail.</span></a></li>
         <li><a class="action-card" href="{% url 'contributions:add_relative' person.id %}"><strong>Add a relative</strong><span>A parent, child or partner who isn't in the archive yet.</span></a></li>
         <li><a class="action-card" href="{% url 'contributions:connect' person.id %}"><strong>Suggest a relationship</strong><span>Connect them with someone already in the archive.</span></a></li>
+        <li><a class="action-card" href="{% url 'contributions:correct_name' person.id %}"><strong>Correct the name</strong><span>Fix a spelling or add a middle name</span></a></li>
         <li><a class="action-card" href="{% url 'contributions:add_name' person.id %}"><strong>Add another name</strong><span>A maiden or married name, a nickname…</span></a></li>
         <li><a class="action-card" href="{% url 'contributions:add_source' person.id %}"><strong>Add a historical source</strong><span>A certificate, census page, obituary, letter…</span></a></li>
       </ul>

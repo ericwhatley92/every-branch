@@ -80,6 +80,7 @@ class Op(models.TextChoices):
     ADD_PARENT_LINK = "add_parent_link", "Connect a parent and child"
     ADD_UNION = "add_union", "Connect partners"
     ADD_NAME = "add_name", "Add another name"
+    CORRECT_NAME = "correct_name", "Correct a name"
     ADD_SOURCE = "add_source", "Add a historical source"
 
 

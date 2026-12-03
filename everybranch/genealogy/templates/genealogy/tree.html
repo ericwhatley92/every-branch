@@ -40,6 +40,17 @@
           <form class="stack" data-person-edit-form>
             {% csrf_token %}
             <p class="muted small" data-field="editor-status">Loading…</p>
+            <fieldset data-names>
+              <legend>Name</legend>
+              <label for="pe-given" class="visually-hidden">First name(s)</label>
+              <input type="text" id="pe-given" name="given" placeholder="First name(s)" autocomplete="off">
+              <label for="pe-middle" class="visually-hidden">Middle name(s)</label>
+              <input type="text" id="pe-middle" name="middle" placeholder="Middle name(s)" autocomplete="off">
+              <label for="pe-surname" class="visually-hidden">Surname</label>
+              <input type="text" id="pe-surname" name="surname" placeholder="Surname" autocomplete="off">
+              <label for="pe-nickname" class="visually-hidden">Goes by (nickname)</label>
+              <input type="text" id="pe-nickname" name="nickname" placeholder="Goes by, e.g. “Nan”" autocomplete="off">
+            </fieldset>
             <fieldset data-event="birth">
               <legend>Born</legend>
               <label for="pe-birth-date" class="visually-hidden">Date of birth</label>
@@ -56,9 +67,9 @@
             </fieldset>
             <label for="pe-reason">How do you know? <span class="muted">(optional)</span></label>
             <input type="text" id="pe-reason" name="reason" placeholder="Headstone, a letter, family memory…">
-            {% if is_reviewer %}<label class="check"><input type="checkbox" name="approve_now" value="1"> Approve now</label>{% endif %}
+            {% if is_reviewer %}<label class="check"><input type="checkbox" name="approve_now" value="1" checked> Approve now</label>{% endif %}
             <div class="form-errors" data-field="editor-errors" hidden role="alert"></div>
-            <button type="submit" class="button button--primary">Suggest these changes</button>
+            <button type="submit" class="button button--primary">{% if is_reviewer %}Save changes{% else %}Suggest these changes{% endif %}</button>
             <p class="muted small">Changes are reviewed by a family historian; the old values are kept.</p>
           </form>
           <p class="tree-panel__heading">More to add</p>
@@ -91,7 +102,7 @@
           <div class="field"><label for="qa-died">Died</label><input type="text" id="qa-died" name="died" placeholder="e.g. 1950"></div>
         </div>
         <div class="field"><label for="qa-reason">How do you know? <span class="muted">(optional)</span></label><input type="text" id="qa-reason" name="reason" placeholder="Family memory, a document…"></div>
-        {% if is_reviewer %}<label class="check"><input type="checkbox" name="approve_now" value="1"> Approve it now (you're a family historian)</label>{% endif %}
+        {% if is_reviewer %}<label class="check"><input type="checkbox" name="approve_now" value="1" checked> Approve it now (you're a family historian)</label>{% endif %}
         <div class="form-errors" data-field="errors" hidden role="alert"></div>
         <div data-field="duplicates" hidden></div>
         <div class="button-row">

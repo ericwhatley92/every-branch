@@ -156,7 +156,7 @@ class ProfileView:
     privileged: bool
     living_label: str
     is_minor: bool
-    other_names: list[tuple[str, str]]
+    other_names: list[tuple[str, str, int]]  # (kind, name, id)
     summary: str
     biography: str
     timeline: list[FactView]
@@ -368,7 +368,9 @@ def person_profile(viewer: Viewer, person: Person) -> ProfileView | None:
     other_names = []
     if level == Level.FULL:
         other_names = [
-            (n.get_name_type_display(), n.full()) for n in person.names.all() if not n.is_preferred
+            (n.get_name_type_display(), n.full(), n.pk)
+            for n in person.names.all()
+            if not n.is_preferred
         ]
 
     return ProfileView(

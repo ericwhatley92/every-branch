@@ -328,6 +328,41 @@ class NameForm(EvidenceFields):
         return data
 
 
+class NameCorrectionForm(EvidenceFields):
+    """Fix a name that's already recorded: a spelling, a missing middle name, a title."""
+
+    prefix = forms.CharField(required=False, label="Title", help_text="e.g. Dr., Rev.")
+    given = forms.CharField(required=False, label="First name(s)")
+    middle = forms.CharField(required=False, label="Middle name(s)")
+    surname = forms.CharField(required=False, label="Surname")
+    suffix = forms.CharField(required=False, label="Suffix", help_text="e.g. Jr., III")
+    field_order = ["prefix", "given", "middle", "surname", "suffix", "reason"]
+
+    def __init__(self, *args, name=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.name = name
+        if name is not None and not self.is_bound:
+            for key in ("prefix", "given", "middle", "surname", "suffix"):
+                self.initial[key] = getattr(name, key)
+
+    def clean(self):
+        data = super().clean()
+        if not (data.get("given") or data.get("surname")):
+            raise forms.ValidationError("Keep at least a first name or a surname.")
+        if self.name is not None and all(
+            (data.get(k) or "").strip() == getattr(self.name, k)
+            for k in ("prefix", "given", "middle", "surname", "suffix")
+        ):
+            raise forms.ValidationError("Nothing has changed in the name yet.")
+        return data
+
+    def payload(self, name_id) -> dict:
+        d = self.cleaned_data
+        parts = {k: (d.get(k) or "").strip() for k in ("prefix", "given", "middle", "surname")}
+        parts["suffix"] = (d.get("suffix") or "").strip()
+        return {"name_id": name_id, **parts, "evidence": self.evidence_payload()}
+
+
 class SourceForm(forms.Form):
     fact = forms.ChoiceField(label="What does it tell us about?", required=False)
     title = forms.CharField(

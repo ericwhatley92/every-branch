@@ -13,6 +13,12 @@ urlpatterns = [
     path("family/contribute/<uuid:pk>/quick-add/", views.quick_add, name="quick_add"),
     path("family/contribute/<uuid:pk>/quick-edit/", views.quick_edit, name="quick_edit"),
     path("family/contribute/<uuid:pk>/name/", views.add_name, name="add_name"),
+    path("family/contribute/<uuid:pk>/name/fix/", views.correct_name, name="correct_name"),
+    path(
+        "family/contribute/<uuid:pk>/name/fix/<int:name_id>/",
+        views.correct_name,
+        name="correct_name",
+    ),
     path("family/contribute/<uuid:pk>/source/", views.add_source, name="add_source"),
     path("family/contributions/", views.my_contributions, name="mine"),
     path("family/contributions/<uuid:pk>/", views.detail, name="detail"),

@@ -140,7 +140,8 @@ def test_quick_add_saves_a_goes_by_name(client, family, person, user):
             "approve_now": "on",
         },
     )
-    assert Person.objects.get(display_name="Theodora Whitlow").known_as == "Theodora “Teddy” Whitlow"
+    teddy = Person.objects.get(display_name="Theodora Whitlow")
+    assert teddy.known_as == "Theodora “Teddy” Whitlow"
 
 
 def test_quick_add_dialog_has_a_goes_by_box(client, family, person, user):

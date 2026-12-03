@@ -12,12 +12,13 @@
     {% if related %}<p class="life-page__related">{{ related }} <a href="{% url 'genealogy:relationship' %}?b={{ profile.ref.id }}">How?</a></p>{% endif %}
     {% if profile.other_names %}
       <p class="life-page__aka">
-        {% for type, name in profile.other_names %}<span><span class="muted">{{ type }}:</span> {{ name }}</span>{% if not forloop.last %} · {% endif %}{% endfor %}
+        {% for type, name, name_id in profile.other_names %}<span><span class="muted">{{ type }}:</span> {{ name }}{% if can_contribute %} <a class="small" href="{% url 'contributions:correct_name' profile.ref.id name_id %}" aria-label="Correct the {{ type|lower }} {{ name }}">correct</a>{% endif %}</span>{% if not forloop.last %} · {% endif %}{% endfor %}
       </p>
     {% endif %}
     <p class="life-page__actions">
       <a class="button" href="{% url 'genealogy:tree' %}?person={{ profile.ref.id }}&amp;view=ancestors">See in the family tree</a>
-      {% if can_contribute %}<a class="button" href="{% url 'contributions:add_to_book' %}?person={{ profile.ref.id }}">Add to this life page</a>{% endif %}
+      {% if can_contribute %}<a class="button" href="{% url 'contributions:add_to_book' %}?person={{ profile.ref.id }}">Add to this life page</a>
+      <a class="button button--quiet" href="{% url 'contributions:correct_name' profile.ref.id %}">Correct the name</a>{% endif %}
     </p>
     {% if can_claim %}
       <form method="post" action="{% url 'membership:this_is_me' profile.ref.id %}" class="inline-form claim-form">{% csrf_token %}
