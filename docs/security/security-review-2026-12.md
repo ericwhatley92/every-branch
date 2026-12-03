@@ -61,7 +61,7 @@ No high-severity issues. The defences that matter most were already in place:
 | 12 | Low | Photo tags and the "where" field saved raw form data into fixed-length columns. | **Fixed.** Limits and one-line folding. |
 | 13 | Low | Sign-in lockout counts username and IP together, so rotating IPs or password spraying aren't slowed. | **Open (decision).** Adding username-only lockout would let anyone lock a member out, so it's a trade-off. A per-IP limit with a higher threshold is the likely choice. |
 | 14 | Low | Processing one very large photo (up to 60 MP) can use about 0.8 GB of memory. | **Accepted for now.** Phone photos of 48 MP and more are common. Revisit if uploads cause memory errors. |
-| 15 | Info | Sessions last 14 days with no idle timeout. Admin actions don't ask for the password again. | **Open (decision).** See the SRG items V-206414 and V-206415. |
+| 15 | Info | Sessions last 14 days with no idle timeout. Admin actions don't ask for the password again. | **Accepted** (owner decision, 3 December 2026): 14-day sessions are kept for convenience, since suspension ends a member's sessions at once. Recorded against SRG items V-206414 and V-206415. |
 | 16 | Info | No multi-factor authentication for administrators. | **Open** (in the backlog). |
 | 17 | Info | No alerts on lockouts, errors or logging failure; Vercel request logs aren't kept long. | **Open.** An email to administrators on lockouts and new error reports would cover most of it. |
 | 18 | Info | An invitation without an email lets the joiner register any address, unverified. A "this is me" request isn't checked against the person's privacy tier. | **Accepted.** An administrator still approves the account link. |
