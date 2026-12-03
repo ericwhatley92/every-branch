@@ -220,3 +220,7 @@
   .world__item { grid-template-columns: 5rem 1fr; }
   .world__age { grid-column: 2; text-align: left; }
 }
+
+/* Partners beside a person: a lighter box joined by a short double line. */
+.tree-node--partner rect { fill: var(--paper-deep); }
+.tree-edge--partner { stroke-width: 4; stroke-dasharray: none; }

@@ -14,9 +14,14 @@ life page) or asks you to find someone.
 - **Whole tree** switches between everything and the area around the person in the middle.
 - **Ancestors & descendants** (the usual view) shows parents and grandparents above the
   person, their brothers and sisters beside them, and children and grandchildren below.
-  **Ancestors** goes further back only; **Descendants** further down only. **Immediate family**
-  lists parents, partners, children and brothers and sisters, with buttons to add a parent,
-  child or partner.
+  **Aunts, uncles & cousins** starts from each grandparent and shows their children (parents,
+  aunts and uncles) and grandchildren (you, your brothers and sisters, and your cousins), one
+  side of the family after the other. **Ancestors** goes further back only; **Descendants**
+  further down only. **Immediate family** lists parents, partners, children and brothers and
+  sisters, with buttons to add a parent, child or partner.
+- **Partners** (husbands, wives, partners, and a parent's later partner) have their own boxes
+  beside the person, joined by a short line, so you can select them like anyone else. Turn
+  them off under **Change** with **Show partners**.
 - Dashed **+ Add a parent** and **+ Add a child** boxes show where you can add someone. To hide
   them, open **Change** and untick **Show “+ Add” boxes** (remembered until you sign out).
 - Choose how many **Generations** to show. A small ▲ or ▼ on a box means the tree continues

@@ -126,14 +126,29 @@
       edit.setAttribute("data-name", a.getAttribute("data-name"));
     }
     resetEditor(a.getAttribute("data-edit") === "1" ? id : null);
+    var before = treeBoxes();
     panel.hidden = false;
     page.classList.add("has-panel");
-    panel.focus();
+    keepTreePlace(before);
+    panel.focus({ preventScroll: true });  // scrolling here would move the box being clicked
+  }
+  // Opening or closing the panel changes the diagram's width; keep boxes where they are.
+  // The browser's own scroll anchoring would fight this, so the tree page does it itself.
+  document.documentElement.style.overflowAnchor = "none";
+  function treeBoxes() {
+    return Array.prototype.map.call(section.querySelectorAll("svg"), function (svg) {
+      return { svg: svg, box: svg.getBoundingClientRect() };
+    });
+  }
+  function keepTreePlace(before) {
+    before.forEach(function (b) { if (b.svg.keepPlace) b.svg.keepPlace(b.box); });
   }
   function closePanel() {
     if (!panel || panel.hidden) return;
+    var before = treeBoxes();
     panel.hidden = true;
     page.classList.remove("has-panel");
+    keepTreePlace(before);
     if (selected) {
       selected.classList.remove("is-selected");
       var link = selected.querySelector("a[data-person]");
@@ -471,6 +486,43 @@
     if (view.h > base.h) view.y = base.y - (view.h - base.h) / 2;
     var start = Object.assign({}, view);
     function apply() { svg.setAttribute("viewBox", [view.x, view.y, view.w, view.h].join(" ")); }
+    // When the diagram changes size or moves (the side panel opening narrows it, and text above
+    // it may wrap onto more lines), keep every box where it was on screen: same zoom, same
+    // place under the pointer. Otherwise a selected box jumps away and double-clicking it
+    // misses. ``before``: the diagram's box just before the panel code changed the layout.
+    var shown = svg.getBoundingClientRect();
+    svg.keepPlace = function (before) {
+      var prev = before || shown;
+      var now = svg.getBoundingClientRect();
+      if (!now.width) return;
+      if (!prev.width) { shown = now; return; }  // first real layout
+      var dx = before ? now.left - before.left : 0;
+      var dy = before ? now.top - before.top : 0;
+      var resized = Math.abs(now.width - prev.width) >= 1 || Math.abs(now.height - prev.height) >= 1;
+      if (!resized && Math.abs(dx) < 1 && Math.abs(dy) < 1) { shown = now; return; }
+      // The browser fits the viewBox into the old box, centred: work out that mapping...
+      var scale = Math.min(prev.width / view.w, prev.height / view.h);
+      var offX = (prev.width - view.w * scale) / 2;
+      var offY = (prev.height - view.h * scale) / 2;
+      // ...and choose a viewBox that gives the same mapping in the new box.
+      view = {
+        x: view.x - offX / scale + dx / scale,
+        y: view.y - offY / scale,
+        w: now.width / scale,
+        h: now.height / scale,
+      };
+      if (Math.abs(dy) >= 1) {
+        // Scroll the page back by however far the diagram moved down; whatever scrolling
+        // can't take up (at the bottom of the page) is made up inside the diagram.
+        var y0 = window.scrollY;
+        window.scrollBy(0, dy);
+        view.y += (dy - (window.scrollY - y0)) / scale;
+      }
+      apply();
+      shown = svg.getBoundingClientRect();
+    };
+    if (window.ResizeObserver) new ResizeObserver(function () { svg.keepPlace(); }).observe(svg);
+    window.addEventListener("resize", function () { svg.keepPlace(); });
     function zoom(factor, cx, cy) {
       var nw = Math.min(Math.max(view.w * factor, 150), base.w * 4);
       var s = nw / view.w;

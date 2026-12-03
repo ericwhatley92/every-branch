@@ -128,3 +128,20 @@ def test_add_parent_dialog_shows_only_what_is_needed(page: Page, seeded_site):
     dialog.get_by_role("button", name="Connect").click()
     expect(dialog).to_be_hidden()
     assert ParentChild.objects.filter(parent=partner, child=kid).exists()
+
+
+def test_selecting_a_person_does_not_move_the_tree(page: Page, seeded_site):
+    """The side panel narrows the diagram; boxes must stay under the pointer, or a
+    double-click lands on the wrong spot."""
+    page.set_viewport_size({"width": 1600, "height": 1000})
+    sign_in(page, seeded_site, "historian@example.test", DEV_PASSWORD)
+    page.goto(f"{seeded_site}/family/tree/?q=harold")
+    page.get_by_role("link", name="Harold Whitlow").first.click()
+    box = page.locator(".tree-node--focal a[data-person]")  # always in view
+    box.scroll_into_view_if_needed()
+    before = box.bounding_box()
+    box.click()
+    expect(page.locator("[data-tree-panel]")).to_be_visible()
+    after = box.bounding_box()
+    assert abs(after["x"] - before["x"]) < 2 and abs(after["y"] - before["y"]) < 2
+    assert abs(after["width"] - before["width"]) < 2

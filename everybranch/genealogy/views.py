@@ -21,9 +21,10 @@ from .presenters import person_profile, person_ref
 from .tree import ANCESTOR_GENERATIONS, DESCENDANT_GENERATIONS, build_tree
 
 LEVELS = {level.name: level for level in Level}  # templates would call the enum class
-VIEWS = ("hourglass", "family", "ancestors", "descendants")
+VIEWS = ("hourglass", "cousins", "family", "ancestors", "descendants")
 VIEW_LABELS = {
     "hourglass": "Ancestors & descendants",
+    "cousins": "Aunts, uncles & cousins",
     "family": "Immediate family",
     "ancestors": "Ancestors",
     "descendants": "Descendants",
@@ -199,13 +200,23 @@ def tree(request):
     if request.GET.get("add_boxes") in ("0", "1"):
         request.session["tree_add_boxes"] = request.GET["add_boxes"] == "1"
     add_boxes = request.session.get("tree_add_boxes", True)
+    if request.GET.get("partners") in ("0", "1"):
+        request.session["tree_partners"] = request.GET["partners"] == "1"
+    show_partners = request.session.get("tree_partners", True)
     certain_only = request.GET.get("certain_only") == "1"
     as_list = request.GET.get("format") == "list"
     editable = has_cap(request.user, Cap.CONTRIBUTE)
     tree_data = None
     if focal is not None and view != "family":
         tree_data = build_tree(
-            viewer, focal, view, generations, certain_only, editable=editable, gaps=add_boxes
+            viewer,
+            focal,
+            view,
+            generations,
+            certain_only,
+            editable=editable,
+            gaps=add_boxes,
+            partners=show_partners,
         )
     search_results = []
     if q := (request.GET.get("q") or "").strip():
@@ -230,6 +241,7 @@ def tree(request):
             "views": [(value, VIEW_LABELS[value]) for value in VIEWS],
             "view_label": VIEW_LABELS[view],
             "add_boxes": add_boxes,
+            "show_partners": show_partners,
             "generation_choices": list(allowed),
             "generations": tree_data.generations if tree_data else generations,
             "certain_only": certain_only,

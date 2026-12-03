@@ -147,14 +147,72 @@ def test_hourglass_list_view_has_ancestors_siblings_and_descendants(as_user, fam
     assert "Owen" in page
 
 
-@pytest.mark.parametrize("view", ["hourglass", "ancestors", "descendants"])
-def test_no_two_boxes_overlap(family, viewer, person, view):
+@pytest.mark.parametrize("view", ["hourglass", "ancestors", "descendants", "cousins"])
+@pytest.mark.parametrize("who", ["Harold Whitlow", "Lily Whitlow"])
+def test_no_two_boxes_overlap(family, viewer, person, view, who):
     from everybranch.genealogy.tree import BOX_W, build_tree
 
     v = viewer("historian@example.test")
-    tree = build_tree(v, person("Harold Whitlow"), view, 3, editable=True)
+    tree = build_tree(v, person(who), view, 3, editable=True)
     spots = [(round(n.x), round(n.y)) for n in tree.nodes]
     assert len(spots) == len(set(spots))
     for row in {y for _, y in spots}:
         xs = sorted(x for x, y in spots if y == row)
         assert all(b - a >= BOX_W for a, b in zip(xs, xs[1:], strict=False))
+
+
+# --- partners and the aunts, uncles & cousins view ----------------------------------------
+def test_partners_get_their_own_boxes_and_can_be_switched_off(family, viewer, person):
+    from everybranch.genealogy.models import Union
+    from everybranch.genealogy.tree import build_tree
+
+    harold = person("Harold Whitlow")
+    spouses = {
+        str(u.partner_b_id if u.partner_a_id == harold.pk else u.partner_a_id)
+        for u in Union.objects.filter(partner_a=harold) | Union.objects.filter(partner_b=harold)
+    }
+    v = viewer("historian@example.test")
+    tree = build_tree(v, harold, "hourglass", 2, editable=True)
+    boxes = [n for n in tree.nodes if n.is_partner]
+    assert spouses <= {n.ref.id for n in boxes}
+    assert all(n.can_edit for n in boxes)  # selectable and editable like anyone else
+    assert any(e.get("partner") for e in tree.edges)
+    off = build_tree(v, harold, "hourglass", 2, editable=True, partners=False)
+    assert not any(n.is_partner for n in off.nodes)
+
+
+def test_a_parents_other_partner_appears_in_the_ancestors(family, viewer, person):
+    """A step-parent (a parent's partner who isn't this person's parent) gets a box."""
+    from everybranch.genealogy.models import ParentChild, Person, PersonName, Union
+    from everybranch.genealogy.tree import build_tree
+
+    lily = person("Lily Whitlow")
+    parent = ParentChild.objects.filter(child=lily).select_related("parent").first().parent
+    step = Person.objects.create(living_status="deceased", display_name="Opal Stepford")
+    PersonName.objects.create(person=step, given="Opal", surname="Stepford", is_preferred=True)
+    Union.objects.create(partner_a=parent, partner_b=step)
+    tree = build_tree(viewer("historian@example.test"), lily, "ancestors", 2, editable=True)
+    assert any(n.is_partner and n.ref.id == str(step.pk) for n in tree.nodes)
+
+
+def test_cousins_view_shows_aunts_uncles_and_cousins(family, viewer, person, as_user):
+    from everybranch.genealogy import graph
+    from everybranch.genealogy.tree import build_tree
+
+    lily = person("Lily Whitlow")
+    tree = build_tree(viewer("historian@example.test"), lily, "cousins", 3, editable=True)
+    shown = {n.ref.id for n in tree.nodes if n.ref}
+    assert tree.nodes[0].ref.id == str(lily.pk)  # the focal person comes first
+    parents = [lk.parent_id for lk in graph.parent_links([lily.pk])]
+    grandparents = [lk.parent_id for lk in graph.parent_links(parents)]
+    aunts_uncles = {lk.child_id for lk in graph.child_links(grandparents)} - set(parents)
+    cousins = {lk.child_id for lk in graph.child_links(aunts_uncles)}
+    assert {str(p) for p in parents} <= shown
+    assert {str(p) for p in aunts_uncles | cousins} <= shown
+    # Each side is labelled in the list version.
+    page = (
+        as_user("historian@example.test")
+        .get(f"{TREE}?person={lily.pk}&view=cousins&format=list")
+        .content.decode()
+    )
+    assert "'s family</h2>" in page

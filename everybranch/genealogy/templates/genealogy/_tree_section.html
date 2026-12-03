@@ -24,6 +24,7 @@
     </div>
     <label class="check"><input type="checkbox" name="certain_only" value="1"{% if certain_only %} checked{% endif %}> Hide unverified relationships</label>
     <label class="check"><input type="checkbox" name="format" value="list"{% if as_list %} checked{% endif %}> Show as a list</label>
+    <input type="hidden" name="partners" value="0"><label class="check"><input type="checkbox" name="partners" value="1"{% if show_partners %} checked{% endif %}> Show partners</label>
     {% if editable %}<input type="hidden" name="add_boxes" value="0"><label class="check"><input type="checkbox" name="add_boxes" value="1"{% if add_boxes %} checked{% endif %}> Show “+ Add” boxes</label>{% endif %}
   {% endif %}
   <button type="submit" class="button">Update</button>
@@ -87,7 +88,12 @@
   </section>
 {% elif as_list %}
   <section aria-label="Family tree as a list">
-    {% if tree.up_root %}
+    {% if tree.family_roots %}
+      {% for root in tree.family_roots %}
+        <h2>{{ root.ref.name }}'s family</h2>
+        <ul class="tree-list">{% with node=root %}{% include "genealogy/_tree_list.html" %}{% endwith %}</ul>
+      {% endfor %}
+    {% elif tree.up_root %}
       <h2>Ancestors</h2>
       <ul class="tree-list">{% with node=tree.up_root %}{% include "genealogy/_tree_list.html" %}{% endwith %}</ul>
       {% if tree.siblings %}
@@ -96,7 +102,7 @@
       {% endif %}
       <h2>Descendants</h2>
     {% endif %}
-    <ul class="tree-list">{% with node=tree.root %}{% include "genealogy/_tree_list.html" %}{% endwith %}</ul>
+    {% if not tree.family_roots %}<ul class="tree-list">{% with node=tree.root %}{% include "genealogy/_tree_list.html" %}{% endwith %}</ul>{% endif %}
   </section>
 {% else %}
   <section class="tree-viewport" data-tree data-view="{{ view }}" data-generations="{{ generations }}" data-certain="{% if certain_only %}1{% endif %}" aria-label="Family tree diagram">
@@ -113,7 +119,7 @@
     {% if editable and tree.gaps %}<p class="tree-hint">Click a dashed “+” box to add a parent or child. You can hide these boxes under “Change” above.</p>{% endif %}
     <svg class="tree-svg" viewBox="0 0 {{ tree.width|floatformat:0 }} {{ tree.height|floatformat:0 }}" width="{{ tree.width|floatformat:0 }}" height="{{ tree.height|floatformat:0 }}" role="group" aria-label="{{ view|title }} of {{ focal.ref.name }}. Select a person for options.">
       {% for edge in tree.edges %}
-        <path class="tree-edge{% if edge.uncertain %} tree-edge--uncertain{% endif %}{% if edge.kind %} tree-edge--nonbio{% endif %}{% if edge.ghost %} tree-edge--ghost{% endif %}" d="{{ edge.d }}"/>
+        <path class="tree-edge{% if edge.partner %} tree-edge--partner{% endif %}{% if edge.uncertain %} tree-edge--uncertain{% endif %}{% if edge.kind %} tree-edge--nonbio{% endif %}{% if edge.ghost %} tree-edge--ghost{% endif %}" d="{{ edge.d }}"/>
       {% endfor %}
       {% for node in tree.nodes %}
         {% if node.kind == "gap" %}
@@ -132,11 +138,11 @@
             </a>
           </g>
         {% else %}
-          <g class="tree-node{% if node.ref.is_placeholder %} tree-node--private{% endif %}{% if node.duplicate_of %} tree-node--duplicate{% endif %}{% if forloop.first %} tree-node--focal{% endif %}" transform="translate({{ node.x|floatformat:0 }},{{ node.y|floatformat:0 }})">
+          <g class="tree-node{% if node.ref.is_placeholder %} tree-node--private{% endif %}{% if node.duplicate_of %} tree-node--duplicate{% endif %}{% if node.is_partner %} tree-node--partner{% endif %}{% if forloop.first %} tree-node--focal{% endif %}" transform="translate({{ node.x|floatformat:0 }},{{ node.y|floatformat:0 }})">
             {% if node.ref.url %}<a href="?person={{ node.ref.id }}&amp;view={{ view }}&amp;generations={{ generations }}{% if certain_only %}&amp;certain_only=1{% endif %}" data-person="{{ node.ref.id }}" data-name="{{ node.ref.name }}" data-life="{{ node.ref.life }}" data-url="{{ node.ref.url }}" data-edit="{% if node.can_edit %}1{% endif %}" aria-label="{{ node.ref.name }}, {{ node.ref.life }}{% if node.edge_uncertain %}, unverified relationship{% endif %}">{% endif %}
               <rect width="{{ tree.box_w }}" height="{{ tree.box_h }}" rx="8"/>
               <text x="12" y="27" class="tree-node__name">{{ node.ref.shown|truncatechars:24 }}</text>
-              <text x="12" y="50" class="tree-node__life">{% if node.duplicate_of %}Also shown elsewhere{% elif node.partners %}&amp; {{ node.partners.0.name|truncatechars:17 }}{% if node.partners|length > 1 %} +{{ node.partners|length|add:-1 }}{% endif %}{% else %}{{ node.ref.life }}{% endif %}{% if node.edge_label %} · {{ node.edge_label }}{% endif %}</text>
+              <text x="12" y="50" class="tree-node__life">{% if node.duplicate_of %}Also shown elsewhere{% elif node.partners and not tree.partners_shown %}&amp; {{ node.partners.0.name|truncatechars:17 }}{% if node.partners|length > 1 %} +{{ node.partners|length|add:-1 }}{% endif %}{% else %}{{ node.ref.life }}{% endif %}{% if node.edge_label %} · {{ node.edge_label }}{% endif %}</text>
             {% if node.ref.url %}</a>{% endif %}
             {% if node.has_more %}<a href="?person={{ node.ref.id }}&amp;view={{ view }}&amp;generations={{ generations }}" data-tree-link aria-label="Continue the tree from {{ node.ref.name }}"><text x="{{ tree.box_w|add:-18 }}" y="{% if node.more_up %}16{% else %}{{ tree.box_h|add:-6 }}{% endif %}" class="tree-node__more">{% if view == "ancestors" %}▲{% else %}▼{% endif %}</text></a>{% endif %}
           </g>
