@@ -15,6 +15,13 @@ html.is-updating #main { opacity: 0.65; cursor: progress; transition: opacity 0.
 .side-nav a:hover { background: var(--paper-deep); }
 .side-nav a[aria-current="page"] { background: var(--forest-tint); color: var(--forest-deep); font-weight: 700; box-shadow: inset 3px 0 0 var(--forest); }
 .side-nav__switch { margin: 0.75rem 0.6rem 0.2rem; font-size: 0.9rem; }
+/* "Invite a Relative": the one action every member can take, so it sits on top as a button. */
+.side-nav a.side-nav__cta { margin: 0 0.1rem 0.75rem; padding: 0.55rem 0.75rem; text-align: center; font-weight: 700; background: var(--forest); color: #fff; border-radius: var(--radius); }
+.side-nav a.side-nav__cta::before { content: "+ "; }
+.side-nav a.side-nav__cta:hover, .side-nav a.side-nav__cta[aria-current="page"] { background: var(--forest-deep); color: #fff; box-shadow: none; }
+.invite-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; border-left: 4px solid var(--forest); }
+.invite-banner h2 { margin: 0 0 0.25rem; }
+.invite-banner p { margin: 0; }
 .area-editorial .side-nav nav { border-top: 3px solid var(--gold); }
 .area-member .side-nav nav { border-top: 3px solid var(--forest); }
 
@@ -28,6 +35,7 @@ html.is-updating #main { opacity: 0.65; cursor: progress; transition: opacity 0.
   .side-nav[open] .side-nav__toggle::after { content: "▴"; }
   .side-nav nav { border-top-left-radius: 0; border-top-right-radius: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.4rem 1rem; }
   .side-nav__group + .side-nav__group { margin-top: 0; padding-top: 0; border-top: none; }
+  .side-nav a.side-nav__cta { grid-column: 1 / -1; margin-bottom: 0.25rem; }
 }
 
 @media print { .side-nav { display: none; } .has-sidebar .page { display: block; } }

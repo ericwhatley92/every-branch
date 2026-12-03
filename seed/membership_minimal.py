@@ -62,7 +62,9 @@ def build(users: dict) -> None:
     )
     services.revoke_invitation(revoked, admin)
 
-    # A member invited her brother; he accepted and is waiting for approval.
+    # A member invited her brother; he accepted and is waiting for approval. (Member invitations
+    # normally let people straight in; approval is on just for this example of the other rule.)
+    SiteSettings.objects.update_or_create(pk=1, defaults={"member_invites_need_approval": True})
     sponsored, token = services.create_invitation(
         inviter=priya, name="Jamie Lindqvist", relationship="my brother", circles=[whitlow]
     )
@@ -70,6 +72,7 @@ def build(users: dict) -> None:
         token, display_name="Jamie Lindqvist", email="pending@example.test", password=DEV_PASSWORD
     )
     User.objects.filter(pk=jamie.pk).update(is_dev_seed=True)
+    SiteSettings.objects.filter(pk=1).update(member_invites_need_approval=False)
 
     # Someone says a life page is theirs.
     LinkRequest.objects.create(

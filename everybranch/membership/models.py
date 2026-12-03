@@ -33,7 +33,7 @@ class SiteSettings(models.Model):
         default=14, help_text="How long invitation links keep working"
     )
     member_invites_need_approval = models.BooleanField(
-        default=True,
+        default=False,
         help_text="When a member invites someone, an administrator or circle steward approves "
         "the new account before it can be used.",
     )

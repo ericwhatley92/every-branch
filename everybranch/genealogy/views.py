@@ -142,9 +142,20 @@ def person_detail(request, pk):
             "can_contribute": can_contribute,
             "scrapbook": _scrapbook_for(viewer, person),
             "can_claim": profile.level >= Level.BASIC and _can_claim(request, person),
+            "can_invite": _invite_name(profile, person),
             "related": _relationship_to_viewer(viewer, person),
         },
     )
+
+
+def _invite_name(profile, person) -> str:
+    """The first name to use in "Invite … to join", or "" when they can't be invited by name
+    (children, the dead, people with an account, or people this viewer barely sees)."""
+    from everybranch.membership.services import can_be_invited
+
+    if profile.level < Level.BASIC or not can_be_invited(person):
+        return ""
+    return profile.ref.name.split()[0] if profile.ref.name else ""
 
 
 def _can_claim(request, person) -> bool:

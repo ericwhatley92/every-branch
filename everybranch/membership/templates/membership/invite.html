@@ -3,11 +3,13 @@
 {% block title %}Invite a relative{% endblock %}
 {% block content %}
   <p class="eyebrow">Invite a Relative</p>
-  <h1>Invite someone to our family book</h1>
+  <h1>{% if person %}Invite {{ form.name.value }} to our family book{% else %}Invite someone to our family book{% endif %}</h1>
   {% help_link "inviting-and-printing" %}
-  <p class="lede">You'll get a link and a short message you can paste into a text, email or chat.{% if settings.member_invites_need_approval %} A family administrator or circle steward confirms new accounts before they can sign in.{% endif %}</p>
+  <p class="lede">The more of us who join, the more stories, photos and names we save. Anyone in the family can invite anyone else: you'll get a link and a friendly message to paste into a text, email or chat.</p>
+  <p class="muted">{% if settings.member_invites_need_approval %}A family administrator or circle steward confirms new accounts before they can sign in.{% else %}They can join as soon as they open the link.{% endif %}{% if person %} Once they've joined, an administrator links their account to their life page.{% endif %}</p>
   <form method="post" novalidate class="stack contribution-form">
     {% csrf_token %}
+    {% if person %}<input type="hidden" name="person" value="{{ person.pk }}">{% endif %}
     {% if form.non_field_errors %}<div class="form-errors" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
     {% include "partials/form_field.html" with field=form.name %}
     {% include "partials/form_field.html" with field=form.relationship %}
@@ -15,7 +17,7 @@
     {% if form.circles.field.queryset %}
       <div class="field"><span class="field__label">{{ form.circles.label }}</span>{{ form.circles }}</div>
     {% endif %}
-    <button type="submit" class="button button--primary">Create invitation</button>
+    <button type="submit" class="button button--primary">Get my invitation link</button>
   </form>
 
   {% if invitations %}

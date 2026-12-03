@@ -94,9 +94,28 @@ def join(request, token):
 
 
 # --- members inviting relatives -------------------------------------------------------------------
-@require_cap(Cap.CONTRIBUTE)
+def invitable_person(request, person_id) -> Person | None:
+    """A living adult the member can see, with no account yet: they can be invited by name from
+    their life page. Anything else (unknown, hidden, a child, already linked) is ignored."""
+    if not is_uuid(person_id):
+        return None
+    person = Person.objects.filter(pk=person_id, merged_into__isnull=True).first()
+    if (
+        person is None
+        or not services.can_be_invited(person)
+        or access_level(viewer_for(request), person) < Level.BASIC
+    ):
+        return None
+    return person
+
+
+@require_cap(Cap.VIEW_ARCHIVE)  # inviting is open to every member
 def invite(request):
-    form = MemberInviteForm(request.POST or None, user=request.user)
+    person = invitable_person(request, request.POST.get("person") or request.GET.get("person"))
+    initial = {}
+    if person is not None:
+        initial["name"] = person_ref(person, access_level(viewer_for(request), person)).name
+    form = MemberInviteForm(request.POST or None, user=request.user, initial=initial)
     if request.method == "POST" and form.is_valid():
         d = form.cleaned_data
         try:
@@ -106,6 +125,7 @@ def invite(request):
                 email=d["email"],
                 relationship=d["relationship"],
                 circles=list(d["circles"]),
+                person=person,
             )
         except services.MembershipError as exc:
             form.add_error(None, str(exc))
@@ -124,12 +144,12 @@ def invite(request):
     return render(
         request,
         "membership/invite.html",
-        {"form": form, "invitations": mine, "settings": SiteSettings.load()},
+        {"form": form, "invitations": mine, "settings": SiteSettings.load(), "person": person},
     )
 
 
 @require_POST
-@require_cap(Cap.CONTRIBUTE)
+@require_cap(Cap.VIEW_ARCHIVE)
 def invitation_action(request, pk, action):
     inv = get_object_or_404(Invitation, pk=pk)
     try:

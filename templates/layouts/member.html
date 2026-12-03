@@ -3,6 +3,6 @@
 {% block area_nav %}
   {% if nav.member %}
     {% if nav.editorial %}{% url 'home:editors_desk' as desk_url %}{% endif %}
-    {% include "partials/side_nav.html" with title="Our family" groups=nav.member_groups switch_url=desk_url switch_label="Go to the Editor's Desk →" %}
+    {% include "partials/side_nav.html" with title="Our family" groups=nav.member_groups cta=nav.member_cta switch_url=desk_url switch_label="Go to the Editor's Desk →" %}
   {% endif %}
 {% endblock %}

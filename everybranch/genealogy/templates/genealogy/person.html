@@ -20,6 +20,10 @@
       {% if can_contribute %}<a class="button" href="{% url 'contributions:add_to_book' %}?person={{ profile.ref.id }}">Add to this life page</a>
       <a class="button button--quiet" href="{% url 'contributions:correct_name' profile.ref.id %}">Correct the name</a>{% endif %}
     </p>
+    {% if can_invite %}
+      <p class="life-page__invite" data-invite-person>Is {{ can_invite }} in the family book yet?
+        <a href="{% url 'membership:invite' %}?person={{ profile.ref.id }}">Invite {{ can_invite }} to join</a></p>
+    {% endif %}
     {% if can_claim %}
       <form method="post" action="{% url 'membership:this_is_me' profile.ref.id %}" class="inline-form claim-form">{% csrf_token %}
         <button type="submit" class="button button--quiet">This is me</button>

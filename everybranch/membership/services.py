@@ -195,7 +195,7 @@ def create_invitation(
     message="",
 ) -> tuple[Invitation, str]:
     is_admin = has_cap(inviter, Cap.MANAGE_MEMBERS)
-    if not is_admin and not has_cap(inviter, Cap.CONTRIBUTE):
+    if not is_admin and not has_cap(inviter, Cap.VIEW_ARCHIVE):  # any member may invite
         raise PermissionDenied
     conf = SiteSettings.load()
     email = (email or "").strip().lower()
@@ -309,7 +309,12 @@ def accept_invitation(token: str, *, display_name: str, email: str, password: st
     for circle in inv.circles.all():
         CircleMembership.objects.get_or_create(circle=circle, user=user)
     if inv.person and not AccountLink.objects.filter(person=inv.person).exists():
-        AccountLink.objects.create(user=user, person=inv.person, approved_by=inv.invited_by)
+        if inv.kind == Invitation.Kind.ADMIN:
+            AccountLink.objects.create(user=user, person=inv.person, approved_by=inv.invited_by)
+        else:
+            # Being linked to a life page widens what an account sees, so a member's
+            # invitation only asks for it; an administrator confirms, as with "This is me".
+            request_link(user, inv.person, f"Invited by {inv.invited_by.display_name}")
     if needs_approval:
         set_status(
             user,
@@ -392,6 +397,16 @@ def change_status(user: User, status: str, admin, reason: str = "") -> None:
 
 # --- account ↔ person links --------------------------------------------------------------------
 @transaction.atomic
+def can_be_invited(person: Person) -> bool:
+    """Living adults with no account yet. Children and the dead aren't invited by name."""
+    from everybranch.genealogy.models import PrivacyTier
+
+    return (
+        person.privacy_tier == PrivacyTier.LIVING_ADULT
+        and not AccountLink.objects.filter(person=person).exists()
+    )
+
+
 def request_link(user: User, person: Person, note: str = "") -> LinkRequest:
     if AccountLink.objects.filter(user=user).exists():
         raise MembershipError("Your account is already linked to a life page.")

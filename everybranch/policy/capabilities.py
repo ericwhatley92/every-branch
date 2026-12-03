@@ -61,9 +61,9 @@ ROLE_DESCRIPTIONS: dict[str, str] = {
 # fails if a capability is added without one, so the help can't drift from the code.
 CAP_DESCRIPTIONS: dict[Cap, str] = {
     Cap.VIEW_ARCHIVE: "Explore the family tree, life pages, photos, stories and recipes "
-    "(each person shown at the level their privacy allows)",
+    "(each person shown at the level their privacy allows), and invite relatives to join",
     Cap.CONTRIBUTE: "Suggest additions and corrections, add relatives, share photos, stories "
-    "and recipes, comment, and invite relatives",
+    "and recipes, and comment",
     Cap.REVIEW_GENEALOGY: "Review suggested changes to the family tree, approve or decline "
     "them, record how certain they are, and manage branches",
     Cap.VIEW_GENEALOGY_AUDIT: "See the history of changes to the family tree",

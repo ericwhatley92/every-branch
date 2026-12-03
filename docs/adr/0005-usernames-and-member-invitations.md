@@ -22,6 +22,8 @@ Delivered in slice 4 alongside the administrator invitation flow.
 - The invitation can name the circle(s) to join and the Person record the relative is (pre-linking their account, subject to approval).
 - Rate limits: a member can have a limited number of open invitations (default 10). All invitation events are audited.
 
+**Amended 2026-12-03 (owner decision: "open to everyone right now").** The default is now that member invitations **activate immediately**, and inviting needs only `archive.view`, so every active account can invite. Approval stays available as the *member invitations need approval* setting. Because member invitations no longer pass through an administrator, naming a Person on one no longer pre-links the account. Instead, accepting it files a "this is me" link request for an administrator to confirm, since a link widens what the account can see. Inviting is featured as a button at the top of the member menu, a dashboard banner, and "Invite … to join" on the life pages of living, unlinked adults.
+
 ## Consequences
 
 - Adds `username` to the user model now (slice 1 era), and invitation/sponsorship models in slice 4.

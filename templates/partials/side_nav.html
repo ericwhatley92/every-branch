@@ -2,6 +2,9 @@
 <details class="side-nav" open data-side-nav data-collapse-narrow>
   <summary class="side-nav__toggle">{{ title }} menu</summary>
   <nav aria-label="{{ title }}">
+    {% for item in cta %}
+      <a class="side-nav__cta" href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a>
+    {% endfor %}
     {% for group in groups %}
       <div class="side-nav__group">
         {% if group.label %}<p class="side-nav__heading">{{ group.label }}</p>{% endif %}

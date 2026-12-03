@@ -23,6 +23,7 @@ class NavEntry:
     signed_in: bool = False
     anonymous_only: bool = False
     group: str = ""
+    cta: bool = False  # shown as a button at the top of the menu, not in its group
 
 
 PUBLIC = [
@@ -47,7 +48,7 @@ MEMBER = [
     NavEntry("Articles", "publishing:articles", ARCHIVE, group="Scrapbook"),
     NavEntry("Add to Our Book", "contributions:add_to_book", CONTRIBUTE, group="Contribute"),
     NavEntry("My Contributions", "contributions:mine", CONTRIBUTE, group="Contribute"),
-    NavEntry("Invite a Relative", "membership:invite", CONTRIBUTE, group="Contribute"),
+    NavEntry("Invite a Relative", "membership:invite", ARCHIVE, group="Contribute", cta=True),
     NavEntry("Print & Export", "printing:center", ARCHIVE, group="You"),
     NavEntry("Account Settings", "accounts:settings", signed_in=True, group="You"),
     NavEntry("Help", "handbook:index", ARCHIVE, group="You"),
@@ -140,6 +141,7 @@ def _visible(entries, user, caps, path):
                 "label": entry.label,
                 "url": reverse(entry.url_name),
                 "group": entry.group,
+                "cta": entry.cta,
                 "current": False,
             }
         )
@@ -171,6 +173,7 @@ def build_navigation(request) -> dict:
         "public": _visible(PUBLIC, user, caps, request.path),
         "member": member,
         "editorial": editorial,
-        "member_groups": _grouped(member),
+        "member_groups": _grouped([i for i in member if not i["cta"]]),
+        "member_cta": [i for i in member if i["cta"]],
         "editorial_groups": _grouped(editorial),
     }

@@ -9,6 +9,14 @@
     {% else %}<p><a class="button" href="{% url 'genealogy:directory' %}">Explore the family</a></p>{% endif %}
   </section>
 
+  <section class="panel invite-banner" aria-labelledby="invite-heading" data-invite-banner>
+    <div>
+      <h2 id="invite-heading">Bring the family in</h2>
+      <p>Every relative who joins can add the names, photos and stories only they know. Invite a cousin, an aunt, a grandparent: anyone in the family.</p>
+    </div>
+    <a class="button button--primary" href="{% url 'membership:invite' %}">Invite a relative</a>
+  </section>
+
   {% for cs in needs_info %}
     <p class="panel panel--warning" role="status">A family historian has a question about <a href="{% url 'contributions:detail' cs.pk %}">“{{ cs.title }}”</a>.</p>
   {% endfor %}

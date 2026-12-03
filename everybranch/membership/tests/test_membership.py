@@ -146,7 +146,10 @@ def test_member_invite_link_with_ready_to_paste_message(client, family, user):
     assert inv.kind == Invitation.Kind.MEMBER and inv.roles == ["member"]
 
 
-def test_member_invited_accounts_wait_for_approval(client, family, user):
+def test_member_invited_accounts_wait_for_approval_when_the_setting_is_on(client, family, user):
+    from everybranch.membership.models import SiteSettings
+
+    SiteSettings.objects.update_or_create(pk=1, defaults={"member_invites_need_approval": True})
     priya = user("contributor@example.test")
     whitlow = Circle.objects.get(slug="whitlow-brennan")
     inv, token = services.create_invitation(inviter=priya, name="Kim", circles=[whitlow])
