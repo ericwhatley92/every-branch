@@ -50,6 +50,43 @@ def _privileged(request, person):
     return is_privileged_for(viewer_for(request), person)
 
 
+def _parent_candidates(viewer, person) -> list[tuple[str, str]]:
+    """People already in the tree who may be this person's missing parent: partners of their
+    recorded parents (e.g. a father's wife), not already their parent. (id, label)."""
+    from everybranch.genealogy import graph
+
+    if graph.parent_links([person.pk]).count() >= 2:
+        return []
+    links = graph.parent_links([person.pk]).select_related("parent")
+    parents = {lk.parent_id: lk.parent for lk in links}
+    found = {}
+    for union in graph.unions_of(parents):
+        for a, b in ((union.partner_a, union.partner_b), (union.partner_b, union.partner_a)):
+            if a is not None and a.pk in parents and b is not None:
+                if b.pk not in parents and b.pk != person.pk and not b.merged_into_id:
+                    found[b.pk] = (b, a)
+    levels = access_levels(viewer, [b for b, _ in found.values()])
+    return [
+        (str(pk), f"{person_ref(b, Level.FULL).name} (partner of {person_ref(a, Level.FULL).name})")
+        for pk, (b, a) in found.items()
+        if levels[pk] == Level.FULL
+    ]
+
+
+def _connect_parent_change(person, form) -> dict:
+    """Connect someone already in the tree as this person's parent (instead of a new one)."""
+    d = form.cleaned_data
+    return {
+        "op": Op.ADD_PARENT_LINK,
+        "payload": {
+            "parent_id": d["existing_parent"],
+            "child_id": str(person.pk),
+            "kind": d.get("parent_kind") or "biological",
+            "evidence": form.evidence_payload(),
+        },
+    }
+
+
 def _partner_choices(viewer, person) -> list[tuple[str, str]]:
     """The person's partners the viewer may fully see, as (id, name): a new child's likely
     other parent."""
@@ -222,14 +259,26 @@ def add_relative(request, pk):
     person, viewer = _contributable_person(request, pk)
     chosen = request.GET.get("relationship")
     partners = _partner_choices(viewer, person)
+    candidates = _parent_candidates(viewer, person)
     form = RelativeForm(
         request.POST or None,
         initial={"relationship": chosen} if chosen in ("parent", "child", "partner") else None,
         user_is_privileged=_privileged(request, person),
         partners=partners,
+        parent_candidates=candidates,
     )
     duplicates = []
-    if request.method == "POST" and form.is_valid():
+    if request.method == "POST" and form.is_valid() and form.cleaned_data.get("existing_parent"):
+        response = _submit(
+            request,
+            title=f"Connect a parent of {person}",
+            reason=form.cleaned_data["reason"],
+            subject=person,
+            changes=[_connect_parent_change(person, form)],
+        )
+        if response:
+            return response
+    elif request.method == "POST" and form.is_valid():
         d = form.cleaned_data
         duplicates = (
             []
@@ -253,7 +302,10 @@ def add_relative(request, pk):
             data = request.POST.copy()
             data["confirm_new"] = "on"
             form = RelativeForm(
-                data, user_is_privileged=_privileged(request, person), partners=partners
+                data,
+                user_is_privileged=_privileged(request, person),
+                partners=partners,
+                parent_candidates=candidates,
             )
             form.is_valid()
     levels = access_levels(viewer, duplicates)
@@ -436,6 +488,10 @@ def quick_edit(request, pk):
                 "partners": [
                     {"id": pk, "name": name} for pk, name in _partner_choices(viewer, person)
                 ],
+                # Who may be the missing parent (offered when adding a parent).
+                "parent_candidates": [
+                    {"id": pk, "name": label} for pk, label in _parent_candidates(viewer, person)
+                ],
                 "names": {
                     "given": main_name.given if main_name else "",
                     "middle": main_name.middle if main_name else "",
@@ -552,6 +608,43 @@ def quick_edit(request, pk):
     )
 
 
+def _quick_connect_parent(request, person, form):
+    """The tree pop-up's "already in the tree?" choice: one connection, JSON reply."""
+    from django.http import JsonResponse
+
+    approve_now = bool(request.POST.get("approve_now")) and _can_approve(request)
+    try:
+        with transaction.atomic():
+            changeset = services.create_changeset(
+                submitter=request.user,
+                title=f"Connect a parent of {person}",
+                reason=form.cleaned_data["reason"],
+                subject=person,
+                changes=[_connect_parent_change(person, form)],
+            )
+            if approve_now:
+                services.approve(
+                    changeset.changes.get(),
+                    request.user,
+                    OWN_BATCH,
+                    "Approved from the family tree",
+                )
+    except ops.ChangeError as exc:
+        return JsonResponse({"ok": False, "errors": [str(exc)]}, status=400)
+    return JsonResponse(
+        {
+            "ok": True,
+            "approved": approve_now,
+            "message": (
+                f"Connected as a parent of {person}."
+                if approve_now
+                else "Thank you! A family historian will review your suggestion."
+            ),
+            "changeset": reverse("contributions:detail", args=[changeset.pk]),
+        }
+    )
+
+
 @require_POST
 @require_cap(Cap.CONTRIBUTE)
 def quick_add(request, pk):
@@ -569,11 +662,14 @@ def quick_add(request, pk):
         data,
         user_is_privileged=_privileged(request, person),
         partners=_partner_choices(viewer, person),
+        parent_candidates=_parent_candidates(viewer, person),
     )
     if not form.is_valid():
         errors = [str(e) for errs in form.errors.values() for e in errs]
         return JsonResponse({"ok": False, "errors": errors}, status=400)
     d = form.cleaned_data
+    if d.get("existing_parent"):
+        return _quick_connect_parent(request, person, form)
     if not (d.get("given") or d.get("surname")):
         return JsonResponse(
             {"ok": False, "errors": ["Give at least a first name or surname."]}, status=400

@@ -130,3 +130,76 @@ def test_not_choosing_an_other_parent_links_only_one(client, couple, user):
         {**CHILD, "other_parent": "", "approve_now": "1"},
     )
     assert parents_of(Person.objects.get(display_name="Wren Whitlow")) == {harold.pk}
+
+
+# --- adding a parent: someone already in the tree (e.g. the father's wife) ----------------
+@pytest.fixture
+def half_known(couple):
+    """A child with only Harold recorded as a parent; Harold's partner is in the tree."""
+    from everybranch.genealogy.models import PersonName
+
+    harold, partner = couple
+    kid = Person.objects.create(living_status="deceased")
+    PersonName.objects.create(person=kid, given="Ivo", surname="Whitlow", is_preferred=True)
+    kid.display_name = "Ivo Whitlow"
+    kid.save()
+    ParentChild.objects.create(parent=harold, child=kid)
+    return kid, harold, partner
+
+
+def test_adding_a_parent_offers_the_other_parents_partners(client, half_known, user):
+    kid, harold, partner = half_known
+    client.force_login(user("historian@example.test"))
+    data = client.get(reverse("contributions:quick_edit", args=[kid.pk])).json()
+    ids = [c["id"] for c in data["parent_candidates"]]
+    assert str(partner.pk) in ids and str(harold.pk) not in ids
+    label = next(c["name"] for c in data["parent_candidates"] if c["id"] == str(partner.pk))
+    assert f"partner of {harold.display_name}" in label
+    page = client.get(f"/family/tree/?person={kid.pk}").content.decode()
+    assert 'name="existing_parent"' in page
+
+
+def test_pop_up_connects_the_existing_person_as_parent(client, half_known, user):
+    kid, harold, partner = half_known
+    client.force_login(user("historian@example.test"))
+    reply = client.post(
+        reverse("contributions:quick_add", args=[kid.pk]),
+        {
+            "relationship": "parent",
+            "existing_parent": str(partner.pk),
+            "sex": "unknown",
+            "living_status": "unknown",
+            "approve_now": "1",
+        },
+    ).json()
+    assert reply["ok"] and reply["approved"], reply
+    assert parents_of(kid) == {harold.pk, partner.pk}
+    assert Person.objects.filter(display_name=partner.display_name).count() == 1  # no copy
+
+
+def test_full_form_connects_the_existing_person_for_review(client, half_known, user):
+    kid, _, partner = half_known
+    client.force_login(user("historian@example.test"))  # "Approve now" left unticked
+    url = reverse("contributions:add_relative", args=[kid.pk])
+    assert 'name="existing_parent"' in client.get(url + "?relationship=parent").content.decode()
+    client.post(
+        url,
+        {
+            "relationship": "parent",
+            "existing_parent": str(partner.pk),
+            "sex": "unknown",
+            "living_status": "unknown",
+            "reason": "Family Bible",
+        },
+    )
+    change = ProposedChange.objects.get(op=Op.ADD_PARENT_LINK, payload__child_id=str(kid.pk))
+    assert change.status == ChangeStatus.PENDING
+    assert change.payload["parent_id"] == str(partner.pk)
+
+
+def test_no_candidates_once_both_parents_are_known(client, half_known, user):
+    kid, _, partner = half_known
+    ParentChild.objects.create(parent=partner, child=kid)
+    client.force_login(user("historian@example.test"))
+    data = client.get(reverse("contributions:quick_edit", args=[kid.pk])).json()
+    assert data["parent_candidates"] == []

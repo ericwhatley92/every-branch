@@ -174,6 +174,13 @@ class RelativeForm(EvidenceFields):
         label="Other parent (for a child)",
         help_text="If the child's other parent is already in the tree, choose them here",
     )
+    existing_parent = forms.ChoiceField(
+        required=False,
+        widget=forms.Select(attrs={"data-show-for": "relationship=parent"}),
+        label="Already in the tree?",
+        help_text="A partner of their other parent, say. Choose them to connect them as this "
+        "parent instead of adding someone new.",
+    )
     given = forms.CharField(required=False, label="First name")
     middle = forms.CharField(required=False, label="Middle name(s)")
     surname = forms.CharField(
@@ -207,6 +214,7 @@ class RelativeForm(EvidenceFields):
         "relationship",
         "parent_kind",
         "other_parent",
+        "existing_parent",
         "given",
         "middle",
         "surname",
@@ -221,10 +229,17 @@ class RelativeForm(EvidenceFields):
         "reason",
     ]
 
-    def __init__(self, *args, partners=(), **kwargs):
+    def __init__(self, *args, partners=(), parent_candidates=(), **kwargs):
         """``partners``: (id, name) of the person's partners, offered as a child's other
-        parent. With exactly one, it's chosen to start with (it can be changed)."""
+        parent. With exactly one, it's chosen to start with (it can be changed).
+        ``parent_candidates``: (id, label) of people already in the tree who may be this
+        person's missing parent (partners of their recorded parents)."""
         super().__init__(*args, **kwargs)
+        candidates = list(parent_candidates)
+        if candidates:
+            self.fields["existing_parent"].choices = [("", "No, someone new"), *candidates]
+        else:
+            del self.fields["existing_parent"]
         partners = list(partners)
         if not partners:
             del self.fields["other_parent"]
@@ -242,10 +257,14 @@ class RelativeForm(EvidenceFields):
 
     def clean(self):
         data = super().clean()
-        if not (data.get("given") or data.get("surname")):
-            raise forms.ValidationError("Add at least a first name or a surname.")
+        if data.get("relationship") != "parent":
+            data["existing_parent"] = ""
         if data.get("relationship") != "child":
             data["other_parent"] = ""  # only a child has another parent to record
+        if data.get("existing_parent"):
+            return data  # connecting someone already here: no new name needed
+        if not (data.get("given") or data.get("surname")):
+            raise forms.ValidationError("Add at least a first name or a surname.")
         return data
 
     def payload(self) -> dict:

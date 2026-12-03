@@ -89,6 +89,11 @@
         <input type="hidden" name="relationship" value="parent">
         <input type="hidden" name="person_id" value="">
         <input type="hidden" name="confirm_new" value="">
+        <div class="field" data-field="existing-parent" hidden>
+          <label for="qa-existing-parent">Already in the tree?</label>
+          <select id="qa-existing-parent" name="existing_parent"></select>
+          <p class="field__help">Choose them to connect them as this parent instead of adding someone new.</p>
+        </div>
         <div class="field" data-field="other-parent" hidden>
           <label for="qa-other-parent">Other parent</label>
           <select id="qa-other-parent" name="other_parent"></select>

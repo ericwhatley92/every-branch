@@ -40,6 +40,11 @@ When you add a child of someone who has a husband, wife or partner in the tree, 
 for the **Other parent**. If there's only one partner, they're already chosen; pick "Not
 recorded, or someone else" if the child's other parent is someone else.
 
+The same works the other way. When you add a parent of someone whose other parent has a
+partner in the tree (a father's wife, say), you're asked **Already in the tree?**. Choose them
+to connect them as the parent instead of adding them again. A partner doesn't get a box in the
+tree until they're recorded as someone's parent, so this is how you reach them.
+
 If you already added a child and their other parent is in the tree too, don't add the parent
 again. Select the child, open **Edit details** and choose **Connect to someone already in the
 tree** (or use **Suggest a relationship** on **Add to Our Book**). Search for the parent, then

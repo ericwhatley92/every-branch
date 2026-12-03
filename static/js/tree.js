@@ -290,32 +290,42 @@
     if (dialog.showModal) dialog.showModal(); else dialog.setAttribute("open", "");
     form.elements.given.focus();
   }
-  // Adding a child: offer the person's partners as the child's other parent.
+  // People already in the tree, offered in the pop-up:
+  //   adding a child  -> the person's partners, as the child's other parent;
+  //   adding a parent -> partners of the person's recorded parents, to connect instead.
+  var CHOICES = {
+    child: { field: "other-parent", key: "partners", none: "Not recorded, or someone else", pickOne: true },
+    parent: { field: "existing-parent", key: "parent_candidates", none: "No, someone new", pickOne: false },
+  };
   function fillOtherParent(relationship, personId) {
-    var wrap = dialog.querySelector("[data-field=other-parent]");
+    Object.keys(CHOICES).forEach(function (rel) {
+      var wrap = dialog.querySelector("[data-field=" + CHOICES[rel].field + "]");
+      wrap.querySelector("select").textContent = "";
+      wrap.hidden = true;
+    });
+    var spec = CHOICES[relationship];
+    if (!spec) return;
+    var wrap = dialog.querySelector("[data-field=" + spec.field + "]");
     var select = wrap.querySelector("select");
-    select.textContent = "";
-    wrap.hidden = true;
-    if (relationship !== "child") return;
     fetch(urlFor("data-quick-edit-url", personId), { credentials: "same-origin" })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (data) {
-        var partners = data.partners || [];
-        if (!partners.length || dialog.querySelector("form").elements.person_id.value !== personId) return;
+        var people = data[spec.key] || [];
+        if (!people.length || dialog.querySelector("form").elements.person_id.value !== personId) return;
         var none = document.createElement("option");
         none.value = "";
-        none.textContent = "Not recorded, or someone else";
+        none.textContent = spec.none;
         select.appendChild(none);
-        partners.forEach(function (p) {
+        people.forEach(function (p) {
           var opt = document.createElement("option");
           opt.value = p.id;
           opt.textContent = p.name;
           select.appendChild(opt);
         });
-        if (partners.length === 1) select.value = partners[0].id;  // the usual case
+        if (spec.pickOne && people.length === 1) select.value = people[0].id;  // the usual case
         wrap.hidden = false;
       })
-      .catch(function () { /* the child can still be added; connect the parent later */ });
+      .catch(function () { /* they can still add someone; connect people later */ });
   }
   function showErrors(list) {
     var box = dialog.querySelector("[data-field=errors]");
