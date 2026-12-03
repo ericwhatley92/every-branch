@@ -53,7 +53,7 @@ No high-severity issues. The defences that matter most were already in place:
 | 4 | Low | A line break stored in a name could forge extra records in GEDCOM exports. | **Fixed.** One-line fields fold line breaks to spaces, the central check refuses them, and the exporter folds any that remain. |
 | 5 | Low | The access-request confirmation email included the visitor's name, so anyone could send text through our domain. | **Fixed.** The email no longer contains anything from the form. |
 | 6 | Low | Renewing an invitation emailed the invitee every time, with no limit. | **Fixed.** At most 3 renewals per invitation per day. |
-| 7 | Low | Rate limits used the cache non-atomically and, without Redis, counted per server instance. | **Fixed in code**: a shared atomic helper (`core/ratelimit.py`), and a warning at start-up if `REDIS_URL` is missing. **Confirm `REDIS_URL` is set in Vercel.** |
+| 7 | Low | Rate limits used the cache non-atomically and, without Redis, counted per server instance. | **Fixed.** A shared atomic helper (`core/ratelimit.py`), and a warning at start-up if `REDIS_URL` is missing. `REDIS_URL` is set in Vercel (confirmed by the owner, 3 December 2026). |
 | 8 | Low | An article's featured-photo title showed to readers who couldn't see that photo. | **Fixed.** The photo and title are shown only to readers who may see the photo. |
 | 9 | Info | A crash on an invitation or password-reset link would have kept a working link in the error log. | **Fixed.** Those path segments are replaced before saving. |
 | 10 | Info | GEDCOM import accepted any record id as a match. | **Fixed** (only people the reviewer can fully see). Little impact in practice: genealogy reviewers already see everyone in full. |
