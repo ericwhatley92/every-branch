@@ -8,7 +8,7 @@ NEON    := $(RUN) sh -c 'set -a && . ./.env.local && set +a && exec "$$@"' neon
 # The same, over Neon's direct (unpooled) connection: needed for migrations and other admin work.
 NEON_DIRECT := $(RUN) sh -c 'set -a && . ./.env.local && set +a && export DATABASE_URL="$$DATABASE_URL_UNPOOLED" && exec "$$@"' neon
 
-.PHONY: help build up down logs seed reset test test-changed test-file test-fast test-fresh e2e lint fmt lock migrate migrations shell psql neon-check neon-migrate neon-admin r2-check redis-check email-check
+.PHONY: help build up down logs seed reset test test-changed test-impact test-file test-fast test-fresh e2e lint fmt lock migrate migrations shell psql neon-check neon-migrate neon-admin r2-check redis-check email-check
 
 help: ## Show available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -33,7 +33,6 @@ reset: ## DESTRUCTIVE: wipe all data and reload a demo dataset (DATASET=empty|mi
 	$(RUN) sh -c "python manage.py migrate --noinput && python manage.py seed --dataset $(DATASET) --reset --yes"
 
 WORKERS ?= auto
-QUICK_WORKERS ?= 4
 
 # Speed: each test worker keeps its database between runs (no rebuilding, migrating and seeding
 # every time, ~30-40s). It is rebuilt automatically when migrations or the demo data change;
@@ -44,10 +43,15 @@ TESTDB_FLAGS = $(shell mkdir -p var; if [ "$$(cat var/.testdb-hash 2>/dev/null)"
 test: ## Run all unit and integration tests in parallel (ARGS="-k name" to filter, WORKERS=1 for serial)
 	$(RUN) pytest $(TESTDB_FLAGS) -n $(WORKERS) $(ARGS)
 
-test-changed: ## Quick: only the tests for what changed since origin/main (run `make test` before pushing)
-	@paths="$$(python3 tools/changed_tests.py)"; \
-	if [ -z "$$paths" ]; then echo "Nothing to test for these changes."; exit 0; fi; \
-	$(RUN) pytest $(TESTDB_FLAGS) -n $(QUICK_WORKERS) $$paths $(ARGS)
+SCOPE ?=
+
+test-changed: ## Test what the change reaches: gauged minimum/medium/full, or SCOPE=minimum|medium|full
+	@args="$$(SCOPE=$(SCOPE) python3 tools/test_impact.py)"; \
+	if [ -z "$$args" ]; then echo "Nothing to test for these changes."; exit 0; fi; \
+	$(RUN) pytest $(TESTDB_FLAGS) $$args $(ARGS)
+
+test-impact: ## Show how far the current change reaches and which tests it would run (runs nothing)
+	@SCOPE=$(SCOPE) python3 tools/test_impact.py --explain >/dev/null
 
 test-file: ## Quick: one file or test, no parallel start-up (T=path/to/test_x.py or T=path::test_name)
 	$(RUN) pytest $(TESTDB_FLAGS) -p no:xdist $(T) $(ARGS)

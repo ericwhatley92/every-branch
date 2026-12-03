@@ -180,6 +180,7 @@ Printing runs in a separate worker (`manage.py run_worker`, Compose `worker` ser
 - [x] The fictional family is seeded once per test worker (each test rolls back), not once per test; tests that commit for real restore it afterwards
 - [x] Tests run in parallel with pytest-xdist (`make test`; `WORKERS=1` for serial)
 - [x] Faster test loop (owner request 2026-12-02): test databases and seeded test media kept between runs and rebuilt when migrations or demo data change; `make test-file`, `make test-changed` (tests for changed apps only), `make test-fresh`; `make e2e ARGS=...` (verified: full suite ~120s → ~80-90s, one file ~17s → ~5s)
+- [x] Impact-gauged testing (owner request 2026-12-03): `tools/test_impact.py` maps imports, templates, static files and app tests; `make test-changed` runs minimum (1 step), medium (4 steps) or full by gauge or `SCOPE=`; `make test-impact` explains (tested)
 - [x] Full suite: ~31 minutes → ~1.5 minutes (653 passed)
 
 ## Slice 8 — Help & internal wiki (requested by owner 2026-11-29)

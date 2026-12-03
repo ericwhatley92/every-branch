@@ -10,7 +10,7 @@ Status: slices 0–8 done (see docs/CHECKLIST.md; manual a11y pass and external 
 
 Shell note: when running commands through `wsl ... bash -lc '...'`, never put backticks or apostrophes inside the quoted command; write commit messages to a file and use `git commit -F`.
 
-Testing loop: while iterating use `make test-file T=...` or `make test-changed`; run `make test` (and `make e2e` when templates or JS changed; `ARGS="-k ..."` narrows it) before pushing.
+Testing loop: use `make test-file T=...` while iterating and `make test-changed` (gauged minimum/medium/full from a dependency map; `make test-impact` explains) before pushing. Run the full `make test` only when the gauge says full or before risky pushes, and `make e2e ARGS="-k ..."` only for the areas whose templates or JS changed.
 
 Non-negotiables (from the spec):
 - Privacy rules live only in the policy module; every surface (pages, tree, search, files, PDFs, exports, emails) goes through it.

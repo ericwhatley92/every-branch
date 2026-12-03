@@ -47,7 +47,8 @@ Also seeded: `applicant@example.test` is a pending **access request** (no accoun
 | `make seed DATASET=minimal` | Load a dataset into an empty database (`empty`, `minimal`) |
 | `make reset DATASET=minimal` | **Erase everything** and reload a dataset |
 | `make test-file T=path` | One test file (or `path::test_name`), no parallel start-up: a few seconds |
-| `make test-changed` | Only the tests for apps changed since `origin/main` (everything if shared code changed) |
+| `make test-changed` | Tests for what the change reaches, gauged **minimum** (what directly uses the changed files), **medium** (4 steps out) or **full**. Force with `SCOPE=minimum\|medium\|full` |
+| `make test-impact` | Show the gauge and which tests it would run, without running them |
 | `make test` | All unit + integration tests, in parallel (~1.5 minutes). Run before pushing. `WORKERS=1` for serial; `ARGS="-k tree"` filters |
 | `make test-fast` | The same, without the slower performance-budget tests |
 | `make test-fresh` | The full suite with freshly built test databases |
