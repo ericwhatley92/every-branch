@@ -316,7 +316,24 @@ def add_relative(request, pk):
         "Add a relative",
         f"Add a parent, child or partner of {person}. You don't need to know everything.",
         duplicates=[person_ref(p, levels[p.pk]) for p in duplicates],
+        connect_links=[
+            (word, connect_url(person.pk, relation))
+            for rel, relation, word in CONNECT_FROM_ADD
+            if chosen not in ("parent", "child", "partner") or chosen == rel
+        ],
+        # "Connect to this person" on a likely duplicate keeps the relationship being added.
+        relation={rel: relation for rel, relation, _ in CONNECT_FROM_ADD}.get(
+            request.POST.get("relationship", ""), ""
+        ),
     )
+
+
+# "+ Parent" / "+ Child" / "+ Partner" -> how this person relates to the one being connected.
+CONNECT_FROM_ADD = (
+    ("parent", "child_of", "a parent"),
+    ("child", "parent_of", "a child"),
+    ("partner", "partner_of", "a husband, wife or partner"),
+)
 
 
 NEW_PERSON_REASON = "Added as someone new"
@@ -753,9 +770,13 @@ def connect(request, pk):
         other = Person.objects.filter(pk=oid).first() if _is_uuid(oid) else None
         if other is None or access_level(viewer, other) < Level.FULL or other.pk == person.pk:
             other = None
+    # Arriving from "+ Parent" / "+ Child" / "+ Partner" says how they're connected already.
+    relation = request.GET.get("relation") or request.POST.get("relation") or ""
+    if relation not in CONNECT_ASKS:
+        relation = ""
     form = ConnectForm(
         request.POST or None,
-        initial={"other": other.pk if other else None},
+        initial={"other": other.pk if other else None, "relation": relation or None},
         user_is_privileged=_privileged(request, person),
     )
     if request.method == "POST" and other and form.is_valid():
@@ -796,6 +817,7 @@ def connect(request, pk):
         for row in filtered_people(viewer, {"q": q})[:20]:
             if row.disclosure == Level.FULL and row.pk != person.pk:
                 results.append(person_ref(row, Level.FULL))
+    name = person_ref(person, Level.FULL).name
     return _form_page(
         request,
         person,
@@ -806,7 +828,27 @@ def connect(request, pk):
         results=results,
         q=request.GET.get("q", ""),
         picker=True,
+        relation=relation,
+        picker_question=(
+            CONNECT_ASKS[relation].format(name=name)
+            if relation
+            else f"Who should {name} be connected with?"
+        ),
     )
+
+
+# What the person search asks when the kind of connection is already known.
+CONNECT_ASKS = {
+    "child_of": "Find {name}'s parent",
+    "parent_of": "Find {name}'s child",
+    "partner_of": "Find {name}'s husband, wife or partner",
+}
+
+
+def connect_url(person_id, relation: str) -> str:
+    """The connect page for someone already in the tree, with the kind of connection chosen:
+    ``relation`` describes this person ("child_of" when adding their parent)."""
+    return reverse("contributions:connect", args=[person_id]) + f"?relation={relation}"
 
 
 @require_cap(Cap.CONTRIBUTE)

@@ -283,6 +283,8 @@
 
   // --- quick-add dialog -------------------------------------------------------------------
   var WORDS = { parent: "a parent", child: "a child", partner: "a husband, wife or partner" };
+  // How this person relates to the one being connected (adding a parent: they're a child of).
+  var CONNECT_AS = { parent: "child_of", child: "parent_of", partner: "partner_of" };
   function openDialog(relationship, personId, personName) {
     if (!dialog) return;
     var form = dialog.querySelector("form");
@@ -299,6 +301,9 @@
     full.href = urlFor("data-add-relative-url", personId);
     full.textContent = "Use the full form";
     intro.appendChild(full);
+    // Someone already in the tree: the connect page, with this relationship already chosen.
+    dialog.querySelector("[data-field=connect-existing]").href =
+      urlFor("data-connect-url", personId) + "?relation=" + CONNECT_AS[relationship];
     showErrors([]);
     dialog.querySelector("[data-field=duplicates]").hidden = true;
     fillOtherParent(relationship, personId);

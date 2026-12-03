@@ -45,10 +45,15 @@ partner in the tree (a father's wife, say), you're asked **Already in the tree?*
 to connect them as the parent instead of adding them again. A partner doesn't get a box in the
 tree until they're recorded as someone's parent, so this is how you reach them.
 
-If you already added a child and their other parent is in the tree too, don't add the parent
-again. Select the child, open **Edit details** and choose **Connect to someone already in the
-tree** (or use **Suggest a relationship** on **Add to Our Book**). Search for the parent, then
-choose **is a child of**. The same works for partners.
+For anyone else who's already in the tree, the **+ Parent**, **+ Child** and **+ Partner**
+pop-ups (and the full **Add a relative** form) have a link: **Already in the tree? Find them
+and connect them instead**. It opens a search for that person with the relationship already
+chosen. Pick them, say how you know, and save. Use it when a child's other parent is already
+here, when you're joining two branches, or when someone was added before their parents.
+
+You can also select the person, open **Edit details** and choose **Connect to someone already
+in the tree** (or use **Suggest a relationship** on **Add to Our Book**), then choose how
+they're connected yourself.
 
 ## Correcting a name
 

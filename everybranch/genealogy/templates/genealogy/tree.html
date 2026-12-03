@@ -9,6 +9,7 @@
        data-tree-url="{% url 'genealogy:tree' %}"
        {% if editable %}data-quick-add-url="{% url 'contributions:quick_add' zero %}"
        data-add-relative-url="{% url 'contributions:add_relative' zero %}"
+       data-connect-url="{% url 'contributions:connect' zero %}"
        data-quick-edit-url="{% url 'contributions:quick_edit' zero %}"{% endif %}>
     <div id="tree-section" data-tree-section aria-live="polite">
       {% include "genealogy/_tree_section.html" %}
@@ -86,6 +87,7 @@
         {% csrf_token %}
         <h2 id="quick-add-title" data-field="title">Add a relative</h2>
         <p class="muted" data-field="intro"></p>
+        <p class="quick-add__existing">Already in the tree? <a href="" data-field="connect-existing">Find them and connect them instead</a></p>
         <input type="hidden" name="relationship" value="parent">
         <input type="hidden" name="person_id" value="">
         <input type="hidden" name="confirm_new" value="">

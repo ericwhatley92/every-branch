@@ -6,6 +6,11 @@
   <h1>{{ heading }}</h1>
   {% help_link "adding-relatives" %}
   <p class="lede">{{ intro }}</p>
+  {% if connect_links %}
+    <p class="panel" data-connect-existing>Already in the tree?
+      {% for word, url in connect_links %}<a href="{{ url }}">Connect {{ word }} who's already here</a>{% if not forloop.last %} · {% endif %}{% endfor %}
+    </p>
+  {% endif %}
 
   {% if duplicates %}
     <div class="panel panel--warning" role="alert">
@@ -14,7 +19,7 @@
       <ul class="people-list">
         {% for ref in duplicates %}
           <li class="people-list__item"><a class="people-list__name" href="{{ ref.url }}" target="_blank" rel="noopener">{{ ref.name }}</a> <span class="people-list__life">{{ ref.life }}</span>
-            <a href="{% url 'contributions:connect' person.id %}?other={{ ref.id }}">Connect to this person</a></li>
+            <a href="{% url 'contributions:connect' person.id %}?other={{ ref.id }}{% if relation %}&amp;relation={{ relation }}{% endif %}">Connect to this person</a></li>
         {% endfor %}
       </ul>
       <p>If none of them is right, check the details below and press “Send for review” again.</p>
@@ -23,10 +28,11 @@
 
   {% if picker %}
     {% if other %}
-      <p class="panel">Connecting <strong>{{ person.name }}</strong> with <strong>{% include "genealogy/_ref.html" with ref=other %}</strong> · <a href="?">choose someone else</a></p>
+      <p class="panel">Connecting <strong>{{ person.name }}</strong> with <strong>{% include "genealogy/_ref.html" with ref=other %}</strong> · <a href="?{% if relation %}relation={{ relation }}{% endif %}">choose someone else</a></p>
     {% else %}
       <form method="get" class="search-form" role="search">
-        <label for="q"><strong>Who should {{ person.name }} be connected with?</strong></label>
+        {% if relation %}<input type="hidden" name="relation" value="{{ relation }}">{% endif %}
+        <label for="q"><strong>{{ picker_question }}</strong></label>
         <div class="search-form__row">
           <input type="search" id="q" name="q" value="{{ q }}" placeholder="Name">
           <button type="submit" class="button button--primary">Find</button>
@@ -35,7 +41,7 @@
       {% if q %}
         <ul class="people-list">
           {% for ref in results %}
-            <li class="people-list__item"><a class="people-list__name" href="?other={{ ref.id }}">{{ ref.name }}</a> <span class="people-list__life">{{ ref.life }}</span></li>
+            <li class="people-list__item"><a class="people-list__name" href="?other={{ ref.id }}{% if relation %}&amp;relation={{ relation }}{% endif %}">{{ ref.name }}</a> <span class="people-list__life">{{ ref.life }}</span></li>
           {% empty %}<li>No one matches “{{ q }}”.</li>{% endfor %}
         </ul>
       {% endif %}
