@@ -5,7 +5,7 @@ description = "EveryBranch: a collaborative family history, genealogy and preser
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "django>=5.2,<5.3",
+    "django>=5.2,<6.2",
     "psycopg[binary]>=3.2,<4",
     "argon2-cffi>=23.1",
     "django-axes>=7.0",
