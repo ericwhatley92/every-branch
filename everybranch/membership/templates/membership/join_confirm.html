@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Confirm your email{% endblock %}
+{% block content %}
+  <div class="form-page">
+    <p class="eyebrow">Last step</p>
+    <h1>Welcome, {{ join.display_name }}</h1>
+    <p class="lede">Confirm that <strong>{{ join.email }}</strong> is your email address, and your account is ready.</p>
+    <form method="post">
+      {% csrf_token %}
+      <button type="submit" class="button button--primary">Confirm and join</button>
+    </form>
+    <p class="muted">Invited through {{ join.link.created_by.display_name }}'s link. If this wasn't you, close this page and nothing will happen.</p>
+  </div>
+{% endblock %}

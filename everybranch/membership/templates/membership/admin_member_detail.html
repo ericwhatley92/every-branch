@@ -4,6 +4,8 @@
   <p class="eyebrow"><a href="{% url 'membership:admin_members' %}">Member Management</a></p>
   <h1>{{ member.display_name }}</h1>
   <p><span class="status status--{{ member.status }}">{{ member.get_status_display }}</span> {{ member.email }} · joined {{ member.date_joined|date:"N j, Y" }}{% if member.is_dev_seed %} · <strong>demo account</strong>{% endif %}</p>
+  {% if joined_via %}<p class="notice-inline" data-joined-via>Joined through {{ joined_via.link.created_by.display_name }}'s shared link. They said: “{{ joined_via.relationship }}”. They aren't in any family circle until you add them.</p>
+  {% elif invited_by %}<p class="muted">Invited by {{ invited_by }}.</p>{% endif %}
 
   <div class="two-col">
     <section class="panel">

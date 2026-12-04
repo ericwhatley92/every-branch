@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Check your email{% endblock %}
+{% block content %}
+  <div class="form-page" data-check-email>
+    <h1>Check your email</h1>
+    <p class="lede">We've sent a link to <strong>{{ email }}</strong>. Open it to confirm your address and finish joining.</p>
+    <p class="muted">It can take a minute or two to arrive; check your junk or spam folder too. The link works for 3 days. If you typed the address wrong, go back to the link you were sent and try again.</p>
+  </div>
+{% endblock %}

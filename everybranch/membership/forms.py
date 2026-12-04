@@ -61,6 +61,48 @@ class JoinForm(forms.Form):
         return data
 
 
+class SharedJoinForm(JoinForm):
+    """Joining through a shared link: we don't know who they are, so they tell us."""
+
+    relationship = forms.CharField(
+        label="How are you related to the family?",
+        max_length=300,
+        help_text="For example: “Linda Hale's daughter” or “I married into the Okafor family”.",
+    )
+    # Honeypot: real people never see or fill this.
+    website = forms.CharField(
+        required=False, widget=forms.TextInput(attrs={"tabindex": "-1", "autocomplete": "off"})
+    )
+
+    field_order = ["display_name", "relationship", "email", "password1", "password2", "website"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["email"].required = True
+        self.fields[
+            "email"
+        ].help_text = "You'll use this to sign in. We'll email you to confirm it."
+
+
+class SharedLinkForm(forms.Form):
+    duration = forms.ChoiceField(
+        label="How long should it work?",
+        choices=[
+            ("1h", "1 hour"),
+            ("24h", "24 hours (recommended)"),
+            ("7d", "7 days"),
+        ],
+        initial="24h",
+    )
+    max_uses = forms.IntegerField(
+        label="How many people can use it?",
+        initial=10,
+        min_value=1,
+        max_value=50,
+        help_text="Once this many people have used it, it stops working.",
+    )
+
+
 class MemberInviteForm(forms.Form):
     name = forms.CharField(label="Who are you inviting?", max_length=200)
     relationship = forms.CharField(
@@ -105,6 +147,7 @@ class SettingsForm(forms.ModelForm):
             "invitation_days",
             "member_invites_need_approval",
             "max_open_member_invites",
+            "shared_links_enabled",
         ]
 
 

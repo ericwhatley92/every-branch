@@ -31,7 +31,8 @@ shown publicly, update that page and `POLICIES_UPDATED` in `everybranch/home/vie
   requirements, each marked met, partly met, not met, platform or not applicable, with
   evidence.
 - Rate limits: password reset (3 per address and 10 per connection per hour), access requests
-  (5 per connection per hour) and invitation renewals (3 per invitation per day). All use
+  (5 per connection per hour), joining through a shared group link (5 per connection per
+  hour) and invitation renewals (3 per invitation per day). All use
   `core/ratelimit.py` and need `REDIS_URL` in production to hold across server instances.
 - `/.well-known/security.txt` gives the contact for reporting problems (`SECURITY_CONTACT`).
 

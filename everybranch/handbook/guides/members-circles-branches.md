@@ -8,7 +8,11 @@ order: 30
 - **[Access Requests](/editorial/access-requests/)** — people who asked to join. Choose their
   roles and family circles, optionally link their life page, and approve; they're emailed an
   invitation. You can also ask them a question or decline.
-- **[Invitations](/editorial/invitations/)** — invite someone directly.
+- **[Invitations](/editorial/invitations/)** — invite someone directly. **Shared links** lists the
+  group links members have made: who used each one and what they said about themselves. You
+  can cancel any link. People who join through one aren't in any family circle until you or a
+  steward add them (open their name, then **Family circles**). Settings can turn shared links
+  off for everyone.
 - **[Members](/editorial/members/)** — change roles, suspend or restore accounts, link an
   account to a life page, or move someone between circles. Usernames are assigned from first
   and last names. Every change is audited.

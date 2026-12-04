@@ -15,6 +15,16 @@ Code: `everybranch/membership/`. Decisions: ADR-0002 (circles), ADR-0005 (userna
 - A link works once, expires after the configured number of days (default 14), and stops working when revoked or renewed.
 - Wrong, used, expired and cancelled links all show the same "doesn't work" page (HTTP 410).
 
+## Shared (group) links
+
+Added 2026-12-03 at the owner's request, for pasting one link into a family chat (`SharedLink`, `SharedLinkJoin`; services `create_shared_link`, `request_shared_join`, `confirm_shared_join`).
+
+- Any member can make one from **Invite a Relative → Or share one link with a group**: it works for 1 hour, **24 hours** (default) or 7 days, for 1–50 people (default 10). Members can have 3 working at once. The token is 256-bit and only its SHA-256 is stored, like other invitations.
+- Opening it (`/join/group/<token>/`) asks for name, how they're related, email and password. **No account exists yet**: we store those details with the password already hashed, and email a confirmation link (`/join/confirm/<token>/`, valid 3 days, also hash-only). Opening the email link shows a "Confirm and join" button, so mail scanners that follow links don't create accounts; pressing it creates the account. Password hashes of attempts never confirmed are wiped.
+- The account gets the Member role and **no family circles**, so it sees living relatives only at the basic level until an administrator or steward adds it to a circle. It isn't linked to any life page. The *member invitations need approval* setting applies here too.
+- Each attempt counts towards the use limit; trying again with the same email replaces the earlier attempt. Joining is rate-limited (5 per connection per hour) and has a honeypot field. Existing account emails are refused.
+- The sharer or any administrator can cancel a link. Cancelling also stops people who haven't confirmed yet. **Shared links** on the Editor's Desk Invitations page lists every link, who used it and what they said about themselves; the member page shows "Joined through X's shared link". Settings → *Members can share a group invitation link* turns them all off at once. Every step is audited.
+
 ## Account lifecycle
 
 `active` · `pending` (awaiting approval) · `suspended` · `deactivated`. Only `active` accounts can sign in, and a status change ends existing sessions on their next request. Administrators can't suspend or demote themselves.

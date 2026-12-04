@@ -7,8 +7,16 @@ app_name = "membership"
 urlpatterns = [
     path("request-access/", views.request_access, name="request_access"),
     path("request-access/thank-you/", views.request_received, name="request_received"),
+    path("join/group/<str:token>/", views.join_shared, name="join_shared"),
+    path("join/confirm/<str:token>/", views.join_confirm, name="join_confirm"),
     path("join/<str:token>/", views.join, name="join"),
     path("family/invite/", views.invite, name="invite"),
+    path("family/invite/share/", views.share_link, name="share_link"),
+    path(
+        "family/invite/share/<uuid:pk>/cancel/",
+        views.shared_link_cancel,
+        name="shared_link_cancel",
+    ),
     path(
         "family/invite/<uuid:pk>/<str:action>/", views.invitation_action, name="invitation_action"
     ),

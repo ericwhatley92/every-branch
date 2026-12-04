@@ -151,9 +151,7 @@ def person_detail(request, pk):
 def _invite_name(profile, person) -> str:
     """The first name to use in "Invite … to join", or "" when they can't be invited by name
     (children, the dead, people with an account, or people this viewer barely sees)."""
-    from everybranch.membership.services import can_be_invited
-
-    if profile.level < Level.BASIC or not can_be_invited(person):
+    if profile.level < Level.BASIC or not person.can_be_invited:
         return ""
     return profile.ref.name.split()[0] if profile.ref.name else ""
 

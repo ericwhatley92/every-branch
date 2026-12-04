@@ -6,19 +6,58 @@
   <h1>{% if person %}Invite {{ form.name.value }} to our family book{% else %}Invite someone to our family book{% endif %}</h1>
   {% help_link "inviting-and-printing" %}
   <p class="lede">The more of us who join, the more stories, photos and names we save. Anyone in the family can invite anyone else: you'll get a link and a friendly message to paste into a text, email or chat.</p>
-  <p class="muted">{% if settings.member_invites_need_approval %}A family administrator or circle steward confirms new accounts before they can sign in.{% else %}They can join as soon as they open the link.{% endif %}{% if person %} Once they've joined, an administrator links their account to their life page.{% endif %}</p>
-  <form method="post" novalidate class="stack contribution-form">
-    {% csrf_token %}
-    {% if person %}<input type="hidden" name="person" value="{{ person.pk }}">{% endif %}
-    {% if form.non_field_errors %}<div class="form-errors" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
-    {% include "partials/form_field.html" with field=form.name %}
-    {% include "partials/form_field.html" with field=form.relationship %}
-    {% include "partials/form_field.html" with field=form.email %}
-    {% if form.circles.field.queryset %}
-      <div class="field"><span class="field__label">{{ form.circles.label }}</span>{{ form.circles }}</div>
-    {% endif %}
-    <button type="submit" class="button button--primary">Get my invitation link</button>
-  </form>
+
+  <section class="panel" aria-labelledby="by-name-heading">
+    <h2 id="by-name-heading">{% if person %}Their invitation{% else %}Invite someone by name{% endif %}</h2>
+    <p class="muted">A link just for them.{% if settings.member_invites_need_approval %} A family administrator or circle steward confirms new accounts before they can sign in.{% else %} They can join as soon as they open it.{% endif %}{% if person %} Once they've joined, an administrator links their account to their life page.{% endif %}</p>
+    <form method="post" action="{% url 'membership:invite' %}" novalidate class="stack contribution-form">
+      {% csrf_token %}
+      {% if person %}<input type="hidden" name="person" value="{{ person.pk }}">{% endif %}
+      {% if form.non_field_errors %}<div class="form-errors" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+      {% include "partials/form_field.html" with field=form.name %}
+      {% include "partials/form_field.html" with field=form.relationship %}
+      {% include "partials/form_field.html" with field=form.email %}
+      {% if form.circles.field.queryset %}
+        <div class="field"><span class="field__label">{{ form.circles.label }}</span>{{ form.circles }}</div>
+      {% endif %}
+      <button type="submit" class="button button--primary">Get my invitation link</button>
+    </form>
+  </section>
+
+  {% if settings.shared_links_enabled and not person %}
+    <section class="panel" aria-labelledby="shared-heading" data-shared-link-form>
+      <h2 id="shared-heading">Or share one link with a group</h2>
+      <p class="muted">Handy for a family group chat. Each person who opens it tells us who they are and confirms their email. Anyone with the link can ask to join, so it only works for a short time and for a set number of people. They see living relatives' details once a family administrator or circle steward adds them to a family circle.</p>
+      <form method="post" action="{% url 'membership:share_link' %}" novalidate class="stack contribution-form">
+        {% csrf_token %}
+        {% if shared_form.non_field_errors %}<div class="form-errors" role="alert">{% for e in shared_form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+        {% include "partials/form_field.html" with field=shared_form.duration %}
+        {% include "partials/form_field.html" with field=shared_form.max_uses %}
+        <button type="submit" class="button">Make a shared link</button>
+      </form>
+    </section>
+  {% endif %}
+
+  {% if shared_links %}
+    <h2>Your shared links</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Made</th><th scope="col">Works until</th><th scope="col">Used</th><th scope="col">Who used it</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+        <tbody>
+          {% for link in shared_links %}
+            <tr>
+              <td>{{ link.created_at|date:"N j, g:i a" }}</td>
+              <td>{{ link.expires_at|date:"N j, g:i a" }}</td>
+              <td>{{ link.joins.all|length }} of {{ link.max_uses }}</td>
+              <td>{% for j in link.joins.all %}{{ j.display_name }} <span class="muted">({{ j.relationship }}; {{ j.display_status|lower }})</span>{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="muted">No one yet</span>{% endfor %}</td>
+              <td>{{ link.display_status }}</td>
+              <td>{% if not link.revoked_at and not link.is_expired %}<form method="post" action="{% url 'membership:shared_link_cancel' link.pk %}">{% csrf_token %}<button type="submit" class="button button--quiet">Cancel</button></form>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
 
   {% if invitations %}
     <h2>Your invitations</h2>

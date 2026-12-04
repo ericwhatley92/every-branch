@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.contrib.auth import login
+from django.contrib.auth import login, logout
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -24,8 +24,17 @@ from .forms import (
     JoinForm,
     MemberInviteForm,
     SettingsForm,
+    SharedJoinForm,
+    SharedLinkForm,
 )
-from .models import AccessRequest, Invitation, LinkRequest, SiteSettings
+from .models import (
+    AccessRequest,
+    Invitation,
+    LinkRequest,
+    SharedLink,
+    SharedLinkJoin,
+    SiteSettings,
+)
 
 REQUESTS_PER_HOUR = 5
 RENEWALS_PER_DAY = 3
@@ -90,7 +99,74 @@ def join(request, token):
                 messages.success(request, f"Welcome to EveryBranch, {user.first_name}!")
                 return redirect("home:dashboard")
             return render(request, "membership/join_pending.html", {"invitation": invitation})
-    return render(request, "membership/join.html", {"form": form, "invitation": invitation})
+    needs_approval = (
+        invitation.kind == Invitation.Kind.MEMBER
+        and SiteSettings.load().member_invites_need_approval
+    )
+    return render(
+        request,
+        "membership/join.html",
+        {"form": form, "invitation": invitation, "needs_approval": needs_approval},
+    )
+
+
+SHARED_JOINS_PER_HOUR = 5
+
+
+def join_shared(request, token):
+    """Joining through a shared (group) link: they tell us who they are, then confirm their
+    email before any account exists."""
+    if request.user.is_authenticated:
+        return redirect("home:dashboard")
+    link = services.find_shared_link(token)
+    if link is None:
+        return render(request, "membership/join_invalid.html", status=410)
+    form = SharedJoinForm(request.POST or None)
+    if request.method == "POST":
+        if ratelimit.hit(f"shared-join:{_client_ip(request)}", SHARED_JOINS_PER_HOUR, 60 * 60):
+            messages.error(request, "Too many attempts from this connection. Please try later.")
+            return render(
+                request, "membership/join_shared.html", {"form": form, "link": link}, status=429
+            )
+        if form.is_valid():
+            d = form.cleaned_data
+            if d.get("website"):  # honeypot: only bots fill it; pretend it worked
+                return render(request, "membership/join_check_email.html", {"email": d["email"]})
+            try:
+                services.request_shared_join(
+                    token,
+                    display_name=d["display_name"],
+                    email=d["email"],
+                    relationship=d["relationship"],
+                    password=d["password1"],
+                )
+            except services.MembershipError as exc:
+                form.add_error(None, str(exc))
+            else:
+                return render(request, "membership/join_check_email.html", {"email": d["email"]})
+    return render(request, "membership/join_shared.html", {"form": form, "link": link})
+
+
+def join_confirm(request, token):
+    """The link in the confirmation email. Opening it shows a button (so email scanners that
+    follow links don't create accounts); pressing it creates the account."""
+    join = services.find_shared_join(token)
+    if join is None:
+        return render(request, "membership/join_invalid.html", status=410)
+    if request.method == "POST":
+        try:
+            user = services.confirm_shared_join(token)
+        except services.MembershipError as exc:
+            messages.error(request, str(exc))
+            return render(request, "membership/join_invalid.html", status=410)
+        if user.status == User.Status.ACTIVE:
+            if request.user.is_authenticated:
+                logout(request)
+            login(request, user, backend="everybranch.accounts.backends.EmailBackend")
+            messages.success(request, f"Welcome to EveryBranch, {user.first_name}!")
+            return redirect("home:dashboard")
+        return render(request, "membership/join_pending.html", {"sharer": join.link.created_by})
+    return render(request, "membership/join_confirm.html", {"join": join})
 
 
 # --- members inviting relatives -------------------------------------------------------------------
@@ -102,7 +178,7 @@ def invitable_person(request, person_id) -> Person | None:
     person = Person.objects.filter(pk=person_id, merged_into__isnull=True).first()
     if (
         person is None
-        or not services.can_be_invited(person)
+        or not person.can_be_invited
         or access_level(viewer_for(request), person) < Level.BASIC
     ):
         return None
@@ -140,12 +216,64 @@ def invite(request):
                     "message_text": services.invitation_text(inv, services.join_link(token)),
                 },
             )
-    mine = Invitation.objects.filter(invited_by=request.user)
+    return _invite_page(request, form=form, person=person)
+
+
+def _invite_page(request, *, form=None, shared_form=None, person=None, status=200):
+    conf = SiteSettings.load()
     return render(
         request,
         "membership/invite.html",
-        {"form": form, "invitations": mine, "settings": SiteSettings.load(), "person": person},
+        {
+            "form": form or MemberInviteForm(user=request.user),
+            "shared_form": shared_form or SharedLinkForm(),
+            "invitations": Invitation.objects.filter(invited_by=request.user),
+            "shared_links": SharedLink.objects.filter(created_by=request.user).prefetch_related(
+                "joins"
+            )[:20],
+            "settings": conf,
+            "person": person,
+        },
+        status=status,
     )
+
+
+@require_POST
+@require_cap(Cap.VIEW_ARCHIVE)
+def share_link(request):
+    form = SharedLinkForm(request.POST)
+    if form.is_valid():
+        try:
+            link, token = services.create_shared_link(
+                request.user,
+                duration=form.cleaned_data["duration"],
+                max_uses=form.cleaned_data["max_uses"],
+            )
+        except services.MembershipError as exc:
+            form.add_error(None, str(exc))
+        else:
+            url = services.shared_link_url(token)
+            # The raw link exists only in this response; we store just its hash.
+            return render(
+                request,
+                "membership/shared_link_created.html",
+                {"link": link, "url": url, "message_text": services.shared_link_text(link, url)},
+            )
+    return _invite_page(request, shared_form=form, status=400)
+
+
+@require_POST
+@require_cap(Cap.VIEW_ARCHIVE)
+def shared_link_cancel(request, pk):
+    link = get_object_or_404(SharedLink, pk=pk)
+    try:
+        services.revoke_shared_link(link, request.user)
+        messages.success(request, "Link cancelled; it no longer works.")
+    except services.MembershipError as exc:
+        messages.error(request, str(exc))
+    if request.POST.get("next") == "admin":
+        return redirect("membership:admin_invitations")
+    return redirect("membership:invite")
 
 
 @require_POST
@@ -305,6 +433,9 @@ def admin_invitations(request):
             "form": form,
             "created": created,
             "invitations": Invitation.objects.select_related("invited_by", "accepted_by")[:200],
+            "shared_links": SharedLink.objects.select_related(
+                "created_by", "revoked_by"
+            ).prefetch_related("joins")[:100],
         },
     )
 
@@ -379,6 +510,12 @@ def admin_member_detail(request, pk):
             "roles": [(value, label, value in held) for value, label in Role.choices],
             "circles": [(c, memberships.get(c.pk)) for c in Circle.objects.all()],
             "link": link,
+            "joined_via": SharedLinkJoin.objects.filter(user=member)
+            .select_related("link__created_by")
+            .first(),
+            "invited_by": Invitation.objects.filter(accepted_by=member)
+            .values_list("invited_by__display_name", flat=True)
+            .first(),
             "statuses": User.Status,
         },
     )

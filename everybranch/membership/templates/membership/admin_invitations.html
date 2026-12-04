@@ -39,4 +39,27 @@
       </tbody>
     </table>
   </div>
+
+  <h2 id="shared-links">Shared links</h2>
+  <p class="muted">Group links members made for a family chat. Each person who used one is listed with what they said about themselves; they join with no family circle. Turn shared links off entirely in <a href="{% url 'membership:settings' %}">Settings</a>.</p>
+  {% if shared_links %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">From</th><th scope="col">Made</th><th scope="col">Works until</th><th scope="col">Used</th><th scope="col">Who used it</th><th scope="col">Status</th><th scope="col"></th></tr></thead>
+        <tbody>
+          {% for link in shared_links %}
+            <tr>
+              <td>{{ link.created_by.display_name }}</td>
+              <td>{{ link.created_at|date:"N j, g:i a" }}</td>
+              <td>{{ link.expires_at|date:"N j, g:i a" }}</td>
+              <td>{{ link.joins.all|length }} of {{ link.max_uses }}</td>
+              <td>{% for j in link.joins.all %}{% if j.user_id %}<a href="{% url 'membership:admin_member' j.user_id %}">{{ j.display_name }}</a>{% else %}{{ j.display_name }}{% endif %} <span class="muted">({{ j.relationship }}; {{ j.display_status|lower }})</span>{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="muted">No one yet</span>{% endfor %}</td>
+              <td>{{ link.display_status }}{% if link.revoked_by %}<br><span class="muted">by {{ link.revoked_by.display_name }}</span>{% endif %}</td>
+              <td>{% if not link.revoked_at and not link.is_expired %}<form method="post" action="{% url 'membership:shared_link_cancel' link.pk %}">{% csrf_token %}<input type="hidden" name="next" value="admin"><button type="submit" class="button button--quiet">Cancel</button></form>{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}<p class="muted">None yet.</p>{% endif %}
 {% endblock %}

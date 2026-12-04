@@ -24,6 +24,8 @@ Delivered in slice 4 alongside the administrator invitation flow.
 
 **Amended 2026-12-03 (owner decision: "open to everyone right now").** The default is now that member invitations **activate immediately**, and inviting needs only `archive.view`, so every active account can invite. Approval stays available as the *member invitations need approval* setting. Because member invitations no longer pass through an administrator, naming a Person on one no longer pre-links the account. Instead, accepting it files a "this is me" link request for an administrator to confirm, since a link widens what the account can see. Inviting is featured as a button at the top of the member menu, a dashboard banner, and "Invite … to join" on the life pages of living, unlinked adults.
 
+**Amended 2026-12-03: shared group links.** Members can also make one link for a group. It works for 24 hours by default (1 hour to 7 days), for up to 10 people by default (at most 50). Because anyone holding it can use it, people who join this way (a) confirm their email before an account exists, (b) get no family circles, so they see living relatives only at the basic level until an administrator or steward adds them, and (c) are listed against the link with what they said about themselves. The sharer or an administrator can cancel a link, which also stops unconfirmed attempts, and a setting turns all shared links off. Details are in docs/membership.md.
+
 ## Consequences
 
 - Adds `username` to the user model now (slice 1 era), and invitation/sponsorship models in slice 4.

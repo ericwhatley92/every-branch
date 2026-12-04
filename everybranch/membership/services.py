@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 
 from django.conf import settings
+from django.contrib.auth.hashers import make_password
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.mail import send_mail
 from django.db import transaction
@@ -19,7 +20,15 @@ from everybranch.genealogy.models import AccountLink, Circle, CircleMembership, 
 from everybranch.genealogy.services import recompute_coverage
 from everybranch.policy import Cap, Role, has_cap
 
-from .models import AccessRequest, Invitation, LinkRequest, SiteSettings, hash_token
+from .models import (
+    AccessRequest,
+    Invitation,
+    LinkRequest,
+    SharedLink,
+    SharedLinkJoin,
+    SiteSettings,
+    hash_token,
+)
 
 
 class MembershipError(Exception):
@@ -397,16 +406,6 @@ def change_status(user: User, status: str, admin, reason: str = "") -> None:
 
 # --- account ↔ person links --------------------------------------------------------------------
 @transaction.atomic
-def can_be_invited(person: Person) -> bool:
-    """Living adults with no account yet. Children and the dead aren't invited by name."""
-    from everybranch.genealogy.models import PrivacyTier
-
-    return (
-        person.privacy_tier == PrivacyTier.LIVING_ADULT
-        and not AccountLink.objects.filter(person=person).exists()
-    )
-
-
 def request_link(user: User, person: Person, note: str = "") -> LinkRequest:
     if AccountLink.objects.filter(user=user).exists():
         raise MembershipError("Your account is already linked to a life page.")
@@ -509,3 +508,209 @@ def save_circle(circle: Circle, actor, anchors) -> None:
         f"{actor.display_name} updated the {circle.name} circle",
         after={"anchors": [str(a) for a in anchors], "covers_everyone": circle.covers_everyone},
     )
+
+
+# --- shared (group) invitation links ------------------------------------------------------------
+MAX_ACTIVE_SHARED_LINKS = 3
+MAX_SHARED_LINK_USES = 50
+
+
+def _duration_words(link: SharedLink) -> str:
+    hours = round((link.expires_at - link.created_at).total_seconds() / 3600)
+    if hours < 24:
+        return "1 hour" if hours <= 1 else f"{hours} hours"
+    days = round(hours / 24)
+    return "24 hours" if days == 1 else f"{days} days"
+
+
+def shared_link_url(token: str) -> str:
+    return site_url(reverse("membership:join_shared", args=[token]))
+
+
+def shared_link_text(link: SharedLink, url: str) -> str:
+    """The ready-to-paste message for a family chat. Editable before sharing."""
+    family = SiteSettings.load().family_name
+    return (
+        f"Hi everyone! I've set up a link so you can join EveryBranch, {family}'s private "
+        "family archive.\n\n"
+        "It's where our family keeps its history together: the family tree, old photographs, "
+        "stories, recipes, and the records behind them. Everyone adds a page, and nothing "
+        "private is shared publicly.\n\n"
+        f"Open this link, tell us who you are, and confirm your email:\n{url}\n\n"
+        f"The link works for the next {_duration_words(link)}. Please don't share it beyond "
+        f"the family.\n\n{link.created_by.display_name}"
+    )
+
+
+def active_shared_links(user):
+    return SharedLink.objects.filter(
+        created_by=user, revoked_at__isnull=True, expires_at__gt=timezone.now()
+    )
+
+
+@transaction.atomic
+def create_shared_link(creator, *, duration: str = "24h", max_uses: int = 10):
+    if not has_cap(creator, Cap.VIEW_ARCHIVE):
+        raise PermissionDenied
+    if not SiteSettings.load().shared_links_enabled:
+        raise MembershipError("Shared links are turned off for this family.")
+    if duration not in SharedLink.DURATIONS:
+        raise MembershipError("Choose how long the link should work.")
+    if not 1 <= max_uses <= MAX_SHARED_LINK_USES:
+        raise MembershipError(f"A link can be used by 1 to {MAX_SHARED_LINK_USES} people.")
+    if (
+        not has_cap(creator, Cap.MANAGE_MEMBERS)
+        and active_shared_links(creator).count() >= MAX_ACTIVE_SHARED_LINKS
+    ):
+        raise MembershipError(
+            f"You already have {MAX_ACTIVE_SHARED_LINKS} shared links working. Cancel one first."
+        )
+    link = SharedLink(created_by=creator, max_uses=max_uses)
+    token = link.set_token(duration)
+    link.save()
+    _audit(
+        creator,
+        "shared_link.created",
+        link,
+        f"{creator.display_name} made a shared invitation link "
+        f"({_duration_words(link)}, up to {max_uses} people)",
+    )
+    return link, token
+
+
+def find_shared_link(token: str) -> SharedLink | None:
+    """A usable shared link for this token, or None (wrong, expired, used up, cancelled, or
+    shared links turned off)."""
+    if not SiteSettings.load().shared_links_enabled:
+        return None
+    link = SharedLink.objects.filter(token_hash=hash_token(token or "")).first()
+    return link if link and link.is_usable else None
+
+
+def revoke_shared_link(link: SharedLink, actor) -> None:
+    if not (has_cap(actor, Cap.MANAGE_MEMBERS) or link.created_by_id == actor.pk):
+        raise PermissionDenied
+    if link.revoked_at:
+        raise MembershipError("This link is already cancelled.")
+    link.revoked_at = timezone.now()
+    link.revoked_by = actor
+    link.save(update_fields=["revoked_at", "revoked_by"])
+    _audit(
+        actor,
+        "shared_link.revoked",
+        link,
+        f"{actor.display_name} cancelled a shared invitation link from "
+        f"{link.created_by.display_name}",
+    )
+
+
+@transaction.atomic
+def request_shared_join(
+    token: str, *, display_name: str, email: str, relationship: str, password: str
+) -> SharedLinkJoin:
+    """Step one: record who they say they are and email them a confirmation link. No account
+    exists until they confirm, so a mistyped or someone else's address goes nowhere."""
+    link = SharedLink.objects.select_for_update().filter(token_hash=hash_token(token)).first()
+    if link is None or not link.is_usable or not SiteSettings.load().shared_links_enabled:
+        raise MembershipError("This invitation link is no longer valid.")
+    email = email.strip().lower()
+    if User.objects.filter(email=email).exists():
+        raise MembershipError(
+            "Someone with that email address already has an account. Try signing in."
+        )
+    # Trying again (a typo in the name, a lost email) replaces their earlier attempt.
+    SharedLinkJoin.objects.filter(email=email, confirmed_at__isnull=True).delete()
+    # Don't keep password hashes for attempts nobody confirmed in time.
+    SharedLinkJoin.objects.filter(
+        confirmed_at__isnull=True, confirm_expires_at__lt=timezone.now()
+    ).exclude(password_hash="").update(password_hash="")
+    if link.uses >= link.max_uses:
+        raise MembershipError("This invitation link is no longer valid.")
+    join = SharedLinkJoin(
+        link=link,
+        display_name=display_name,
+        email=email,
+        relationship=relationship,
+        password_hash=make_password(password),
+    )
+    token = join.set_confirm_token()
+    join.save()
+    _audit(
+        None,
+        "shared_link.join_requested",
+        link,
+        f"{display_name} used {link.created_by.display_name}'s shared link "
+        "(email not yet confirmed)",
+    )
+    url = site_url(reverse("membership:join_confirm", args=[token]))
+    _send(
+        "Confirm your email to join EveryBranch",
+        f"Hello {display_name.split()[0]},\n\n"
+        f"You asked to join EveryBranch through {link.created_by.display_name}'s link. "
+        f"Open this link to confirm your email and finish setting up your account:\n{url}\n\n"
+        f"It works for {SharedLinkJoin.CONFIRM_DAYS} days. If this wasn't you, ignore this "
+        "email and nothing will happen.\n\nEveryBranch\n",
+        email,
+    )
+    return join
+
+
+def find_shared_join(token: str) -> SharedLinkJoin | None:
+    join = (
+        SharedLinkJoin.objects.select_related("link", "link__created_by")
+        .filter(confirm_token_hash=hash_token(token or ""), confirmed_at__isnull=True)
+        .first()
+    )
+    if (
+        join is None
+        or timezone.now() >= join.confirm_expires_at
+        or join.link.revoked_at is not None
+        or not SiteSettings.load().shared_links_enabled
+    ):
+        return None
+    return join
+
+
+@transaction.atomic
+def confirm_shared_join(token: str) -> User:
+    """Step two: the email is theirs, so create the account. Member role, no circles."""
+    join = find_shared_join(token)
+    if join is None:
+        raise MembershipError("This confirmation link is no longer valid.")
+    join = (
+        SharedLinkJoin.objects.select_for_update()
+        .select_related("link__created_by")
+        .get(pk=join.pk)
+    )
+    if join.confirmed_at:
+        raise MembershipError("This confirmation link is no longer valid.")
+    if User.objects.filter(email=join.email).exists():
+        raise MembershipError("Someone with that email address already has an account.")
+    sharer = join.link.created_by
+    user = create_user(
+        email=join.email,
+        display_name=join.display_name,
+        actor=None,
+        reason=f"Joined through {sharer.display_name}'s shared link: {join.relationship}",
+    )
+    user.password = join.password_hash
+    user.save(update_fields=["password"])
+    grant_role(user, Role.MEMBER, actor=sharer, reason="Joined through a shared link")
+    if SiteSettings.load().member_invites_need_approval:
+        set_status(
+            user,
+            User.Status.PENDING,
+            actor=None,
+            reason=f"Joined through {sharer.display_name}'s shared link; awaiting approval",
+        )
+    join.user = user
+    join.confirmed_at = timezone.now()
+    join.password_hash = ""
+    join.save(update_fields=["user", "confirmed_at", "password_hash"])
+    _audit(
+        None,
+        "shared_link.joined",
+        join.link,
+        f"{join.display_name} joined through {sharer.display_name}'s shared link",
+    )
+    return user

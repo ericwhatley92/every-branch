@@ -40,7 +40,9 @@ def test_heavier_changes_get_higher_levels(project):
     assert level_for(["everybranch/genealogy/world.py"], project) == 1
     assert level_for(["everybranch/contributions/forms.py"], project) == 2
     assert level_for(["everybranch/contributions/ops.py"], project) == 3
-    assert level_for(["everybranch/scrapbook/models.py"], project) == 4
+    # A model with few users. (Scrapbook's models reach over 60% of the tests at level 4, so
+    # they run the whole suite instead; that's the gauge working, so it's not the example.)
+    assert level_for(["everybranch/printing/models.py"], project) == 4
     assert level_for(["everybranch/policy/people.py"], project) == test_impact.FULL
     assert level_for(["config/settings/base.py"], project) == test_impact.FULL
 

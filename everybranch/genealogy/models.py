@@ -149,6 +149,14 @@ class Person(Tracked, fuzzy_date_fields("birth"), fuzzy_date_fields("death")):
         return self.display_name or "Unnamed person"
 
     @property
+    def can_be_invited(self) -> bool:
+        """A living adult with no account yet. Children and the dead aren't invited by name."""
+        return (
+            self.privacy_tier == PrivacyTier.LIVING_ADULT
+            and not AccountLink.objects.filter(person=self).exists()
+        )
+
+    @property
     def birth(self):
         return get_fuzzy(self, "birth")
 

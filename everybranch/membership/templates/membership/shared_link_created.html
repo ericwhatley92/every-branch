@@ -1,0 +1,17 @@
+{% extends "layouts/member.html" %}
+{% block title %}Shared link ready{% endblock %}
+{% block content %}
+  <p class="eyebrow"><a href="{% url 'membership:invite' %}">Invite a Relative</a></p>
+  <h1>Your shared link is ready</h1>
+  <p class="lede">Paste this into your family group chat or email. It works until {{ link.expires_at|date:"N j, g:i a" }}, for up to {{ link.max_uses }} people. Each person confirms their own email before they're in.</p>
+  <div class="copy-box">
+    <label for="invite-message" class="field__label">Message (you can change the wording)</label>
+    <textarea id="invite-message" rows="13">{{ message_text }}</textarea>
+    <div class="button-row">
+      <button type="button" class="button button--primary" data-copy="#invite-message">Copy message</button>
+      <button type="button" class="button" data-copy="#invite-link">Copy just the link</button>
+    </div>
+    <input type="text" id="invite-link" value="{{ url }}" readonly aria-label="Shared invitation link">
+  </div>
+  <p class="notice-inline">Anyone with this link can ask to join, so share it only with family. People who join this way see living relatives' details once a family administrator or circle steward adds them to a family circle. For security we don't keep a copy of the link. You can see who has used it, or cancel it, under <a href="{% url 'membership:invite' %}">Your shared links</a>.</p>
+{% endblock %}

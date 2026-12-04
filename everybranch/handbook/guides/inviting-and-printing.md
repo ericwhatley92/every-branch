@@ -14,6 +14,17 @@ email the invitation too. Usernames are assigned automatically from first and la
 On a living relative's life page, **Invite … to join** fills in their name for you. When they
 join, an administrator links their new account to that life page.
 
+### Sharing one link with a group
+
+To invite several relatives at once, say in a family group chat, use **Or share one link with
+a group** on the same page. Choose how long it works (24 hours unless you change it) and how
+many people can use it (10 to start with), then copy the message. Each person who opens it
+tells us their name and how they're related, chooses a password, and confirms their email
+before they're in. People who join this way see living relatives' details once a family
+administrator or circle steward adds them to a family circle. Anyone with the link can use it,
+so share it only with family. **Your shared links** shows who has used each one, and you can
+cancel a link at any time.
+
 Invited relatives can sign in as soon as they've chosen a password. (A family administrator
 can change this in Settings so that new accounts are confirmed first.) Each link works once,
 for a limited time; under **Your invitations** you can make a new link or cancel one.

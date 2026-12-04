@@ -4,6 +4,7 @@
   <div class="form-page">
     <h1>Almost there!</h1>
     <p class="lede">Your account has been created. A family administrator will confirm it shortly, and we'll email you when you can sign in.</p>
-    <p class="muted">Invited by {{ invitation.invited_by.display_name }}.</p>
+    {% if invitation %}<p class="muted">Invited by {{ invitation.invited_by.display_name }}.</p>
+    {% elif sharer %}<p class="muted">Invited through {{ sharer.display_name }}'s link.</p>{% endif %}
   </div>
 {% endblock %}
